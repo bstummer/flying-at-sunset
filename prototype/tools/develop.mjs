@@ -4,17 +4,27 @@
 // --light: numbers of scene.mjs's LIGHT to replace, as JSON. --fit: the tone curve and the sun's and the bands' colours nearest
 // the reference (lib/develop.mjs: fitLight), printed so they can be put into scene.mjs; --groups: which colour each band takes
 // (by default each its own; scene.mjs's LIGHT was fitted with the two highest bands sharing one).
+// A frame in the piece's light (render.mjs --light piece) is developed as the piece shows a still (lib/piece.mjs): --filter,
+// and --exposure X in place of the meter's.
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { decodePng, encodePng } from '../../tools/png.js';
 import { develop, fitLight } from '../lib/develop.mjs';
+import { pieceLight, pieceRadiance, pieceDisplay } from '../lib/piece.mjs';
 import { LIGHT } from '../scene.mjs';
 
 const [sumPath, outPath, ...args] = process.argv.slice(2);
-if (!sumPath || !outPath) throw new Error('usage: node prototype/tools/develop.mjs <name.f32> <out.png> [--filter s] [--light json] [--fit reference.png]');
+if (!sumPath || !outPath) throw new Error('usage: node prototype/tools/develop.mjs <name.f32> <out.png> [--filter s] [--light json] [--fit reference.png] [--exposure x]');
 const opt = (name, def) => { const i = args.indexOf('--' + name); return i < 0 ? def : args[i + 1]; };
 const frame = JSON.parse(readFileSync(sumPath.replace(/\.f32$/, '.json'), 'utf8'));
 const raw = readFileSync(sumPath), sum = new Float32Array(raw.buffer, raw.byteOffset, frame.w * frame.h * frame.channels);
+if (frame.light === 'piece') {
+  const { skyAt } = await pieceLight();
+  const shown = pieceDisplay(pieceRadiance(sum, frame, skyAt, +opt('filter', LIGHT.filter)), frame.w, frame.h, { exposure: opt('exposure', null) == null ? undefined : +opt('exposure') });
+  writeFileSync(outPath, encodePng({ width: frame.w, height: frame.h, data: shown.pixels }));
+  console.log(`exposure ${shown.exposure.toFixed(2)} -> ${outPath}`);
+  process.exit(0);
+}
 let light = { ...LIGHT, ...JSON.parse(opt('light', '{}')), filter: +opt('filter', LIGHT.filter) };
 if (opt('fit', '')) {
   const picture = decodePng(readFileSync(opt('fit', '')));

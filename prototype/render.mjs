@@ -8,7 +8,10 @@
 //   surface   the baked field as a crisp body with its skin of domes, in the photographs' light (not for a volume)
 //   march     the cloud as a soft medium under the cheap light
 //   paths     the cloud as a soft medium, path traced: the reference; a frame is written as its sums (.f32, with a .json
-//             saying what it is) and developed to a picture beside them (tools/develop.mjs develops a sum again)
+//             saying what it is) and developed to a picture beside them (tools/develop.mjs develops a sum again).
+//             --light disney (the default): in Disney's scene, the light fitted to its picture (scene.mjs);
+//             --light piece: in the piece's light, its sun 7 degrees up toward -z, its sky, its sea and its air (lib/piece.mjs);
+//             a volume then in metres, PIECE_SCALE of them to its unit, its foot in the sea
 // From where: --views a,b,...
 //   p2, p6, p6c    the framings of the author's photographs 2 and 6, aimed at the tallest turret
 //   low            from under the base's height looking up, as Disney's picture looks at its cloud
@@ -29,6 +32,7 @@ import { develop } from './lib/develop.mjs';
 import { fitCheap } from './lib/fit-cheap.mjs';
 import { mass } from './cloud/mass.mjs';
 import { FIELD, PASSES, MEDIUM } from './cloud/recipe.mjs';
+import { pieceLight, pieceRadiance, pieceDisplay } from './lib/piece.mjs';
 import { DISNEY, SKY_STOPS, LIGHT, PATHS, CHEAP } from './scene.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -38,6 +42,8 @@ const opt = (name, def) => { const i = args.indexOf('--' + name); return i < 0 ?
 const [W, H] = opt('size', renderer === 'surface' ? '960x768' : '1332x720').split('x').map(Number);
 const samples = +opt('samples', { surface: 24, march: 16, paths: 256 }[renderer]);
 const par = Object.fromEntries(opt('par', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, v.includes(':') ? v.split(':').map(Number) : +v]; }));
+const lightName = opt('light', 'disney');
+if (!['disney', 'piece'].includes(lightName) || (lightName === 'piece' && renderer !== 'paths')) throw new Error('--light: disney, or piece (paths only)');
 const out = join(HERE, 'out', label);
 mkdirSync(out, { recursive: true });
 
@@ -82,15 +88,20 @@ function bricks(d, [nx, ny, nz]) {
   return { dims: [bx, by, bz], d: m3 };
 }
 
+const piece = lightName === 'piece' ? await pieceLight() : null;
+
 // ---- the cameras
 const ORBIT = 17000, AIM = 5600, FOVX = DISNEY.camera.fovx, VOLUME_ORBIT = 670;
+// Disney's cloud in the piece's light: metres to its unit (a cumulus 4.2 km high, 6 km across: its density's extinction then
+// 0.27 a metre, thicker than a real cumulus's 0.05 to 0.12, as the cloud was drawn), and how deep its foot stands in the sea
+const PIECE_SCALE = 15, PIECE_FOOT = 150;
 function cameraOf(view, cloud) {
   if (cloud.volume) {
-    if (view === 'scene') return { name: view, ...DISNEY.camera };
+    if (view === 'scene' && !piece) return { name: view, ...DISNEY.camera };
     const [az, height, far] = view.split(':').map(Number);
     if (![az, height, far].every(Number.isFinite)) throw new Error(`no view "${view}" of a volume (scene, or A:H:D)`);
-    const [cx, cy, cz] = cloud.middle, a = az * Math.PI / 180;
-    return { name: view.replace(/:/g, '_'), cam: [cx + Math.cos(a) * VOLUME_ORBIT * far, height, cz + Math.sin(a) * VOLUME_ORBIT * far], look: [cx, cy, cz], up: [0, 1, 0], fovx: FOVX };
+    const [cx, cy, cz] = cloud.middle, a = az * Math.PI / 180, R = piece ? ORBIT : VOLUME_ORBIT;
+    return { name: view.replace(/:/g, '_'), cam: [cx + Math.cos(a) * R * far, height, cz + Math.sin(a) * R * far], look: [cx, cy, cz], up: [0, 1, 0], fovx: FOVX };
   }
   const t = cloud.turrets.reduce((a, b) => (b.top > a.top ? b : a));
   const named = {
@@ -111,7 +122,7 @@ function cameraOf(view, cloud) {
 // a view's field of view the other way round the frame
 const fovy = (v) => v.fovy ?? 2 * Math.atan(Math.tan(v.fovx * Math.PI / 360) * H / W) * 180 / Math.PI;
 const fovx = (v) => v.fovx ?? 2 * Math.atan(Math.tan(v.fovy * Math.PI / 360) * W / H) * 180 / Math.PI;
-const views = opt('views', volumePath ? 'scene' : { surface: 'p2,p6c', march: 'low', paths: '0:2600:1.2,60:2600:1.2,120:2600:1.2,180:2600:1.2,240:2600:1.2,300:2600:1.2' }[renderer]).split(',');
+const views = opt('views', volumePath && !piece ? 'scene' : volumePath ? '270:2600:1' : { surface: 'p2,p6c', march: 'low', paths: '0:2600:1.2,60:2600:1.2,120:2600:1.2,180:2600:1.2,240:2600:1.2,300:2600:1.2' }[renderer]).split(',');
 
 // ---- the frames
 const { page, gl, close } = await openBench();
@@ -120,6 +131,8 @@ const half = new Float32Array(65536);      // a 16-bit float's value, by its bit
 for (let i = 0; i < 65536; i++) { const e = (i >> 10) & 31, m = i & 1023, v = e === 0 ? m * Math.pow(2, -24) : e === 31 ? (m ? NaN : Infinity) : (1 + m / 1024) * Math.pow(2, e - 15); half[i] = i & 0x8000 ? -v : v; }
 const shots = [];
 try {
+  if (piece) await page.evaluate((o) => window.bench.setSky(o), piece.sky);
+  const sun = piece ? piece.sun : DISNEY.sun;
   for (const cloud of clouds) {
     let medium;
     if (cloud.volume) {
@@ -128,8 +141,14 @@ try {
       await page.exposeFunction('__volumeSlab', (l, z0, n) => { const m = l === 'bricks' ? most : mips[l], a = m.dims[0] * m.dims[1]; return Buffer.from(m.d.buffer, m.d.byteOffset + z0 * a, n * a).toString('base64'); });
       // where the grid's own transform puts it (a voxel's centre at its index times its size), as a VDB renderer does;
       // the cube of Disney's scene only bounds it, and stretching the volume over that cube made the cloud 0.3% too small
-      const bmin = j.min.map((m) => (m - 0.5) * j.voxel), bsize = j.dims.map((n) => n * j.voxel);
-      medium = { kind: 'volume', name: cloud.volume, mips: mips.map((m) => m.dims), bricks: most.dims, bmin, bsize, extinction: DISNEY.extinction, g: DISNEY.g };
+      let bmin = j.min.map((m) => (m - 0.5) * j.voxel), bsize = j.dims.map((n) => n * j.voxel), extinction = DISNEY.extinction;
+      // (in the piece's light: in metres, the box's middle over the origin and its foot in the sea)
+      if (piece) {
+        bsize = bsize.map((v) => v * PIECE_SCALE);
+        bmin = [-bsize[0] / 2, piece.uniforms.deck[1] - PIECE_FOOT, -bsize[2] / 2];
+        extinction /= PIECE_SCALE;
+      }
+      medium = { kind: 'volume', name: cloud.volume, mips: mips.map((m) => m.dims), bricks: most.dims, bmin, bsize, extinction, g: DISNEY.g };
       // the density's middle (from a blurred level: near enough to aim at)
       const m3 = mips[3], c = [0, 0, 0];
       let total = 0;
@@ -160,14 +179,18 @@ try {
         const CH = 12, sum = new Float32Array(W * H * CH), limits = { ...PATHS, ...par };
         for (let done = 0; done < samples; done += 8) {
           const b = bytes(await page.evaluate((o) => window.bench.paths(o), { medium, cam: view.cam, look: view.look, up: view.up, fovx: fovx(view), w: W, h: H,
-            samples: Math.min(8, samples - done), first: done, sun: DISNEY.sun, ...limits }));
+            samples: Math.min(8, samples - done), first: done, sun, ...limits, piece: piece?.uniforms }));
           const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * CH);
           for (let t = 0; t < CH / 4; t++) for (let p = 0; p < W * H; p++) for (let c = 0; c < 4; c++) { const v = half[bits[(t * W * H + p) * 4 + c]]; if (Number.isFinite(v)) sum[p * CH + t * 4 + c] += v; }
         }
-        const frame = { w: W, h: H, channels: CH, samples, view: { ...view, fovx: fovx(view) }, medium, sun: DISNEY.sun, ...limits };
+        const frame = { w: W, h: H, channels: CH, samples, view: { ...view, fovx: fovx(view) }, medium, sun, ...limits, light: lightName, ...(piece ? { piece: piece.uniforms } : {}) };
         writeFileSync(join(out, name + '.f32'), new Uint8Array(sum.buffer));
         writeFileSync(join(out, name + '.json'), JSON.stringify(frame));
-        pixels = develop(sum, frame, LIGHT);
+        if (piece) {
+          const shown = pieceDisplay(pieceRadiance(sum, frame, piece.skyAt), W, H);
+          pixels = shown.pixels;
+          console.log(`  (exposure ${shown.exposure.toFixed(1)})`);
+        } else pixels = develop(sum, frame, LIGHT);
       }
       const image = { width: W, height: H, data: new Uint8Array(pixels) };
       writeFileSync(join(out, name + '.png'), encodePng(image));

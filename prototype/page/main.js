@@ -3,6 +3,7 @@
 //   surface(view)     the field as a crisp body with its skin, in the photographs' light (surface.js) -> pixels
 //   march(options)    a medium under the cheap light (march.js) -> pixels
 //   paths(options)    a medium path traced (paths.js) -> the sums, raw
+//   setSky(sky)       the piece's sky, for paths in its light
 // Pixels come back as base64 text.
 
 import { init } from './gpu.js';
@@ -10,12 +11,12 @@ import { makeCommon } from './common.js';
 import { bake } from './bake.js';
 import { surface } from './surface.js';
 import { march } from './march.js';
-import { paths } from './paths.js';
+import { paths, setSky } from './paths.js';
 
 try {
   await init();
   await makeCommon();
-  window.bench = { bake, surface, march, paths };
+  window.bench = { bake, surface, march, paths, setSky };
   window.__ready = true;
 } catch (e) {
   console.error('the page did not start: ' + e.message);

@@ -1503,6 +1503,44 @@ What it showed:
       wisps at this count), and the backdrop under the horizon one even blue (Disney's picture has
       no sky there). Pictures: `bench/disney-cloud-reproduced*.png` (the picture against ours, and
       three crops), `bench/disney-cloud-other-sides.png`.
+  - **The next steps, proposed to the author** (2026-11-29, after Disney's picture was matched):
+    (1) the piece's own light in the tracer, (2) shape rounds there with Disney's cloud as the
+    control (a reviewer asked which is the real cloud), (3) the cheap light fitted to it, (4) the
+    medium in the engine, costed. The author: "Start on step 1". Left open for the author: whether
+    the engine moves to a medium (the earlier recommendation was the prototype's tower in the
+    engine's own surface renderer).
+  - **The piece's light in the tracer** (`render.mjs paths --light piece`: `lib/piece.mjs`,
+    `chunks/paths-piece.wgsl`). The sun (`SUN_DIR`, 7 degrees up toward -z) in the colour it has
+    at the height of each scattering (`render/sun.js`'s table); the sky the piece's sky view at the
+    start's height (`tools/light/sky.js`), looked up by direction; a sea of even cloud at the
+    piece's extinction, 800 m deep with its top at 2200 m (the generated cloud's flat base inside
+    it), curved with the planet; the air as `airT` has it (what gets through from the first
+    collision, the rest the horizon sky's colour, the cloud's light first given `CLOUD_SAT`'s
+    saturation); a still as `final.wgsl` makes it (exposure 14 lifted by the meter, the veil, the
+    filmic curve and split tone, the vignette; no bloom, rays or sun's disk). Every constant is
+    read out of the piece's sources. Disney's cloud stands in it at 15 m to its unit (4.2 km high),
+    its foot 150 m deep in the sea. Disney's frames in its own scene are unchanged byte for byte.
+    Two faults on the way: the sky texture filtered the sky view's dark ground into the rows by
+    the horizon (held at the horizon's colour under it now); and a flat sea, met by rays just
+    under the horizontal thousands of km off where the air's curved heights had left the
+    atmosphere, drew a dark line along the horizon: a sea curved as the air is ends at the true
+    horizon and melts into the haze.
+  - **What it shows** (seed 4 and Disney's cloud from 17 km at 2600 m, the sun behind and 30
+    degrees aside, beside, three-quarters against, against, and from 7 km up twice as far; 960 x
+    520, 512 samples, 2 to 3.5 minutes a view: `bench/golden-reference.png`). Both read as
+    clouds in an evening light: peach and cream faces toward the sun, silver rims against it, a
+    body in lavender-grey shade, long shadows across the sea. Beside the engine's views and the
+    author's sunset photographs 18 to 20 (`bench/golden-vs-engine-vs-photos.png`) it is the
+    palest of the three: the photographs have a deep teal sky, orange tops and dark violet shade,
+    the engine saturated gold faces and blue-violet shade, the reference cream faces and pale
+    grey-lavender shade under a daylight-blue sky. Most of that is the exposure: the piece meters
+    a frame up to 14 to 20, a photographer exposes a sunset for its highlights; developed at 7 to
+    10 (`bench/golden-exposure.png`, nothing traced again), the same frames have the photographs'
+    dusk-blue sky, orange-gold faces and mauve shade. The engine's colour and its darker shade
+    are its own, beyond what the physics gives at 7 degrees: for step 3 to measure. Not like the
+    piece: the sea is flat (a bright, even reflector, where the piece's billowy one lies partly in
+    its own shade, so the shade from below is likely too light), grain at 512 samples (the sea
+    most), no bloom or sun's disk.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from
