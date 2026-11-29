@@ -1177,6 +1177,28 @@ What it showed:
     lattice or screen-door shell around some turrets" and far towers "flat-topped boxes
     with vertical sides". (1) and (3) are the skin's, (2) and (4) the mass's, (5) the
     trace's and the far level's.
+  - **The author, 2026-11-29**: "did you port the prototype in the engine well? can you
+    show me an overview of sample cloud shapes of prototype and current version?" and
+    "are the shapes in the world the same as in the prototype renders?" **No, and so the
+    two lost rounds judged the ports, not the prototype's build.** The check: the
+    bubble is the same ellipsoid in the world and in the bench, so three of the
+    survey's towers were exported from the world (`t/export-tower.mjs`: HEAD's, the
+    first cut's, the second's) and drawn by the bench (`ed-ext.cjs`, variant `ext`) with
+    the prototype's cameras, light, passes and skin, beside three of its own clouds:
+    `bench/overview-same-renderer.png` (and `overview-in-engine.png`: the same towers
+    as the survey rendered them). HEAD's towers there: one massive body under one or
+    two heads, twice a prototype group's girth. The first cut: groups of turrets of the
+    prototype's kind, but fewer and thicker (a tower 180 to 530 bubbles with a median
+    least radius of 480 to 520 m; the prototype's ridge 1700 to 2300 with 320 m: the
+    300 m floor took the small lobes, no low thermals stand about the feet since the
+    world makes a weak pulse a 2D dome, the lobes placed by a shorter rule), and its
+    feet large smooth mounds. The second cut: broad stacks nearer HEAD than the
+    prototype. And in the engine neither had the prototype's skin (two passes of noise
+    in a bake of 56 m cells, five sizes of dome at draw time): the world's volumes are
+    128 and 512 m cells under the build's own lobes. What a fair test would be: the
+    prototype's own blobs handed to the engine as bubbles (the export the other way
+    round), seen near and far; then mass and skin together, which is what the rounds
+    outside the engine scored.
   - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
     builder. The skin next, since the first and third faults are its own and it is what
     the prototype's rounds were about (large domes carrying smaller ones, crisp on young
