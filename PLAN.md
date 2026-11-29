@@ -1539,8 +1539,26 @@ What it showed:
     dusk-blue sky, orange-gold faces and mauve shade. The engine's colour and its darker shade
     are its own, beyond what the physics gives at 7 degrees: for step 3 to measure. Not like the
     piece: the sea is flat (a bright, even reflector, where the piece's billowy one lies partly in
-    its own shade, so the shade from below is likely too light), grain at 512 samples (the sea
-    most), no bloom or sun's disk.
+    its own shade, so the shade from below is likely too light).
+  - **The piece's post, copied, and less grain** (the author: "the photos are pretty grainy, is that
+    correct? and make the piece light look the same as the piece (exposure, etc.)"). The first port
+    of the post had the exposure and the tone curve but not the bloom chain, the sun's rays or the
+    sun's disk, and was held to nothing. Now `lib/piece-post.mjs` copies all of it (the seven-level
+    bloom chain, the meter on the level about 60 texels across, the rays' mask and two radial
+    blurs, `final.wgsl`), and `tools/post.mjs` holds it to the piece: the built piece hands over
+    the frame of linear light its post starts from (`T.scene`, drawn into a texture that can be
+    copied), its exposure and camera; the copy's picture of it is the piece's within 0.04 to 0.05
+    levels on average and 2 at most (the grain's rounding), its meter the piece's within 0.002, in
+    `away`, `tower`, `sun`, `far`, `giant`. The reference's frames changed little by it (a little
+    glow; the rays behind a cloud against the light; the glow of a sun just outside the frame):
+    with the post the piece's own, what still parts them from the engine's frames is the light on
+    the cloud and the sea, for step 3. Not copied: the high cirrus and thin layers of its sky.
+    The grain was the tracer's, not right (the piece's own is a level): 8% a pixel on the sea at
+    512 samples, before the pixel filter. Most of it in a shaded sea is the sun reaching it through
+    thin cloud on rare paths, then sky light leaving toward the bright sky by the sun (20 times the
+    zenith's); the sea's own similar cloud after 4 scatterings in place of 12 changed neither (0.9%
+    brighter), and was dropped. At 2048 samples: 4% on the sea, 8 to 13 minutes a view; the set
+    again so (`bench/golden-reference.png`, `golden-vs-engine-vs-photos.png`, `golden-exposure.png`).
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

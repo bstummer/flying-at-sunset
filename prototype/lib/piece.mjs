@@ -1,5 +1,5 @@
 // The piece's light, for the path tracer in it (page/shaders/chunks/paths-piece.wgsl), and the piece's way of making a
-// picture of what it gives (developPiece). All of it read from the piece's own sources, so that it follows them:
+// picture of what it gives (pieceDisplay). All of it read from the piece's own sources, so that it follows them:
 //   the sun: its direction (src/constants.js's SUN_DIR, 7 degrees up toward -z) and its colour by height (src/render/sun.js)
 //   the sky: the piece's sky view at the start's height, read out of the built page (tools/light/sky.js, kept in
 //     screenshots/light/sky.json), laid out by azimuth and polar angle for the tracer
@@ -7,35 +7,17 @@
 //     foot stands in it
 //   the air: the haze (render/frame.js's HAZE_K, chunks/atmo.wgsl's HAZE_H), the molecules and aerosols (constants.js),
 //     and the film's saturation the piece's trace gives a cloud's light before the air (trace.wgsl's CLOUD_SAT)
-//   the picture (shaders/final.wgsl, exposure.wgsl): the base exposure, lifted where the frame's brightest tenth lies low
-//     (the meter, as the piece meters a still frame), the lens's veiling glare, the filmic tone curve with its split tone,
-//     the vignette, sRGB. Not the bloom or the sun's rays.
+//   the picture: the sky where the paths met nothing with the sun's disk (taau.wgsl's skyColor, without the high cirrus
+//     and layers), then the piece's post, copied (lib/piece-post.mjs: bloom, the meter, the sun's rays, final.wgsl)
 // Used by render.mjs (paths --light piece) and tools/develop.mjs.
 
-import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { MIE_A, MIE_H, MIE_S, RAY_H, RAY_S, RG, SIGMA, SUN_DIR } from '../../src/constants.js';
-import { sunColTable } from '../../src/render/sun.js';
+import { sunColTable, sunColorAt } from '../../src/render/sun.js';
 import { loadSky } from '../../tools/light/sky.js';
-import { pixelFilter, srgb } from './develop.mjs';
+import { pixelFilter } from './develop.mjs';
+import { constant, param, piecePost } from './piece-post.mjs';
 
-const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
-// a number as the piece's source has it (a constant it does not export)
-function fromSource(file, re) {
-  const m = re.exec(readFileSync(join(SRC, file), 'utf8'));
-  if (!m) throw new Error(`no ${re} in src/${file}: the piece changed, and lib/piece.mjs with it`);
-  return +m[1];
-}
-const NUM = '([-\\d.e]+)';
-const HAZE_K = fromSource('render/frame.js', new RegExp(`const HAZE_K = params\\.haze \\?\\? ${NUM};`));
-const EXPOSURE = fromSource('render/frame.js', new RegExp(`const EXPOSURE = params\\.exp \\?\\? ${NUM};`));
-const VEIL = fromSource('render/frame.js', new RegExp(`const VEIL = params\\.veil \\?\\? ${NUM};`));
-const HAZE_H = fromSource('shaders/chunks/atmo.wgsl', new RegExp(`const HAZE_H = ${NUM};`));
-const CLOUD_SAT = fromSource('shaders/trace.wgsl', new RegExp(`const CLOUD_SAT = ${NUM};`));
-const HREF = fromSource('shaders/exposure.wgsl', new RegExp(`const HREF = ${NUM};`));
-const GAIN_Q = fromSource('shaders/exposure.wgsl', new RegExp(`const GAIN_Q = ${NUM};`));
-const GAIN_MAX = fromSource('shaders/exposure.wgsl', new RegExp(`const GAIN_MAX = ${NUM};`));
+const HAZE_K = param('HAZE_K', 'haze'), HAZE_H = constant('shaders/chunks/atmo.wgsl', 'HAZE_H'), CLOUD_SAT = constant('shaders/trace.wgsl', 'CLOUD_SAT');
 
 // The sea the clouds stand in: its top (m: the generated cloud's base, cut flat at 1900 m and faded in over 300, lies under
 // it, as a tower's foot lies in the piece's sea, whose top is 1200 to 3100 m), how deep it is (under that, nothing sends light
@@ -83,63 +65,45 @@ export async function pieceLight({ sea = SEA, saturation = CLOUD_SAT, haze = HAZ
   return { sun: SUN_DIR, uniforms, sky, skyAt, skyHeight: s.camH };
 }
 
-// ---- the picture, as shaders/final.wgsl makes it
-const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
-const mat = (m, c) => [0, 1, 2].map((r) => m[r] * c[0] + m[3 + r] * c[1] + m[6 + r] * c[2]);      // (WGSL's column order)
-const ACES_IN = [0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777];
-const ACES_OUT = [1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602];
-const rrt = (v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.4329510) + 0.238081);
-const sat1 = (v) => Math.max(0, Math.min(1, v));
-const aces = (c) => mat(ACES_OUT, mat(ACES_IN, c).map(rrt)).map(sat1);
-const smooth = (a, b, x) => { const t = sat1((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-function filmic(c) {
-  const l = Math.max(luma(c), 1e-6), a = aces(c), lt = luma(aces([l, l, l]));
-  let hp = c.map((v) => v * lt / l);
-  const mx = Math.max(...hp);
-  if (mx > 1) hp = hp.map((v) => lt + (v - lt) * (1 - lt) / Math.max(mx - lt, 1e-4));
-  const k = 0.05 + (0.6 - 0.05) * smooth(0.7, 1, lt), t = sat1(lt * 1.4);
-  const lo = [0.95, 0.96, 1.07], hi = [1.05, 0.99, 0.9];
-  return hp.map((v, i) => sat1((v + (a[i] - v) * k) * (lo[i] + (hi[i] - lo[i]) * t)));
+// ---- the picture, as the piece makes it
+// The sun's disk as the piece's sky draws it (taau.wgsl: its radius, limb darkening and edge; frame.js: its light)
+const SUN_R = 0.0052;
+function sunDisk(d) {
+  const ang = Math.acos(Math.max(-1, Math.min(1, d[0] * SUN_DIR[0] + d[1] * SUN_DIR[1] + d[2] * SUN_DIR[2])));
+  if (ang >= SUN_R * 1.6) return 0;
+  const x = Math.min(ang / SUN_R, 1), mu = Math.sqrt(Math.max(0, 1 - x * x)), limb = 1 - 0.6 * (1 - mu) - 0.15 * (1 - mu) * (1 - mu);
+  const t = Math.max(0, Math.min(1, (ang - SUN_R * 0.92) / (SUN_R * 0.16))), edge = 1 - t * t * (3 - 2 * t);
+  return limb * edge / (Math.PI * SUN_R * SUN_R) * 0.9;
 }
-const dither = (i) => { let h = Math.imul(i ^ 0x9e3779b9, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296 - 0.5; };
-
-// the light of each pixel (linear, before the exposure): the tracer's light through the air, the sky where nothing was met
-export function pieceRadiance(sum, frame, skyAt, filter = 0.47) {
-  const { w, h, samples } = frame, n = frame.channels, s = pixelFilter(sum, w, h, n, filter), v = frame.view;
-  const nrm = (a) => { const l = Math.hypot(...a); return a.map((q) => q / l); }, crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const F = nrm(v.look.map((q, i) => q - v.cam[i])), R = nrm(crs(F, v.up ?? [0, 1, 0])), U = crs(R, F), th = Math.tan(v.fovx * Math.PI / 360);
-  const out = new Float32Array(w * h * 3);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const p = y * w + x, cover = Math.min(s[p * n + 3] / samples, 1);
-    const nx = ((x + 0.5) / w * 2 - 1) * th, ny = ((y + 0.5) / h * 2 - 1) * th * h / w;
-    const b = skyAt(nrm([0, 1, 2].map((i) => F[i] + R[i] * nx - U[i] * ny)));
-    for (let c = 0; c < 3; c++) out[p * 3 + c] = s[p * n + c] / samples + (1 - cover) * b[c];
-  }
-  return out;
+// the camera of a frame (frame.view: cam, look, up, fovx), as the piece's post takes it
+function cameraOf(frame) {
+  const v = frame.view, nrm = (a) => { const l = Math.hypot(...a); return a.map((q) => q / l); };
+  const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const fwd = nrm(v.look.map((q, i) => q - v.cam[i])), right = nrm(crs(fwd, v.up ?? [0, 1, 0])), up = crs(right, fwd);
+  const tanX = Math.tan(v.fovx * Math.PI / 360);
+  return { fwd, right, up, tanX, tanY: tanX * frame.h / frame.w, pos: v.cam };
 }
-// The frame's light -> rgba8, as the piece shows a still frame: { exposure } to fix it, else metered. -> { pixels, exposure }
-export function pieceDisplay(light, w, h, { exposure } = {}) {
-  // the meter: blocks about 60 across, the luminance the brightest tenth of them starts at
-  const bs = Math.max(1, Math.round(w / 60)), bw = Math.ceil(w / bs), bh = Math.ceil(h / bs), blocks = [];
-  const mean = [0, 0, 0];
-  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
-    const c = [0, 0, 0];
-    let k = 0;
-    for (let y = by * bs; y < Math.min(h, by * bs + bs); y++) for (let x = bx * bs; x < Math.min(w, bx * bs + bs); x++) { for (let i = 0; i < 3; i++) c[i] += light[(y * w + x) * 3 + i]; k++; }
-    for (let i = 0; i < 3; i++) { c[i] /= k; mean[i] += Math.min(c[i], 1) / (bw * bh); }
-    blocks.push(Math.max(luma(c), 1e-7));
-  }
-  blocks.sort((a, b) => b - a);
-  const hi = Math.log(blocks[Math.floor(blocks.length * 0.1)]);
-  const E = exposure ?? EXPOSURE * Math.max(1, Math.min(GAIN_MAX, Math.exp(GAIN_Q * (HREF - hi))));
-  const px = new Uint8Array(w * h * 4);
+// The frame as the piece's post takes it (its T.scene): linear light, the sky where the paths met nothing (with the sun's
+// disk, four by four samples a pixel near it), alpha the share of sky; rows from the bottom
+export function pieceScene(sum, frame, skyAt, filter = 0.47) {
+  const { w, h, samples } = frame, n = frame.channels, s = pixelFilter(sum, w, h, n, filter), cam = cameraOf(frame);
+  const sunCol = sunColorAt(cam.pos[1]), d = new Float32Array(w * h * 4);
+  const dirAt = (x, y) => { const nx = (x / w * 2 - 1) * cam.tanX, ny = (y / h * 2 - 1) * cam.tanY, r = [0, 1, 2].map((i) => cam.fwd[i] + cam.right[i] * nx - cam.up[i] * ny), l = Math.hypot(...r); return r.map((q) => q / l); };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const p = y * w + x;
-    let c = [0, 1, 2].map((i) => (light[p * 3 + i] + mean[i] * VEIL) * E);
-    c = filmic(c);
-    const qx = ((x + 0.5) / w - 0.5) * w / h, qy = (y + 0.5) / h - 0.5, vig = 1 + (0.74 - 1) * smooth(0.35, 1.25, Math.hypot(qx, qy));
-    for (let i = 0; i < 3; i++) px[p * 4 + i] = Math.max(0, Math.min(255, Math.round(srgb(c[i] * vig) + dither(p * 3 + i))));
-    px[p * 4 + 3] = 255;
+    const p = y * w + x, o = ((h - 1 - y) * w + x) * 4, cover = Math.min(s[p * n + 3] / samples, 1), c = dirAt(x + 0.5, y + 0.5), b = skyAt(c);
+    let disk = 0;
+    if (Math.acos(Math.min(1, c[0] * SUN_DIR[0] + c[1] * SUN_DIR[1] + c[2] * SUN_DIR[2])) < SUN_R * 1.6 + 2 * cam.tanX / w) {
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) disk += sunDisk(dirAt(x + (i + 0.5) / 4, y + (j + 0.5) / 4)) / 16;
+    }
+    for (let k = 0; k < 3; k++) d[o + k] = s[p * n + k] / samples + (1 - cover) * (b[k] + disk * sunCol[k]);
+    d[o + 3] = 1 - cover;
   }
-  return { pixels: px, exposure: E };
+  return { w, h, d, cam };
+}
+// A frame in the piece's light -> rgba8 as the piece shows it (lib/piece-post.mjs): { exposure } to fix it, else metered.
+// -> { pixels, exposure }
+export function pieceDisplay(sum, frame, skyAt, { exposure, filter } = {}) {
+  const scene = pieceScene(sum, frame, skyAt, filter);
+  const shown = piecePost(scene, { cam: scene.cam, sunDir: SUN_DIR, sunCol: sunColorAt(scene.cam.pos[1]), time: 0, exposure });
+  return { pixels: shown.pixels, exposure: shown.exposure };
 }

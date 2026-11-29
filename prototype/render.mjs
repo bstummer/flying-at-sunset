@@ -32,7 +32,7 @@ import { develop } from './lib/develop.mjs';
 import { fitCheap } from './lib/fit-cheap.mjs';
 import { mass } from './cloud/mass.mjs';
 import { FIELD, PASSES, MEDIUM } from './cloud/recipe.mjs';
-import { pieceLight, pieceRadiance, pieceDisplay } from './lib/piece.mjs';
+import { pieceLight, pieceDisplay } from './lib/piece.mjs';
 import { DISNEY, SKY_STOPS, LIGHT, PATHS, CHEAP } from './scene.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -187,7 +187,7 @@ try {
         writeFileSync(join(out, name + '.f32'), new Uint8Array(sum.buffer));
         writeFileSync(join(out, name + '.json'), JSON.stringify(frame));
         if (piece) {
-          const shown = pieceDisplay(pieceRadiance(sum, frame, piece.skyAt), W, H);
+          const shown = pieceDisplay(sum, frame, piece.skyAt);
           pixels = shown.pixels;
           console.log(`  (exposure ${shown.exposure.toFixed(1)})`);
         } else pixels = develop(sum, frame, LIGHT);

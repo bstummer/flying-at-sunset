@@ -33,8 +33,9 @@ outline, where the half-resolution data reaches further than the full cloud. The
 held to Mitsuba's render of Disney's scene, and agrees within 1% when nothing is approximated
 ([tools/mitsuba.mjs](tools/mitsuba.mjs)). The same tracer also lights a cloud as the piece does
 (`--light piece`, [lib/piece.mjs](lib/piece.mjs)): the piece's sun 7 degrees up in the colour it
-has at each height, its sky, a sea of cloud curving away with the planet, its air, its exposure
-and tone curve. That is the reference for the piece's own light, against which the engine's light
+has at each height, its sky, a sea of cloud curving away with the planet, its air, and the
+piece's own post copied (bloom, the exposure meter, the sun's rays, the tone curve: the copy makes
+the piece's frames within 0.05 levels, [tools/post.mjs](tools/post.mjs)). That is the reference for the piece's own light, against which the engine's light
 can be held, and in which a generated cloud and Disney's stand side by side at the piece's
 distances. The generated cloud reads as a cloud from every side. What
 then tells it from a real one is its fine structure: crumb of one small size where Disney's cloud
@@ -45,7 +46,7 @@ has large smooth billows, a base cut flat.
 1. The generated cloud's fine structure, judged in the path tracer in the piece's light, beside
    Disney's cloud in the same light and camera, by a reviewer asked which is the real cloud:
    fewer small crumbs, larger smooth billows. The medium has no domes yet (they exist only in the
-   surface renderer). The tracer is fast enough for rounds: 2 to 3.5 minutes a view at 960 x 520.
+   surface renderer). The tracer is fast enough for rounds: 2 to 3.5 minutes a view at 960 x 520 and 512 samples.
 2. The cheap light ([page/shaders/chunks/march.wgsl](page/shaders/chunks/march.wgsl)) is **not fitted**: its numbers come from
    a fit that read blurred densities which were partly empty (a fault since mended), against a
    display the path tracer no longer has. Fit it to the path tracer's frames in the piece's light
@@ -63,9 +64,9 @@ scene.mjs             Disney's scene (camera, sun, medium), its picture's sky, t
 cloud/                a generated cloud, in Node: its mass (mass.mjs), its bake and its medium (recipe.mjs)
 page/                 the WebGPU page render.mjs drives: the bake, the three renderers, their shaders
 lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the piece's light
-                      and its way of showing a frame (piece.mjs), the cheap light's fit, an EXR read (exr.mjs)
-tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render,
-                      lay pictures out on a sheet
+                      (piece.mjs) and its post, copied (piece-post.mjs), the cheap light's fit, an EXR read (exr.mjs)
+tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
+                      the copied post to the piece, lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
 engine/               the piece's towers as blobs for this bench
 data/, out/           the downloaded data and everything rendered (git-ignored)
@@ -100,10 +101,13 @@ node prototype/render.mjs paths mitsuba --volume prototype/data/volumes/half.u8 
 node prototype/tools/mitsuba.mjs prototype/out/mitsuba/half-scene.f32
 
 # a cloud in the piece's light, from 17 km at the bird's height with the sun behind, beside, three-quarters
-# against and against, and from 7 km up twice as far (2 to 3.5 minutes a view at 960 x 520 and 512 samples; the
-# piece's sky is read out of its build once: npm run build first)
-node prototype/render.mjs paths golden-s4 --light piece --seeds 4 --views 300:2600:1,0:2600:1,60:2600:1,90:2600:1,300:7000:2 --size 960x520 --samples 512
-node prototype/render.mjs paths golden-disney --light piece --volume prototype/data/volumes/half.u8 --views 300:2600:1,90:2600:1 --size 960x520 --samples 512
+# against and against, and from 7 km up twice as far (8 to 13 minutes a view at 960 x 520 and 2048 samples, a
+# quarter of that at 512, twice as grainy; the piece's sky is read out of its build once: npm run build first)
+node prototype/render.mjs paths golden2k-s4 --light piece --seeds 4 --views 300:2600:1,0:2600:1,60:2600:1,90:2600:1,300:7000:2 --size 960x520 --samples 2048
+node prototype/render.mjs paths golden2k-disney --light piece --volume prototype/data/volumes/half.u8 --views 300:2600:1,90:2600:1 --size 960x520 --samples 2048
+
+# the copy of the piece's post against the piece's own frames (a minute; npm run build first)
+node prototype/tools/post.mjs --views away,tower,sun,giant
 ```
 
 `render.mjs`'s header lists the views and options. A path-traced frame is kept as twelve plain numbers
@@ -150,9 +154,13 @@ bench reads the PNG. The downloaded files are data: keep scripts out of `data/`.
   from each band of elevation, a tone curve), march the scene file's and its own display. Only
   paths with `--light piece` has the piece's (`lib/piece.mjs`): its sun 7 degrees up toward -z in
   the colour it has at each height, its sky, a sea of even cloud to stand in (flat: a stand-in
-  for the piece's billowy one), its air, its exposure and tone curve; no bloom, sun's rays or
-  sun's disk. Its numbers are read from the piece's sources, so it follows them; its sky from
-  `screenshots/light/sky.json` (`tools/light/sky.js`), captured again when the atmosphere changes.
+  for the piece's billowy one), its air, its sun's disk, and its post (`lib/piece-post.mjs`): the
+  same picture of a frame as the piece makes, within 0.05 levels (`tools/post.mjs`). Not its high
+  cirrus and thin layers. Its numbers are read from the piece's sources, so it follows them; its
+  sky from `screenshots/light/sky.json` (`tools/light/sky.js`), captured again when the atmosphere
+  changes. The tracer's grain is its sampling's, not the piece's (whose own grain is a level):
+  at 2048 samples 4% a pixel on the sea, the grainiest part (before the pixel filter; 8% at 512):
+  sky light leaving in a bright direction, or sun reaching shade through thin cloud, now and then.
 - **The path tracer goes on in the similar isotropic cloud after 12 scatterings** (`scene.mjs`'s
   PATHS): 7.5% darker than exact almost evenly, which the fitted light takes up, three times as fast
   and less grainy. For the exact light, `--par similarAfter=100000`.
