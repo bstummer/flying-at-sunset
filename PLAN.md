@@ -1241,6 +1241,50 @@ What it showed:
     drawn in detail over many frames and kept, the near trace as it is; (3) then the
     towers' shapes again, with near and far both able to show them. Not promised: the
     photographs' look (they are daylight; no source shows it done in real time).
+  - **The ceiling** (2026-11-29; the author: "Do 1."; temporary edits, reverted:
+    `screenshots/prototype/src/ceiling/`). The survey's eight poses (towers 17 to 30 km
+    off) at 1280×720, the build as it is against the build with its limits off: the
+    128 m level in a window of 1024 cells and used wherever valid (no hand-over at 10 to
+    13 km), each size of billow kept until its cells are one to two pixels of a
+    full-size trace, the far strides at a quarter, 2400 steps, the fades of the edge's
+    erosion ten times farther out. **Review 52** (blind): 3.6 as it is, 4.3 with the
+    limits off, "the same large masses everywhere", the differences "subtle": crisper,
+    finely notched outlines, "a further, smaller octave of billows", and the build's
+    two far faults gone (the "ghost shell" filled "with a diagonal screen-door lattice"
+    around far towers, a "rectangular block with a straight vertical edge": both belong
+    to the far levels and their hand-over, and stand against "no render noise of any
+    kind"); but "rock, pumice or stucco" in shaded crevices, "pearls", and the farthest
+    towers "an even speckle". The trace for one such view: 8.0 ms a frame as it is
+    (half-size trace), 13.9 at the largest trace the build allows (0.75), 44.9 with the
+    limits off at full size; the bakes 158 ms against 580, once.
+  - **The author, on seeing it**: "read the two reference images again, the shapes look
+    pretty different". They do, and the ceiling asked the wrong question. In the
+    photographs the large forms rule and are smooth: a head is a handful of big
+    rounded swellings with clean faces (photograph 2's right dome is one swelling the
+    size of a turret), fine cauliflower only on crowns and upper rims; the skyline is
+    jagged and lopsided (turrets two to three times apart in width and height, leaning,
+    hooked, deep notches); light and shade come in large pieces; crisp heads beside
+    hazy, frayed, torn lower parts; the whole a massif wider than high. The build's far
+    tower is an upright rounded lump under small round lobes of one size from top to
+    bottom, speckled at the lobes' scale, equally crisp everywhere. With the limits off
+    the small lobes are smaller and crisper: more of what the photographs lack.
+  - **The opposite, tried the same hour** (`less-skin.cjs`, reverted): past 7.5 to
+    15 km no 640 m turrets, no 320 m small turrets, the 320 and 160 m domes only on
+    the crowns of the 1280 m lobes, so that the generator's own large pieces show
+    (`bench/far-towers-three-ways.png`: as it is, limits off, this). **Review 53**
+    (blind, with a score for the sea): towers 3.4 as it is, **4.1** so; the sea 3.0 and
+    3.3. Won far off ("fewer, larger lobes and calmer faces", the mound "less
+    bubble-wrapped"), lost close by and in outline: towers "merge into single rounded
+    volumes: ball heads, eggs, drums, a mushroom", the outline "softer, rounder and
+    blurrier", "flat caps, slabs", "worm-like marbled lines", the near sea "hard bread
+    rolls". What a version between should keep, in the reviewer's words: the larger
+    lobes and calmer faces from this, "the irregular massing into several sub-turrets,
+    the ragged, crisp, frayed outlines" from the build. And the photographs' build, as
+    two reviewers and this session now read it alike: a tower several separate turrets
+    of different heights with sky or deep shade between; a turret a few large lobes
+    with fairly smooth faces, each bulging out over the one below; the fine cauliflower
+    on rims and along the outline, which is crisp, finely scalloped, torn where old;
+    shaded sides smooth but still lobed.
   - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
     builder. The skin next, since the first and third faults are its own and it is what
     the prototype's rounds were about (large domes carrying smaller ones, crisp on young
