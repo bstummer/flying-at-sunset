@@ -25,17 +25,24 @@ dominant size of lobe, turrets as columns of one width, the finest crisp detail 
 
 **The look.** The surface renderer, in which every shape round was judged, reads as plaster beside
 a photograph. Drawn as a soft medium and path traced ([page/shaders/chunks/paths.wgsl](page/shaders/chunks/paths.wgsl)),
-Disney's cloud data comes out as Disney's own picture of it (3.0 levels of mean difference over the
-frame, the same softness at every scale), and the generated cloud reads as a cloud from every side.
-What then tells the generated cloud from a real one is its fine structure: crumb of one small
-size where Disney's cloud has large smooth billows, a base cut flat.
+Disney's cloud data comes out as Disney's own picture of it: 1.1 levels of mean difference over the
+frame and 2.0 over the cloud, its levels the picture's within one from dark to bright, the same
+softness at every scale, the cloud where the picture has it to 0.4 px. A blind reviewer could not
+tell them apart at a glance; what is left is grain in thin wisps and a rim a pixel wide along the
+outline, where the half-resolution data reaches further than the full cloud. The tracer itself is
+held to Mitsuba's render of Disney's scene, and agrees within 1% when nothing is approximated
+([tools/mitsuba.mjs](tools/mitsuba.mjs)). The generated cloud reads as a cloud from every side. What
+then tells it from a real one is its fine structure: crumb of one small size where Disney's cloud
+has large smooth billows, a base cut flat.
 
 **Open, in this order.**
 
 1. The cheap light ([page/shaders/chunks/march.wgsl](page/shaders/chunks/march.wgsl)) is **not fitted**: its numbers come from a
-   fit that read blurred densities which were partly empty (a fault since mended). Fit it to the
-   path tracer's frames (`render.mjs march --fit`), and under the piece's own low sun, not only
-   Disney's high one.
+   fit that read blurred densities which were partly empty (a fault since mended), against a
+   display the path tracer no longer has. Fit it to the path tracer's frames (`render.mjs march
+   --fit`), and under the piece's own low sun, not only Disney's high one. The path tracer's sun
+   is now exact; the depth toward the sun through blurred density, which it gave up because it
+   darkens, is what the cheap light still leans on.
 2. The generated cloud's fine structure, judged in the path tracer: fewer small crumbs, larger
    smooth billows. The medium has no domes yet (they exist only in the surface renderer).
 3. What of this the engine can afford.
@@ -48,8 +55,10 @@ check.mjs, check.json the bench against itself: every renderer must give the byt
 scene.mjs             Disney's scene (camera, sun, medium), its picture's sky, the fitted light, the cheap light's numbers
 cloud/                a generated cloud, in Node: its mass (mass.mjs), its bake and its medium (recipe.mjs)
 page/                 the WebGPU page render.mjs drives: the bake, the three renderers, their shaders
-lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the cheap light's fit
-tools/                develop a frame again, measure a render against a reference, lay pictures out on a sheet
+lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the cheap light's fit,
+                      an EXR read (exr.mjs)
+tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render,
+                      lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
 engine/               the piece's towers as blobs for this bench
 data/, out/           the downloaded data and everything rendered (git-ignored)
@@ -69,17 +78,26 @@ node prototype/render.mjs paths sides --seeds 4
 # ... and under the cheap light (half a second a view)
 node prototype/render.mjs march cheap --seeds 4
 
-# Disney's cloud in its own scene, path traced (7 minutes at 512 samples and its picture's size)
-node prototype/render.mjs paths disney --volume prototype/data/volumes/half.u8 --size 1998x1080 --samples 512
+# Disney's cloud in its own scene, path traced (75 minutes at 4096 samples and its picture's size, the frame the light
+# was fitted on; 2 minutes at a third of the size and 512 samples, for trying things)
+node prototype/render.mjs paths disney --volume prototype/data/volumes/half.u8 --size 1998x1080 --samples 4096
 
 # how far that frame is from Disney's picture
 node prototype/tools/measure.mjs prototype/data/disney/wdas_cloud_hyperion_render.png prototype/out/disney/half-scene.png
+
+# Disney's cloud from other sides, in the same light (4 minutes a view at 999 x 540 and 768 samples)
+node prototype/render.mjs paths disney-sides --volume prototype/data/volumes/half.u8 --views 205:45:1,115:45:1,295:45:1,25:600:1 --size 999x540 --samples 768
+
+# the tracer against Mitsuba's render of the scene, its own lights, nothing fitted (2 minutes)
+node prototype/render.mjs paths mitsuba --volume prototype/data/volumes/half.u8 --size 333x180 --samples 1024
+node prototype/tools/mitsuba.mjs prototype/out/mitsuba/half-scene.f32
 ```
 
-`render.mjs`'s header lists the views and options. A path-traced frame is kept as four plain numbers a
-pixel (`.f32`, described by its `.json`), so its light and display can be changed without tracing
-again: `tools/develop.mjs` develops it with another pixel filter or light, or fits the light to a
-reference picture. `tools/sheet.mjs` lays pictures out side by side with labels (and one crop of
+`render.mjs`'s header lists the views and options. A path-traced frame is kept as twelve plain numbers
+a pixel (`.f32`, described by its `.json`: the sun's light, the paths that left by band of elevation,
+how much of the pixel met cloud), so its light and display can be changed without tracing again:
+`tools/develop.mjs` develops it with another pixel filter or light, or fits the light to a reference
+picture. `tools/sheet.mjs` lays pictures out side by side with labels (and one crop of
 each), for the author or a blind reviewer.
 
 After a change that should not change a picture: `node prototype/check.mjs` (half a minute). After
@@ -97,20 +115,28 @@ cloud modelled on a photograph, with the studio's own render of it. It is licens
 is used here **only to measure against**: nothing of it goes into the piece or into git.
 
 ```sh
-node prototype/disney/fetch.mjs                      # the files the bench uses, 550 MB, into data/disney/
+node prototype/disney/fetch.mjs                      # the files the bench uses, 500 MB, into data/disney/
 node prototype/disney/vdb-to-density.mjs prototype/data/disney/wdas_cloud_half.vdb prototype/data/volumes/half.u8
 node prototype/disney/vdb-to-density.mjs prototype/data/disney/wdas_cloud_sixteenth.vdb prototype/data/volumes/sixteenth.u8
 ```
 
 The sixteenth is what `check.mjs` renders; the half is what was matched to the picture (the whole
-cloud is 3 GB and would not fit a texture). The downloaded files are data: keep scripts out of
-`data/`.
+cloud is 3 GB and would not fit a texture). The volume lies where its grid's transform puts it, as
+a VDB renderer has it (the scene file's cube only bounds it). Disney's picture was not lit as its
+scene file says (Mitsuba's render of that file, in the archive too, is): its own light is fitted
+(`scene.mjs`). The archive's EXR of the picture is the PNG's linear light, already tone-mapped; the
+bench reads the PNG. The downloaded files are data: keep scripts out of `data/`.
 
 ## What to know before trusting a picture from here
 
 - **Three lights, not one.** The surface renderer has the photographs' light (a sun 38 degrees up
-  toward -z); march and paths have Disney's scene (a sun 50 degrees up toward +x) and its picture's
-  sky. Neither is the piece's sun, 7 degrees up.
+  toward -z); march and paths have Disney's sun (50 degrees up toward +x) and its picture's sky
+  behind; paths has the light fitted to Disney's picture all round (`scene.mjs`'s LIGHT: a light
+  from each band of elevation, a tone curve), march the scene file's and its own display. Neither
+  is the piece's sun, 7 degrees up.
+- **The path tracer goes on in the similar isotropic cloud after 12 scatterings** (`scene.mjs`'s
+  PATHS): 7.5% darker than exact almost evenly, which the fitted light takes up, three times as fast
+  and less grainy. For the exact light, `--par similarAfter=100000`.
 - **The generated cloud is not the same thing in the surface renderer and in the two others.** The
   surface renderer draws the baked field with a skin of domes; march and paths draw the field
   alone, its edge roughened by two sizes of noise ([page/shaders/chunks/medium-field.wgsl](page/shaders/chunks/medium-field.wgsl)).

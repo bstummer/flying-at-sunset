@@ -23,12 +23,13 @@ export async function computePipeline(name) {
   if (!pipelines.has(name)) pipelines.set(name, await dev.createComputePipelineAsync({ layout: 'auto', compute: { module: await shaderModule(name), entryPoint: 'cs' } }));
   return pipelines.get(name);
 }
-// a fullscreen shader's pipeline (entry points vs and fs), made once; `sum`: its target adds what is drawn to what is there
-export async function drawPipeline(name, format, sum) {
+// a fullscreen shader's pipeline (entry points vs and fs), made once; `sum`: its targets add what is drawn to what is there;
+// `targets`: how many it draws into, all of one format
+export async function drawPipeline(name, format, sum, targets = 1) {
   if (!pipelines.has(name)) {
     const module = await shaderModule(name);
     const blend = sum ? { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } } : undefined;
-    pipelines.set(name, await dev.createRenderPipelineAsync({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: [{ format, blend }] } }));
+    pipelines.set(name, await dev.createRenderPipelineAsync({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: Array.from({ length: targets }, () => ({ format, blend })) } }));
   }
   return pipelines.get(name);
 }
@@ -63,14 +64,15 @@ export const STORED = GPUTextureUsage.STORAGE_BINDING | GPUTextureUsage.TEXTURE_
 
 // A frame as the sum of `frames` samples a pixel: the pipeline drawn once a sample into a 16-bit float target that adds, in
 // horizontal strips each submitted alone (one long draw would outlast the GPU's watchdog). resources(frame): the bind
-// group's, for that sample. -> the target, the caller's to read and destroy.
-export async function sumFrames(pipeline, w, h, frames, strips, resources) {
-  const sum = dev.createTexture({ size: [w, h], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC });
+// group's, for that sample; targets: how many the pipeline draws into. -> the target (with several, an array of them), the
+// caller's to read and destroy.
+export async function sumFrames(pipeline, w, h, frames, strips, resources, targets = 1) {
+  const sums = Array.from({ length: targets }, () => dev.createTexture({ size: [w, h], format: 'rgba16float', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_SRC }));
   for (let f = 0; f < frames; f++) {
     const b = bind(pipeline, resources(f));
     for (let s = 0; s < strips; s++) {
       const enc = dev.createCommandEncoder();
-      const pass = enc.beginRenderPass({ colorAttachments: [{ view: sum.createView(), loadOp: f === 0 && s === 0 ? 'clear' : 'load', storeOp: 'store', clearValue: [0, 0, 0, 0] }] });
+      const pass = enc.beginRenderPass({ colorAttachments: sums.map((sum) => ({ view: sum.createView(), loadOp: f === 0 && s === 0 ? 'clear' : 'load', storeOp: 'store', clearValue: [0, 0, 0, 0] })) });
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, b.group);
       const y0 = Math.floor(h * s / strips), y1 = Math.floor(h * (s + 1) / strips);
@@ -82,7 +84,7 @@ export async function sumFrames(pipeline, w, h, frames, strips, resources) {
     }
     b.free();
   }
-  return sum;
+  return targets === 1 ? sums[0] : sums;
 }
 // a sum brought to the screen (shaders/resolve.wgsl) -> its pixels, rgba8, base64
 export async function resolve(sum, w, h, frames, exposure, gamma, knee) {

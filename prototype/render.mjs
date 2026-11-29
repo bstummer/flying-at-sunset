@@ -12,10 +12,11 @@
 // From where: --views a,b,...
 //   p2, p6, p6c    the framings of the author's photographs 2 and 6, aimed at the tallest turret
 //   low            from under the base's height looking up, as Disney's picture looks at its cloud
-//   A:H:D          from A degrees round the mass's middle (0: from +x, the sun's side for march and paths), H m high, D times 17 km off
-//   scene          Disney's own camera (a volume's only view)
+//   A:H:D          from A degrees round the mass's middle (0: from +x, the sun's side for march and paths), H m high, D times 17 km off;
+//                  for a volume, round its density's middle, H in its own units, D times as far as Disney's camera (670)
+//   scene          Disney's own camera (a volume's default)
 // --size WxH, --samples N (frames summed), --par name=value,... (surface: page/surface.js's SKIN; march: scene.mjs's CHEAP,
-// its light's numbers by their own names; paths: bounces, similarAfter), --exposure X (surface, march).
+// its light's numbers by their own names; paths: scene.mjs's PATHS, bounces and similarAfter), --exposure X (surface, march).
 // march --fit picture.png: the cheap light's numbers searched for the frame nearest a picture of the same view (lib/fit-cheap.mjs).
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -66,12 +67,30 @@ function withMips(d0, dims0) {
   return mips;
 }
 
+// The most density in each brick of BRICK voxels a side, over the brick and one voxel round it (what trilinear filtering
+// inside the brick reads): a brick of 0 is surely empty, and the path tracer crosses it in one stride.
+const BRICK = 8;
+function bricks(d, [nx, ny, nz]) {
+  const bx = Math.ceil(nx / BRICK), by = Math.ceil(ny / BRICK), bz = Math.ceil(nz / BRICK);
+  const span = (b, n) => [Math.max(0, b * BRICK - 1), Math.min(n - 1, b * BRICK + BRICK)];
+  const m1 = new Uint8Array(bx * ny * nz);
+  for (let r = 0; r < ny * nz; r++) for (let b = 0; b < bx; b++) { const [x0, x1] = span(b, nx); let m = 0; for (let x = x0; x <= x1; x++) if (d[r * nx + x] > m) m = d[r * nx + x]; m1[r * bx + b] = m; }
+  const m2 = new Uint8Array(bx * by * nz);
+  for (let z = 0; z < nz; z++) for (let b = 0; b < by; b++) { const [y0, y1] = span(b, ny); for (let x = 0; x < bx; x++) { let m = 0; for (let y = y0; y <= y1; y++) m = Math.max(m, m1[(z * ny + y) * bx + x]); m2[(z * by + b) * bx + x] = m; } }
+  const m3 = new Uint8Array(bx * by * bz);
+  for (let b = 0; b < bz; b++) { const [z0, z1] = span(b, nz); for (let i = 0; i < bx * by; i++) { let m = 0; for (let z = z0; z <= z1; z++) m = Math.max(m, m2[z * bx * by + i]); m3[b * bx * by + i] = m; } }
+  return { dims: [bx, by, bz], d: m3 };
+}
+
 // ---- the cameras
-const ORBIT = 17000, AIM = 5600, FOVX = DISNEY.camera.fovx;
+const ORBIT = 17000, AIM = 5600, FOVX = DISNEY.camera.fovx, VOLUME_ORBIT = 670;
 function cameraOf(view, cloud) {
   if (cloud.volume) {
-    if (view !== 'scene') throw new Error('a volume is seen through Disney\'s own camera: --views scene');
-    return { name: view, ...DISNEY.camera };
+    if (view === 'scene') return { name: view, ...DISNEY.camera };
+    const [az, height, far] = view.split(':').map(Number);
+    if (![az, height, far].every(Number.isFinite)) throw new Error(`no view "${view}" of a volume (scene, or A:H:D)`);
+    const [cx, cy, cz] = cloud.middle, a = az * Math.PI / 180;
+    return { name: view.replace(/:/g, '_'), cam: [cx + Math.cos(a) * VOLUME_ORBIT * far, height, cz + Math.sin(a) * VOLUME_ORBIT * far], look: [cx, cy, cz], up: [0, 1, 0], fovx: FOVX };
   }
   const t = cloud.turrets.reduce((a, b) => (b.top > a.top ? b : a));
   const named = {
@@ -105,9 +124,17 @@ try {
     let medium;
     if (cloud.volume) {
       const j = JSON.parse(readFileSync(cloud.volume + '.json', 'utf8')), fb = readFileSync(cloud.volume);
-      const mips = withMips(new Uint8Array(fb.buffer, fb.byteOffset, j.dims[0] * j.dims[1] * j.dims[2]), j.dims);
-      await page.exposeFunction('__volumeSlab', (l, z0, n) => { const m = mips[l], a = m.dims[0] * m.dims[1]; return Buffer.from(m.d.buffer, m.d.byteOffset + z0 * a, n * a).toString('base64'); });
-      medium = { kind: 'volume', name: cloud.volume, mips: mips.map((m) => m.dims), bmin: DISNEY.bmin, bsize: DISNEY.bsize, extinction: DISNEY.extinction, g: DISNEY.g };
+      const mips = withMips(new Uint8Array(fb.buffer, fb.byteOffset, j.dims[0] * j.dims[1] * j.dims[2]), j.dims), most = bricks(mips[0].d, j.dims);
+      await page.exposeFunction('__volumeSlab', (l, z0, n) => { const m = l === 'bricks' ? most : mips[l], a = m.dims[0] * m.dims[1]; return Buffer.from(m.d.buffer, m.d.byteOffset + z0 * a, n * a).toString('base64'); });
+      // where the grid's own transform puts it (a voxel's centre at its index times its size), as a VDB renderer does;
+      // the cube of Disney's scene only bounds it, and stretching the volume over that cube made the cloud 0.3% too small
+      const bmin = j.min.map((m) => (m - 0.5) * j.voxel), bsize = j.dims.map((n) => n * j.voxel);
+      medium = { kind: 'volume', name: cloud.volume, mips: mips.map((m) => m.dims), bricks: most.dims, bmin, bsize, extinction: DISNEY.extinction, g: DISNEY.g };
+      // the density's middle (from a blurred level: near enough to aim at)
+      const m3 = mips[3], c = [0, 0, 0];
+      let total = 0;
+      for (let z = 0; z < m3.dims[2]; z++) for (let y = 0; y < m3.dims[1]; y++) for (let x = 0; x < m3.dims[0]; x++) { const d = m3.d[(z * m3.dims[1] + y) * m3.dims[0] + x]; total += d; c[0] += d * x; c[1] += d * y; c[2] += d * z; }
+      cloud.middle = c.map((v, i) => bmin[i] + (v / total + 0.5) / m3.dims[i] * bsize[i]);
     } else {
       console.log(`${cloud.name}: top ${cloud.top.toFixed(0)} m, ${await page.evaluate((o) => window.bench.bake(o), { ...FIELD, blobs: cloud.blobs, passes: PASSES })}`);
       medium = MEDIUM;
@@ -129,14 +156,15 @@ try {
         }
         pixels = await frame(P, samples);
       } else {
-        const sum = new Float32Array(W * H * 4), limits = { ...PATHS, ...par };
+        // twelve numbers a pixel: the page's three targets (page/paths.js) side by side
+        const CH = 12, sum = new Float32Array(W * H * CH), limits = { ...PATHS, ...par };
         for (let done = 0; done < samples; done += 8) {
           const b = bytes(await page.evaluate((o) => window.bench.paths(o), { medium, cam: view.cam, look: view.look, up: view.up, fovx: fovx(view), w: W, h: H,
             samples: Math.min(8, samples - done), first: done, sun: DISNEY.sun, ...limits }));
-          const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * 4);
-          for (let i = 0; i < sum.length; i++) { const v = half[bits[i]]; if (Number.isFinite(v)) sum[i] += v; }
+          const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * CH);
+          for (let t = 0; t < CH / 4; t++) for (let p = 0; p < W * H; p++) for (let c = 0; c < 4; c++) { const v = half[bits[(t * W * H + p) * 4 + c]]; if (Number.isFinite(v)) sum[p * CH + t * 4 + c] += v; }
         }
-        const frame = { w: W, h: H, samples, skyBy: cloud.volume ? 'rows' : 'height', view: { ...view, fovx: fovx(view) }, medium, sun: DISNEY.sun, ...limits };
+        const frame = { w: W, h: H, channels: CH, samples, view: { ...view, fovx: fovx(view) }, medium, sun: DISNEY.sun, ...limits };
         writeFileSync(join(out, name + '.f32'), new Uint8Array(sum.buffer));
         writeFileSync(join(out, name + '.json'), JSON.stringify(frame));
         pixels = develop(sum, frame, LIGHT);

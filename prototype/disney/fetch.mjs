@@ -13,7 +13,7 @@ import { createInflateRaw, crc32 } from 'node:zlib';
 import { once } from 'node:events';
 
 const ARCHIVE = 'https://assets.disneyanimation.com/wdas_cloud.zip';
-const USED = ['README.txt', 'wdas_cloud_mitsuba_scene.xml', 'wdas_cloud_hyperion_render.png', 'wdas_cloud_sixteenth.vdb', 'wdas_cloud_half.vdb'].map((f) => 'wdas_cloud/' + f);
+const USED = ['README.txt', 'wdas_cloud_mitsuba_scene.xml', 'wdas_cloud_mitsuba_scene.exr', 'wdas_cloud_hyperion_render.png', 'wdas_cloud_sixteenth.vdb', 'wdas_cloud_half.vdb'].map((f) => 'wdas_cloud/' + f);
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'disney');
 const CLIENT = { 'User-Agent': 'generic-client' };
 

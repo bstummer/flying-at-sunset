@@ -1435,6 +1435,74 @@ What it showed:
     `prototype/check.mjs` holds it to those from now on. A seed's draws keep their order, so
     seeds 1 to 9 stay the clouds named here. The rounds' edit scripts and pictures stay in
     `screenshots/prototype/` (below: `src/bench` is that folder's, the bench as it was).
+  - **Disney's picture matched from its own light** (the author, 2026-11-29: "make the
+    prototype's path-traced reproduction of Disney's cloud indistinguishable from Disney's own
+    render"; then "it doesn't have to be 100% perfect"). What was wrong, in the order found:
+    - **The cloud sat where the bench put it, not where its grid does.** The volume was
+      stretched over the scene file's cube, 0.3% smaller than the grid's box; a VDB renderer
+      puts voxel i at i times the voxel's size. Ours was 1 px off on the cloud's left and
+      2.6 px on its right; now within 0.4 px (a steady 0.4 px up remains, Hyperion's own: the
+      grid's four levels agree on where the cloud is within 0.005 units).
+    - **The tracer was 15 to 20% too dark, unevenly.** Held to Mitsuba's render of the scene
+      file (its EXR is in Disney's archive: 333 x 180, 1024 samples, the scene's own lights;
+      ours developed with exactly those, nothing fitted): 0.80 in the thick middle, 0.89 on the
+      thin right. The sun's depth baked through blurred density did most of it (blur fills the
+      gaps between billows, and the light that comes through gaps is lost), the similar cloud
+      after 4 scatterings the rest (5% overall, 10% at the base); the cap of 3000 scatterings
+      nothing. With the sun's light by ratio tracking through the density itself and every
+      scattering exact: Mitsuba's within 1% over the whole frame (`tools/mitsuba.mjs`).
+    - **Exact is grainy.** A scattering that happens to face the sun counts 3500 times one
+      facing away: 2.6 times the grain of the old tracer at equal samples, at 3 times the cost.
+      Guiding (where the sun comes through, drawing the next direction now and then from a lobe
+      about the sun, weighted) was unbiased and grainier still: the weights carry down the
+      path. The similar cloud after 12 scatterings instead of 4: 7.5% darker than exact,
+      almost evenly (within 2% over the frame), 3 times as fast and 1.75 times less grainy than
+      exact; the default, the fitted light's colours take up the even part.
+    - **Disney's picture is not lit as its scene file says.** Hyperion's EXR (also in the
+      archive) is the PNG's linear light, sRGB of one giving the other level for level; against
+      Mitsuba's render its base is far darker in red and green and its lit side warmer. Its sky
+      is a gradient by elevation alone (red nothing above 15 degrees; across the frame at one
+      elevation the same within 1%). And it was tone-mapped before it was written: it tops out
+      at 0.97, and against the tracer's light its highlights are pressed together; the old
+      fit's display gamma of 1.54 and its knee were standing in for that and for a sky of one
+      colour all round. Fitted with plain sRGB and three lights, the cloud was 5.4 levels off.
+    - **The development now**: the tracer counts the paths that leave by band of elevation
+      (eight, from straight down to straight up); in linear light the sun's colour and five
+      colours for the bands, the sky behind by elevation (13 stops fitted to the picture's sky
+      with the cloud masked out), a tone curve (a power and a soft shoulder), then sRGB. The
+      fitted light is a plausible world: a warm sun, blue sky light near the horizon with red
+      only low down as in the picture's own sky, dark blue from high up, a darker blue below
+      brightest near the horizon. Eight free colours fitted no better than five.
+    - **Faster**: the most density in each brick of 8 voxels, so empty bricks are crossed in
+      one stride (the box is mostly air); small frames no longer cut into 24 strips (Mitsuba's
+      size had waited on its longest path strip after strip).
+    - **The result** (4096 samples at the picture's size, 75 minutes on the GTX 1660 Ti; the light
+      fitted on it): 1.1 levels of mean difference over the frame (3.0 before), 2.0 over the
+      cloud (4.1), no part of the frame off by more than a level in brightness but the wisps at
+      the upper right; every channel's levels, from the darkest hundredth of the cloud to its
+      brightest thousandth, the picture's within one; the luma's gradients 1.02, 1.05, 1.03 and
+      1.01 of the picture's at 1, 3, 9 and 27 px (pixel filter 0.47). By this session's eye,
+      region by region at full size: the same cloud; the right lobe's shade and the base, which
+      were greyer and bluer, now the picture's.
+    - **A blind reviewer** (opus; the two frames under neutral letters, six crops at 1:1 and two
+      at 3x) could not tell them apart at a glance and leaned toward the original at 65%, for:
+      its brightest sunlit tops 3 levels brighter and warmer (seen at 1:1 side by side), its
+      outline crisper where ours has a faint grey fringe inside (3x), ours a little more
+      speckled in thin wisps (3x), and its sky dithered where ours stepped (only with contrast
+      stretched). Mended after: the tone curve's shoulder now levels off at a light of its own
+      (fitted, 1.17, past white), which brought the top percentiles to the picture's; and a
+      dither of half a level before rounding, the grain the picture's flat sky has (0.4 levels
+      a channel, as such a dither leaves). Left: the fringe, a rim a pixel wide where the
+      half-resolution data reaches further out than the full cloud (its averaged edge), and
+      the wisps' grain (more samples).
+    - **From other sides** (`render.mjs paths --volume ... --views A:H:D` now orbits a volume too; 768
+      samples at half the size, 4 minutes a view): against the light, a blue-grey body under
+      silver crowns, the wisps glowing; from either side, lit and shaded halves with the turrets
+      and the base in relief; from above with the sun behind, white tops softly shaded. A cloud
+      from every side in the fitted light. Grainier (the exact phase function sparkles in backlit
+      wisps at this count), and the backdrop under the horizon one even blue (Disney's picture has
+      no sky there). Pictures: `bench/disney-cloud-reproduced*.png` (the picture against ours, and
+      three crops), `bench/disney-cloud-other-sides.png`.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

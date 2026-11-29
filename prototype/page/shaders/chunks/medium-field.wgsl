@@ -1,4 +1,4 @@
-// A medium for march.wgsl, paths.wgsl and the sun's depth: the generated cloud's baked field (tD: red the signed distance
+// A medium for march.wgsl and paths.wgsl: the generated cloud's baked field (tD: red the signed distance
 // over u.field.x, 0.5 at the surface). Its surface is moved by two sizes of billow noise (u.noise1, u.noise2: height and tile,
 // m), the density ramps from nothing to full over the edge's width (u.field.y) inward, and the cloud is cut at a base
 // (u.field.z), fading in over three edge widths above it. Not the surface renderer's skin: no domes.
@@ -8,9 +8,7 @@
 @group(0) @binding(2) var sMip: sampler;
 @group(0) @binding(4) var tN: texture_3d<f32>;
 @group(0) @binding(5) var sRep: sampler;
-const SUN_STEPS = 6;
 const THIN = 0.006;
-fn sunStep() -> f32 { return u.steps.x; }
 // under the base there is no cloud: up to it, or out of the box
 fn openAhead(p: vec3f, rd: vec3f) -> f32 {
   let below = u.field.z - p.y;
