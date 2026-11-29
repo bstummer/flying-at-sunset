@@ -1220,6 +1220,27 @@ What it showed:
     of the nested crisp billows the bench drew on them. So the bench's scores were for
     another size, light and skin, and say little about the piece. (The far view from
     above failed as a view: at 30 km the world's own towers stand in front.)
+  - **The author, 2026-11-29**: "can you not adapt the engine to the prototype shapes?
+    either way in the world only close clouds look good, far ones don't in my opinion.
+    would it be possible to get a look like the reference images for far clouds?" Both
+    questions meet in one place: **how the engine draws cloud more than ten kilometres
+    off**. Of the three causes above the skin and the cells are the engine's, the size
+    is the generator's to choose, and only the low sun is the vision's. Past 10 to
+    13 km a tower comes from 512 m cells, past 40 to 55 km from 2 km cells, and each
+    size of billow fades as it nears a few pixels: a far tower is a smooth body under
+    one size of lobe (the reviewers' "popcorn", "flat-topped boxes"). A first look at
+    what is possible (`bench/far-towers-without-limits.png`): two of the world's own
+    towers drawn by the bench from 30 and 14 km under a sun 7 degrees up, with the
+    nested domes and none of the engine's limits, keep their billows at 30 km. The
+    bench took 110 ms a frame for it, unoptimised, against the piece's 12.5: not each
+    frame, but far cloud hardly changes as the bird flies (nothing drifts, the sun
+    stands), so it can be drawn once in detail and kept (bake time is free).
+    **Proposed**: (1) the ceiling, in the engine itself: one far view with the limits
+    off (the fine volumes forced farther out, no fading of sizes, full resolution, the
+    piece's light), before reviewers and the author; (2) if that holds, a far field
+    drawn in detail over many frames and kept, the near trace as it is; (3) then the
+    towers' shapes again, with near and far both able to show them. Not promised: the
+    photographs' look (they are daylight; no source shows it done in real time).
   - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
     builder. The skin next, since the first and third faults are its own and it is what
     the prototype's rounds were about (large domes carrying smaller ones, crisp on young
