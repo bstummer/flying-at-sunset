@@ -1285,6 +1285,35 @@ What it showed:
     with fairly smooth faces, each bulging out over the one below; the fine cauliflower
     on rims and along the outline, which is crisp, finely scalloped, torn where old;
     shaded sides smooth but still lobed.
+  - **The author, 2026-11-29**: "didn't you import a disney cloud and when you put it in
+    the prototype render, it looked similar to the prototype? can you not make the
+    prototype look like the disney cloud?" In the bench it had the bench's plaster, its
+    shape another, and it had come in damaged: a hard surface cut through its density
+    (the yardstick, above). **The test never run until now** (`ed-dens.cjs`,
+    `ed-dens2.cjs`: a pipeline of its own in the bench, the trace untouched, its test
+    passing): the density itself marched as a medium, with the camera, sun and medium
+    of Disney's own example scene, the light in twelve octaves of multiple scattering,
+    each keeping 0.8 of the light and 0.5 of its dimming (at 0.5 and 0.5, the usual
+    numbers, the cloud was ash: a real cloud sends most of its light back after many
+    scatterings), sky and ground light from above and below.
+    `bench/disney-cloud-as-volume.png`: beside Disney's own render the same cloud, soft
+    and white, its billows and wisps there; flatter than Disney's (less shade at the
+    base and in the clefts). **So the plaster was the bench's surface and light, not
+    the data**: the bench can show a cloud that looks real.
+  - **The prototype's own cloud the same way** (`--densview`): the baked field (the mass
+    and the bake's noise; not the draw-time domes) as density, full inside and ramping
+    out over 60 to 100 m, its surface moved by two sizes of billow noise first, cut flat
+    at a base, in the Disney scene's light: `bench/prototype-as-soft-volume.png` (Disney's
+    render; the Disney data and two of the prototype's ridges as soft volumes; the same
+    ridges as hard surfaces). They read as cloud where the hard surface read as plaster.
+    Against the Disney cloud, by this session's eye (no reviewer yet): far too much
+    small crumb and puffs of one size where Disney's has large smooth billows and
+    little fine detail, loose crumbs in the air, shade in blue spots, a base cut with
+    a knife. Not real time: half a second a frame. What it opens: the Disney cloud, the
+    prototype's shapes and a look that carries both now stand in one renderer, so the
+    prototype can be brought toward a cloud that looks right, like with like; and it
+    is the author's ruling of 2026-11-27 again (a density volume drawn as a soft
+    medium), which the bench had left for a surface with domes on it.
   - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
     builder. The skin next, since the first and third faults are its own and it is what
     the prototype's rounds were about (large domes carrying smaller ones, crisp on young
