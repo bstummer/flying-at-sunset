@@ -1314,6 +1314,37 @@ What it showed:
     prototype can be brought toward a cloud that looks right, like with like; and it
     is the author's ruling of 2026-11-27 again (a density volume drawn as a soft
     medium), which the bench had left for a surface with domes on it.
+  - **The author, on that sheet**: "can you change the renderer to make the disney data
+    look exactly like disney's own render? you can still see that it is fake." Measured
+    now, not judged by eye (`src/calib/compare.mjs`, `grad.mjs`: the frame against
+    Disney's picture, same camera; a fit inside the bench, `run.mjs --dens ... --fit
+    picture`, coordinate by coordinate on the frame's mean absolute difference plus how
+    far the luma's gradient inside the cloud is from the picture's at two scales). The
+    steps (`ed-dens3.cjs` to `ed-dens6.cjs`), with the mean difference of the whole
+    frame in sRGB levels: the first soft volume **58**; the sky behind as the picture
+    has it, plain gamma, the octaves fitted: 12, and a flat grey cloud (each octave
+    dims by an exponential of the depth toward the sun: either all of it glows alike
+    or every small billow casts a hard shadow); **the many-times-scattered light as
+    diffusion along the sun's way** (a cloud does not absorb: through a depth t the
+    share 1 / (1 + k t) passes and the rest comes back out of the lit side, so at a
+    point with tf toward the sun and tb away from it the light is (1 + 2 k tb) / (1 +
+    k (tf + tb)), through blurred density; sky and ground likewise along the vertical;
+    three crisp octaves kept for the direct light): 8.2; half the cloud's resolution
+    (820 MB, its own reader `vdb2u8.mjs`) and the fine contrast in the score: 8.4, the
+    contrast 0.91 of the picture's; then, since the gradients were 0.7 to 0.85 of the
+    picture's at every scale (flatter, not harder), the gradients in the score and the
+    display's gamma a number to fit (1.63: the picture's own transform is not known):
+    8.1, gradients 0.88 to 1.09, but three times the picture's share of steep
+    transitions, a hard dark patch where the body shades the lobe beside it; the
+    diffusion as the mean over a cone of seven directions about the sun's: **7.7**,
+    gradients 0.95 to 1.04 (`bench/disney-cloud-matched.png`). Still told apart at a
+    glance: the base too dark and grey where the picture's is a soft blue-grey, small
+    billows lit as plaster where the picture's are cream, a cold cast on the lit side.
+    The fit now runs to its limits whichever way it starts (a k of 1, the narrowest
+    cone): the model cannot give the picture's contrast and its softness at once.
+    What it lacks is the light's true spreading through the volume; a reference that
+    has it (the paths followed scatter by scatter, slow) is the next step, and the
+    cheap light then fitted to that, under the piece's own sun too.
   - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
     builder. The skin next, since the first and third faults are its own and it is what
     the prototype's rounds were about (large domes carrying smaller ones, crisp on young
