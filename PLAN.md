@@ -1199,6 +1199,27 @@ What it showed:
     prototype's own blobs handed to the engine as bubbles (the export the other way
     round), seen near and far; then mass and skin together, which is what the rounds
     outside the engine scored.
+  - **The prototype's own pieces in the engine** (2026-11-29; the author: "yes"; a local
+    hook, never committed: `screenshots/prototype/src/engine-inject/`). Two of its
+    ridges (review 47's K, seeds 4 and 5, 1900 blobs each, unchanged) handed to the
+    world as bubbles where one of the survey's towers stands, the world's own cleared
+    for 15 km around, six cameras (broadside and from above on the sunlit side, at 7,
+    13 to 16 and 30 km), and the same cameras on the world's own tower alone:
+    `bench/overview-prototype-in-engine.png`. **It was not the port**: with the
+    prototype's exact pieces the engine shows what the reviewers said of the first cut,
+    blocky pillars in blue shade with lit heads on them, and from 16 km a low wall
+    under a row of small caps. Three causes, each to be seen on the sheet (this
+    session's reading; no reviewer saw it): (1) **size**: the world's tower is one
+    body 6 to 10 km wide and 9 to 11 km high (7 km from its top the camera is inside
+    it), the prototype's ridge a hundred turrets 1 to 2 km wide, and from 32 km a row
+    of pegs beside the world's towers; (2) **light**: under a sun 7 degrees up a close
+    group of slender turrets shades itself and only the heads are lit, where the
+    bench's sun stood at 38 degrees and lit every form (the rounds outside the engine
+    never saw the piece's light: like with like, again); (3) **skin**: in the engine's
+    128 and 512 m cells under its own lobes the pieces are soft low lumps, with none
+    of the nested crisp billows the bench drew on them. So the bench's scores were for
+    another size, light and skin, and say little about the piece. (The far view from
+    above failed as a view: at 30 km the world's own towers stand in front.)
   - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
     builder. The skin next, since the first and third faults are its own and it is what
     the prototype's rounds were about (large domes carrying smaller ones, crisp on young
