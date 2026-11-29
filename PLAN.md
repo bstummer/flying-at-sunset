@@ -1076,6 +1076,115 @@ What it showed:
     one kind of scene (a ridge of groups of turrets, as photographs 2 and 6), no lone
     giant, wall or old cloud; and in the bench the mass is a seeded sequence of draws,
     not yet a function of position as the world's generator needs.
+  - **The author, 2026-11-29**: "i want to move to the engine. but what other cloud shapes
+    are there in the world? the cloud sea has a different generator, right? that will
+    probably have to be adapted. what is the best strategy right now?" The world holds
+    three large shapes and one skin: the sea (a height field), the heaps on it (low
+    pulses as 2D domes), the towers (tall pulses as 3D bubbles), and on all three the
+    shaders' billows (spheres on lattices at 1280 and 640 m, domes at 320 and 160 m,
+    the detail volume from 128 to 8 m). **The order proposed**: (1) the towers' mass, in
+    the world's generator alone (no shader, so no frame time; the last rounds' larger
+    steps came from the mass); (2) the skin, its cost before its look (the large sizes
+    into the bake, the small ones a tile read in the trace; measured with
+    `tools/cost.js` before anything is tuned), the sea and the heaps with weights of
+    their own, since they share it; (3) the sea and its heaps judged under the new skin,
+    and only then whether the heaps (a dome under a skin of bumps) become low stacks of
+    billows; (4) old cloud frayed. Each step with the survey before and after
+    (`screenshots/survey/before` is HEAD's, 2026-11-29), a blind round against the
+    photographs, and verify.
+  - **What the first look at step 1 found** (2026-11-29): the bubble is the same
+    ellipsoid in the bench and in the world, and the mapping is at hand: a cell is the
+    prototype's group, a tall pulse a turret (a stack of billows along the pulse's
+    path, in place of `heap`'s one body under a carpet of turrets), what it sheds the
+    turrets from its shoulders. But the sizes do not carry over as they are. A tower in
+    the world is 56 bubbles (p90 93), none under 420 m, in volumes of 128, 512 and
+    2048 m cells. The prototype's ridge (what the reviewers saw: 80 to 110 plumes) is
+    1700 to 2300 blobs with a median least radius of 320 m, of which a third pass
+    420 m (`t/count-blobs.mjs`), baked at 56 m cells with two passes of noise on top.
+    So: about three times the bubbles a tower, the lobes and shoulder turrets under
+    420 m either left to the skin or the floor lowered (what a 128 m cell holds, and
+    what the bakes then cost, to be measured), and a lone tower in the world is one
+    group of five to nine turrets, not the ridge of a dozen groups the rounds showed.
+  - **Step 1, the first cut** (2026-11-29, in the working tree: `world/thermals.js`,
+    `world/cells.js`; not committed, the fingerprint not recorded). The probe of the
+    world's tall pulses changed the mapping: a pulse's bubble is 2.2 to 4.5 km in radius
+    at its head and rises 2 to 8 km, a strong cell sends four of them (up to twelve)
+    over 5 to 15 km. So a **pulse is the prototype's group**, not its turret, and a cell
+    its ridge. `heap` now leaves, in the bubble's footprint, one to nine turrets by the
+    bubble's size (the tallest on the path and as high as the pulse got, the others at
+    0.26 to 0.86 of its radius and 0.25 to 0.92 of its height), each a stack of squat
+    billows off the axis with a head grown from the stack, one to three large lobes a
+    billow, up to two turrets from a tall one's shoulder, a broad low foot: the
+    prototype's numbers (review 47's K), on the pulse's path (its lean, its age, what
+    is far gone shrinking). The floor for a fine level 300 m (from 420). The old
+    builder stays for the coarsest level (`drum`: 2 km cells hold no turret). Seen so
+    far: the world's tests pass but the fingerprint (no tower top-heavy or off its foot
+    over twenty seeds); a tower is 167 bubbles (p90 465, from 56 and 93), the 120 km
+    box 8900 (from 3800); in `tools/world/preview.js` from 17 km a heap of turrets of
+    stacked billows where a drum under a carpet of balls stood, in the catalog's 40 km
+    tiles a strong cell's many pulses a fence of like fingers (each pulse reaches near
+    the cell's top); the survey at the before's poses (`survey/stack1`) renders without
+    errors, towers with heads at different heights and sky between. Open: a blind round
+    against the photographs, each image at full size, what the bubbles cost the bakes,
+    the flights, the far level (a drum beside a group of turrets at the handover),
+    the fence, verify.
+  - **Review 50, the first in the engine** (one reviewer, opus, blind; the survey's eight
+    towers, sun behind, HEAD against the first cut): HEAD **4.7**, the first cut 3.6,
+    HEAD closer in six of eight views. **The prototype's numbers do not carry over.**
+    The rounds outside the engine judged a head 250 px high at 10 m a pixel; the piece
+    shows towers 13 to 46 km off, ten times coarser, from volumes of 128 and 512 m
+    cells whose shaders grow lobes only on large bubbles. There the first cut is "a
+    fence of narrow fingers of like width, several with a ball head on a neck", "a
+    smooth rock pillar with horizontal ledges", "balloon or sausage billows", "almost
+    no fine crisp detail on crowns". What it did better is what the reviewer misses
+    most in HEAD ("no middle level of big billows", "one mass, not a heap of turrets",
+    "lobes are separate balls"): "lit turrets built of larger billows that merge, with
+    more variety of size", "sky in the clefts", towers "more irregular from one to the
+    next". HEAD's own: "broad bodies with turrets rising from them", heads "along the
+    full width". And in both sets "a screen-door lattice shows as a dome-shaped mesh"
+    about far towers (HEAD's 05 and 08 fainter: a fault of the build's, not of this
+    change; not looked into yet). What the first cut cost the GPU against HEAD
+    (`tools/cost.js`, 200 frames): the bakes +27%, +1% and +8% (start, tower, giant),
+    the trace -1%, **+32%** and +8% (a tower filling the frame: 5.6 to 7.4 ms a frame).
+  - **Step 1, the second cut** (`t/port-heap2.cjs`, `port-heap3.cjs`): the group in the
+    engine's proportions. One to four turrets a pulse by the bubble's size, their
+    billows 0.62 of the bubble's radius for a lone turret to 0.36 for one of four (a
+    quarter of the tower's width and more), tapering to 0.75, heads 1 to 1.2 of the
+    stack and joined softly, lesser turrets at 0.25 to 0.6 of the radius, 0.35 to 0.9
+    of the height, thinner and leaning away from the tallest, which stands straight on
+    the path; no turrets from shoulders; the floor back at 420 m and for lobes only (on
+    the stack's billows it took a third of the small towers away); the path's lean at
+    0.8 (seed 5 leaned 1.12 m a metre: the tallest turret is seldom in the middle of
+    its group). The world's tests pass but the fingerprint; a tower is 59 bubbles (p90
+    167), the box 5100. To review 51 against HEAD.
+  - **Review 51** (one reviewer, opus, blind; the same eight views): HEAD **4.0**, the
+    second cut 3.0, HEAD closer in seven of eight. The cut: "eggs, thumbs and pawns",
+    "a round head on a narrower body", "chess pieces on a board", "too thin", smooth
+    parts "wax"; better only where its towers stand apart and a head is "a few big
+    billows carrying medium ones" (one view), and in lobes "softer and more merged".
+    **Step 1 as planned has failed twice; the world is back at HEAD's builder**
+    (decisions, the world). Its cost was not measured like for like: the trace +0% on
+    `start` and `giant`, +44% on `tower`, whose preset frames a tower by its shape and
+    showed another picture; a fair number needs views by pose.
+  - **What the two rounds say of HEAD in the engine**, in their order, both alike: (1)
+    "popcorn instead of nested billows": one size of ball, "about 1/15 to 1/20 of the
+    tower's width, with almost nothing larger between ball and tower" (the photographs:
+    billows a quarter to a third of the tower's width, each carrying smaller ones);
+    (2) "too few turrets and too little sky between them" (one mass with one to three
+    turret bumps; photograph 2: six to eight turrets of very different heights); (3)
+    "the relief is spread evenly, with no crisp crowns over soft flanks", shaded flanks
+    "horizontal smeared bands or sausages"; (4) "domed, symmetric heads"; (5) "a dotted
+    lattice or screen-door shell around some turrets" and far towers "flat-topped boxes
+    with vertical sides". (1) and (3) are the skin's, (2) and (4) the mass's, (5) the
+    trace's and the far level's.
+  - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
+    builder. The skin next, since the first and third faults are its own and it is what
+    the prototype's rounds were about (large domes carrying smaller ones, crisp on young
+    crowns, soft on flanks), cost first; the mass by single changes to `heap` (fewer and
+    larger turrets for the middle level, sky between them), each judged in the engine;
+    every judgment at the piece's own distances, near ones too (a survey from 5 to 8 km
+    is missing: the rounds so far saw far views only), and no engine decision from a
+    score outside it.
   - **Where the shape prototype ends** (proposed to the author, 2026-11-29): at review
     47's K. Three rounds of candidates built from the reviewers' first faults (47: a gain;
     48: the yardstick; 49: none) say the bench's returns are getting small, and what is
@@ -1703,6 +1812,21 @@ colour from then is the likeliest to have gone stale. The author's own words are
 until the author says otherwise.
 
 ### The world
+
+- **The prototype's tower in place of `heap`** (2026-11-29, two cuts in a day, both lost a blind
+  round to HEAD on the survey's eight towers; reverted; the patch and its scripts:
+  `screenshots/prototype/src/engine-step1/`). A tall pulse as a group of turrets, each a stack of
+  squat billows with a head grown from the stack and large lobes, on the pulse's path. With the
+  prototype's sizes (five to nine turrets a pulse, billows 0.3 to 1.1 km): 3.6 against 4.7, "a
+  fence of narrow fingers", "a ball head on a neck", "smooth rock". With the engine's (one to four
+  turrets, billows 0.36 to 0.62 of the bubble, heads 1 to 1.2): 3.0 against 4.0, "eggs, thumbs and
+  pawns", "chess pieces on a board", "too thin". Why, as far as two rounds show: the prototype was
+  judged a head 250 px high at 10 m a pixel, the piece shows towers 13 to 46 km off, ten times
+  coarser, and there HEAD's broad bodies, heads on their full width and turrets on shoulders read
+  as a heap while stacks read as columns; the shaders grow lobes only on large bubbles, so small
+  billows stay smooth; and HEAD's builder has sessions of tuning at that distance behind it, the
+  cuts an afternoon. What both rounds liked in the cuts is what they miss in HEAD: larger billows
+  that merge, sky in clefts, towers unlike each other. Only far views were reviewed.
 
 - **A smooth "sand dune" sea** (before the legs, the author): billow strength tied to restlessness
   (≈ 0 over most of the sea) and ridged noise (`1 − |n|`): smooth hills, sharp crests. The sea
