@@ -42,6 +42,8 @@ then tells it from a real one is its fine structure: crumb of one small size whe
 has large smooth billows, a base cut flat.
 
 **Open, in this order** (as proposed to the author, 2026-11-29; its first step, the piece's light, is done).
+The path tracer in the piece's light is the finished reference (the author, 2026-11-29: "the
+reference is good enough for me. it doesn't need improvement"): the steps below use it as it is.
 
 1. The generated cloud's fine structure, judged in the path tracer in the piece's light, beside
    Disney's cloud in the same light and camera, by a reviewer asked which is the real cloud:
@@ -54,6 +56,10 @@ has large smooth billows, a base cut flat.
    path tracer's sun is now exact; the depth toward the sun through blurred density, which it
    gave up because it darkens, is what the cheap light still leans on.
 3. What of this the engine can afford.
+
+Still the author's to decide: whether the engine moves to a soft medium (cloud as density through
+its volume, as the path tracer draws it) or keeps its surface and takes the prototype's tower
+shapes into its own bake (PLAN.md).
 
 ## Layout
 
