@@ -1418,7 +1418,24 @@ What it showed:
     48: the yardstick; 49: none) say the bench's returns are getting small, and what is
     open is elsewhere: the method in the engine (not built, not costed; the bench takes
     half a minute a frame), and old cloud frayed.
-  - **Where the bench stands**: `src/bench` (its test still passes after each addition to the
+  - **The bench moved into the repo, its current state only** (the author, 2026-11-29: "move
+    everything you need or that is useful to flying-at-sunset/prototype ... not the history of
+    the rounds, just the current state. if you used low quality code/organisation, clean it
+    up ... the prototype is also no longer just about shapes, it is also about the look").
+    `prototype/` (its README says how to run it; on this branch only, never for `main`): the
+    generator with review 47's recipe alone, the bake, the surface renderer with its skin, the
+    cheap light and the path tracer over either medium, Disney's data fetched and read, a
+    frame developed, measured, laid out on a sheet. Written again from the bench's one patched
+    page: shaders in files of their own with named uniforms (the surface shader had 92
+    numbers by index), one description of a medium for both volume renderers (the field's
+    path tracer was made by swapping text in the volume's), everything the recipe had
+    switched off taken out (draw-time lobes, curled old cloud, patches, the SDF yardstick,
+    two dozen variants and their cameras). **Held to the old bench byte for byte**: the
+    generator's blobs for seeds 1 to 9, and a frame of each renderer over each medium;
+    `prototype/check.mjs` holds it to those from now on. A seed's draws keep their order, so
+    seeds 1 to 9 stay the clouds named here. The rounds' edit scripts and pictures stay in
+    `screenshots/prototype/` (below: `src/bench` is that folder's, the bench as it was).
+  - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from
     shoulders, packed domes at draw time keeping two sizes on flanks). Next, by review

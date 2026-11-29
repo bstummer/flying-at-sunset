@@ -1,0 +1,33 @@
+// A tower of the piece's world as blobs for the bench, so the engine's mass and a generated one can be drawn by one renderer
+// from one camera in one light (like with like: a prototype judged at 10 m a pixel in daylight says little about the
+// engine's towers 30 km off under a 7 degree sun). The world's bubble and the bench's blob are the same ellipsoid.
+//   node prototype/engine/export-tower.mjs <name> x,z [x,z ...]      (metres; QS="seed=3" for another world, as tools/world/)
+//   -> prototype/out/towers/<name>-<n>.json, for render.mjs --blobs
+// A tower: every bubble within 6.5 km of the place, moved so that the tallest top within 3 km stands at (0, 0) and the sea
+// there at the bench's base; a blob's age is 1 - how lively the world says the bubble still is.
+
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadWorld } from '../../tools/world/load.js';
+import { BASE } from '../cloud/mass.mjs';
+
+const [name, ...places] = process.argv.slice(2);
+if (!name || !places.length) throw new Error('usage: node prototype/engine/export-tower.mjs <name> x,z [x,z ...]');
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'out', 'towers');
+mkdirSync(OUT, { recursive: true });
+const W = await loadWorld();
+const REACH = 6500;
+places.forEach((place, n) => {
+  const [px, pz] = place.split(',').map(Number);
+  const near = [];
+  W.forEachSys(px - REACH, pz - REACH, px + REACH, pz + REACH, (c) => { for (const b of c.bub) if (Math.hypot(b.x - px, b.z - pz) < REACH) near.push(b); });
+  let tallest = null;
+  for (const b of near) if (Math.hypot(b.x - px, b.z - pz) < 3000 && (!tallest || b.y + b.ryU > tallest.y + tallest.ryU)) tallest = b;
+  if (!tallest) { console.log(`${place}: no tower near`); return; }
+  const lift = BASE - W.seaLevelAt(tallest.x, tallest.z);
+  const blobs = near.map((b) => [b.x - tallest.x, b.y + lift, b.z - tallest.z, b.rh, b.ryU, b.ryD, b.an, b.ang, b.k, Math.min(Math.max(1 - b.act, 0), 1)].map((v) => +v.toFixed(3)));
+  const top = tallest.y + tallest.ryU + lift, file = join(OUT, `${name}-${n}.json`);
+  writeFileSync(file, JSON.stringify({ blobs, top, base: BASE, turrets: [{ x: 0, z: 0, top: Math.round(top) }] }));
+  console.log(`${file}: the tower at ${(tallest.x / 1000).toFixed(1)}, ${(tallest.z / 1000).toFixed(1)} km, ${blobs.length} bubbles, its top at ${top.toFixed(0)} m here`);
+});

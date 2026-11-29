@@ -1,0 +1,21 @@
+{
+ "clouds": {
+  "1": "c8d5d8deee695913",
+  "2": "def8f4b4e752d004",
+  "3": "2d02a0e66a857ed2",
+  "4": "72c17bb70cf8941a",
+  "5": "02e505d538c003bf",
+  "6": "60142468f26783c7",
+  "7": "3898d5aaf6d4f239",
+  "8": "9ec7eefcffb2d031",
+  "9": "0b47097b69879de2"
+ },
+ "frames": {
+  "surface": "e631c54b2581b485",
+  "march, generated cloud": "9bb8e9f5762027cb",
+  "paths, generated cloud": "6197fc52dead49f3",
+  "march, Disney's cloud": "f03ac5e0e7b2bb68",
+  "paths, Disney's cloud": "e4d73003cc3f0183"
+ },
+ "gpu": "nvidia turing"
+}

@@ -1,0 +1,23 @@
+// The bench's page: no canvas, nothing to see. lib/page.mjs opens it and calls window.bench.
+//   bake(cloud)       a generated cloud's blobs to the field (bake.js)
+//   surface(view)     the field as a crisp body with its skin, in the photographs' light (surface.js) -> pixels
+//   march(options)    a medium under the cheap light (march.js) -> pixels
+//   paths(options)    a medium path traced (paths.js) -> the sums, raw
+// Pixels come back as base64 text.
+
+import { init } from './gpu.js';
+import { makeCommon } from './common.js';
+import { bake } from './bake.js';
+import { surface } from './surface.js';
+import { march } from './march.js';
+import { paths } from './paths.js';
+
+try {
+  await init();
+  await makeCommon();
+  window.bench = { bake, surface, march, paths };
+  window.__ready = true;
+} catch (e) {
+  console.error('the page did not start: ' + e.message);
+  window.__failed = true;
+}

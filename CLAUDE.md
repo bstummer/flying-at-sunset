@@ -259,6 +259,7 @@ src/
   style.css
 tools/                screenshots, measurements (measure.js, image.js) and compares, behaviour checks, the build check, the world in Node, the light's reference (light/), the Linux container, the site's folders, the browser's install
 tests/                node:test suites and their fixtures
+prototype/            (on `improve-clouds` only, never for `main`) the cloud prototype's bench: generated clouds drawn three ways, one a path tracer; not part of the piece, the build or verify (its README.md)
 ```
 
 Each module's header says what it does and how; `src/world/air.js` gives the overview of the world.
