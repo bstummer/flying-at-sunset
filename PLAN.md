@@ -1345,6 +1345,66 @@ What it showed:
     What it lacks is the light's true spreading through the volume; a reference that
     has it (the paths followed scatter by scatter, slow) is the next step, and the
     cheap light then fitted to that, under the piece's own sun too.
+    **A fault under all of those fits, found with the path tracer's first run**
+    (`ed-pt2.cjs`): the volume's mips were empty. They were built with sizes rounded up
+    where a texture's levels round down, every upload of an odd-sized level was
+    refused, and the runs were read through a filter that let "GPUERR" pass unseen. The
+    blurred density the diffuse light read was partly or wholly nothing, so the fitted
+    numbers above stand for that fault, not for the cloud; the frames are what they
+    are. (A run's output is searched for GPUERR since.)
+  - **The reference: the volume path traced in the bench** (`ed-pt.cjs` to `ed-pt4.cjs`;
+    `run.mjs --dens volume --pt samples`). A path from the camera, free flights by delta
+    tracking, at each scattering the sun's light through four fine steps and a baked
+    volume of the optical depth toward the sun, a new direction from the phase
+    function, until it leaves (to the sky above, the ground below) or has scattered
+    3000 times; albedo 1 and g 0.877 as Disney's scene has them. With every scattering
+    forward-peaked the frame was salt and pepper (the phase function is 2500 times
+    larger ahead than behind, so one late scattering that faced the sun outweighed
+    thousands): **after four scatterings a path goes on in the similar isotropic cloud**
+    (extinction times 1 - g, even scattering: the usual reduction for thick media; the
+    first scatterings, which make edges and wisps, exact), which also shortens the long
+    paths eightfold. The sun's, the sky's and the ground's light are summed apart as
+    plain numbers, so their strengths, the sun's warmth and the display (exposure,
+    gamma, knee) are fitted to the picture after, with no new paths: the picture's own
+    sky and transform are not in its scene file. At a third of the picture's size, a
+    quarter of the cloud's resolution and 128 samples (30 s): the frame's mean
+    difference **4.8 levels** (the cheap light's best: 7.7, with the mips fault), and
+    it is Disney's cloud: the cream, the soft blue-grey base, no plaster.
+    At the picture's own size (1998 x 1080) and half the cloud's resolution: 512
+    samples (7 min) 4.0; the red, green and blue of the three lights fitted with the
+    display on the frames binned 3 x 3 (`src/calib/ptfit.mjs`: the sum's grain would
+    pull a fit of single pixels) 3.4; **2048 samples (20 min) 3.1, the cloud alone 4.3**,
+    no brightness bias (0.1 level; no eighteenth of the frame beyond 4), the luma's
+    gradients 1.02, 0.99 and 0.99 of the picture's at 3, 9 and 27 px. At 1 px 1.28: the
+    tracer counts a sample for the one pixel it fell in, the picture is softer; the
+    sums through a Gaussian pixel filter of 0.5 px before the display
+    (`src/calib/ptshow.mjs`) give 1.0 there and the picture's fine contrast.
+    `bench/disney-cloud-path-traced.png`. What an eye still finds at twice the size:
+    our shade a little greyer and deeper in the clefts, grain in the shade, the
+    picture's finest detail a little finer (it had the whole resolution). The author,
+    2026-11-29: "that is enough for me." Not real time by four orders of magnitude: it
+    is the reference to fit a cheap light to (again, with the mips mended), and the
+    renderer in which a generated cloud can be judged without the bench's plaster.
+  - **The bench's own generated cloud in that renderer** (`ed-pt5.cjs`; `run.mjs
+    --ptview samples --ptcams azimuth:height:distance,...`), the author's next request
+    ("could you show me the generated cloud from different angles?"). The paths read
+    the baked field itself, as `--densview` reads it (a distance, moved by two sizes of
+    billow noise, a ramp of density over 100 m, a base), and cross open air in the
+    strides the distance allows: no density volume (the field's box is 24 km, 2 GB at
+    24 m). The sun's optical depth is baked on the field's grid; the lights' colours and
+    the display are those fitted to Disney's picture, the pixel filter 0.6 px. Seed 4's
+    ridge (`ridgeStack`, the mass of the soft-volume sheet above) from six sides 20 km
+    off, from 13 km up and from 9 km: `bench/generated-cloud-all-sides.png`, each view
+    in `bench/generated-cloud-sides/`; 256 samples at 1332 x 720, two minutes a view.
+    By this session's eye (no reviewer yet): a cloud from every side, and most where
+    the light shows its form (from the ridge's end lit from the side, and against the
+    light: turrets of different heights, shade between them, lit rims). What tells:
+    crumb of one small size all over where Disney's cloud has large smooth billows,
+    loose crumbs in the air round the heads, chips with hard edges from 9 km (the
+    field's 8 bits and its 56 m cell), the base cut with a knife, a flat white where
+    the sun is behind the camera, grain at 256 samples; from above nothing lies under
+    it (the scene has no ground). The mass and the renderer hold; the fine structure is
+    what stands between this and the Disney cloud.
   - **The strategy after it** (proposed, 2026-11-29): no wholesale change of the tower's
     builder. The skin next, since the first and third faults are its own and it is what
     the prototype's rounds were about (large domes carrying smaller ones, crisp on young
