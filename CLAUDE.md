@@ -52,10 +52,11 @@ What the author keeps coming back to (what the result should be; how to get ther
   board"), no kit of set shapes. Flying on keeps surprising.
 - **Enormous towers** that rise far above the bird, one of them within a minute or two of the
   start, each a heap of turrets as a cumulus is built, big ones carrying smaller ones down to the
-  finest billows (never one ball or drum under a skin of bumps), broad where they swell out of
-  the sea (never a wide top on a thin stem, "like a mushroom"), standing on their feet (leaning,
-  never hanging in mid-air); lone giants, walls and clusters with open sea between, some to fly
-  under.
+  finest billows (never one volume, "an egg, a thumb", a ball or drum under a skin of bumps),
+  broad where they swell out of the sea (never a wide top on a thin stem, "like a mushroom"),
+  standing on their feet (leaning, never hanging in mid-air), and ragged where they are old
+  (never every edge the same); lone giants, walls and clusters with open sea between, some to
+  fly under.
 - **Cloud, not pillow and not rock.** Crisply sculpted from afar, soft up close; never smooth
   pillows all over, never solid like rock or dough.
 - **A billowy sea** with large relief: not a flat blanket, not "sand dunes", no sharp ridgelines.
@@ -178,7 +179,8 @@ For every change that can affect pixels:
   --poses before` after, and the two looked at view for view. The views' tower presets pick sunlit
   towers in clear sight (the author, 2026-11-26: "probably the best parts of the world"); and a
   session's eye for its own variants has lost to a reviewer who saw only images under neutral
-  letters (§11, PLAN.md): rank variants that way.
+  letters (§11, PLAN.md): rank variants that way, against the author's reference photographs
+  (PLAN.md lists them: the yardstick for how cloud is built, since 2026-11-27).
 - A change that can touch the flight (flight, input, camera, the probe, the world near the bird):
   `node tools/flights.js --label before` before, `--label after` after, then `--compare`.
 - Something new worth watching gets a view in `tools/views.js`, with a `brief`: one line on what the

@@ -6,12 +6,1111 @@ that fails goes in the decisions with why and when (evidence for later, not a ru
 comes out; finished work gets a line or two under Done. How things work belongs in the module
 headers, how to work in CLAUDE.md.
 
-The next work is planned below: legs 18 to 22, from the review of 2026-11-25. A leg that is done
+The next work is planned below: a new representation for the clouds (the author's ruling of
+2026-11-27), then legs 18 to 22, from the review of 2026-11-25. A leg that is done
 moves to Done in a line or two, and what it tried and dropped goes in the decisions.
 
-## Next: legs 18 to 22
+## Next: a new representation for the clouds, then legs 18 to 22
 
-From a review of 2026-11-25 (every view at 960×540 with its flight strip and held-still frames,
+**The author's ruling, 2026-11-27: change the representation.** Of the towers as heaps (Done):
+"a bit better, but i'm still not satisfied. Some towers still read as one volume (an egg, a
+thumb), and nothing is ragged"; then, after another session of rules on the same scheme (the
+largest lobes, decisions: "It didn't improve much"): "why can you not generate really good cloud
+shapes?". The answer given, and accepted: every cloud is a hard surface, a few smooth primitives
+(balls for a tower, domes for the sea's heaps) with bumps added by noise, one rule for each size
+and each fault; where a rule is missing the eye reads the primitive (an egg, a thumb, a dome) or
+the texture (popcorn), and three sessions moved the fault from mushroom to drum to egg. A cumulus
+is the trace of a flow: its turrets, clefts and frayed edges belong together because the same
+rising air made them. And a surface with a step of density shows neither thin cloud (hooks,
+scraps, flanks that dissolve) nor depth in shade ("snow, rock, wax"). So: cloud as a density
+volume whose shape comes from a mechanism, rendered as a soft medium. Research first, then one
+cloud outside the engine before blind reviewers, then the engine (the bakes, the trace and its
+light, the probe): nothing goes into the engine before the prototype is clearly ahead.
+
+**The research** (2026-11-27, a subagent; its report with sources: `screenshots/prototype/research.md`,
+not in git). The one real-time, fly-through result with nested billows and curled, ragged edges
+is Guerrilla's Nubis³ (2023): no surface, but how deep a point lies inside cloud, its kind
+(billowy or wispy) and its density, eroded by noise and rendered as a medium. Its turrets come
+from offline fluid simulations an artist composites: a kit of shapes, against the rules here.
+**No public source shows turrets of different heights out of a procedural generator in real
+time**: that step is unproven for every candidate. Houdini's procedural chain (spheres, spheres
+replicated on them, the surface moved along its normal by noise in falling sizes, wisps by curl
+noise) gives three to four sizes of billow offline. Simulation per tower is past the budget and
+differs between devices; coarse simulations and parcels give soft blobs or tables on stems. The
+session's own guess (noise carried along rising, curling plumes) found no image anywhere to back
+it: an analytic thermal is a mushroom.
+
+**The prototype** (`screenshots/prototype/`, not in git: `src/round2/` and `src/round4/`, each
+`proto.html` with `massing.mjs` and `run.mjs`: one tower outside the engine, half a second an
+image; `node run.mjs <label> --variant noise5 --seeds 1,2,3 --views side,near,back --par
+dispT=14,dispLo=1 --mass gens=1,taper0=1.5,taper1=0.5,k1=0.5,tall=1.35,footAge=0.75`; the
+renders of each round beside them). A tower from a seed: a few dozen spheres for its mass
+(plumes of different heights in one foot), baked to a distance volume (48 m cells); that surface
+moved out along its normal by a field of bumps with creases between them ("alligator" noise) in
+four passes, each 2.4 times smaller than the one before (2.5 km to 190 m, a third to 0.4 of its
+size high); packed as a signed distance and an age; traced as a medium: young cloud a crisp
+edge, old cloud a wide, thinning ramp eaten by wisps, a thin fringe of mist round all of it, the
+sun's light with six octaves of multiple scattering, the sky's by how open a place is.
+Judged by reviewers who saw only images under neutral letters, beside the author's photographs
+and eight of the build's survey renders, from 0 (nothing like the photographs) to 10:
+
+| reviewers | the build | round 1, spheres | round 1, noise | round 2 | round 3 | round 4, torn | round 4, torn, plumes apart |
+|---|---|---|---|---|---|---|---|
+| 1, 2 | 3, 4 | 3, 3 | 4, 4.5 | | | | |
+| 3, 4 | 3, 3.5 | | 3, 3 | 5, 5 | | | |
+| 5 | 3.5 | | | 4.5 | 3 | | |
+| 6 | 3.5 | | | 3 | | 3 | 4 |
+
+All six put the best prototype set they saw ahead of the build, three clearly (3, 4, 5) and
+three slightly (1, 2, 6); the sixth put round 2 itself a little behind the build and only the
+plumes set apart ahead. One reviewer is not a measurement (round 2: 5, 5, 4.5, 3). None of it
+is near the photographs: no image of any set holds as one on a second look.
+
+What it showed:
+- **Lobes from noise beat lobes from placed spheres**: with smaller spheres replicated on the
+  mass, "equal knobs parted by dark cracks: a brain", "a corn cob"; with the largest lobes from
+  the first pass of noise, "unequal lobes, a real cleft, sky beside a lobe". Placed primitives
+  read as primitives ("balls stuck on", "a snowman").
+- **What made it cloud and not plaster** (round 2): a fringe of mist (a density of 0.03 over
+  110 m outside the surface), creases rounded at the bottom ("hairline cracks" read as rock),
+  every pass on every face (damped in the valleys of the pass before, faces came out bare:
+  "dough"), the passes' noise looked up between the point and the nearest point on the surface
+  (at the nearest point alone the surface folds: "flat faces with fissures"). The build "does
+  not pass even at a glance"; two or three of round 2's do.
+- **Plumes set apart** (their feet 0.5 to 1.05 of their radii from the main one's, for 0.3 to
+  0.8) answer "one volume" best: "3–4 real turrets, differing in height and girth, with deep
+  shadow or a V of sky between", 6 of 10 on that point against 3 to 4 for everything else;
+  still "stumps side by side on one block", none riding another's shoulder.
+- **Round 3, a step back** (the session had judged it better: the fifth time its eye lost): the
+  first pass's lobes at 1.9 km for 2.5 fused the turrets ("one closed cone or post"); 34 m of
+  billows from the trace's 3D noise and a thinner fringe read as "sugar-crusted snow on rock".
+- **Ragged is still open**, both ways tried: old cloud as a wide, thinning ramp (round 2) is
+  "blurred, cotton wool, a dust skirt", and its surface moved in and out by wisps as far as
+  they are wide, with a crisp edge (round 4), is "hoarfrost on a bush, shredded paper": hard
+  white flakes over dark gaps. What the reviewers ask for: "pale, low-contrast, drawn-out
+  strands with sky through them", on one side of a tower only, and crisp rounded billows
+  carried down to the foot elsewhere.
+- **Still short otherwise**: against the light "a pink chalk boulder" (no dark core, no shining
+  rim); "a man-high heap": too few sizes on the crowns for a tower kilometres tall (the build
+  reads larger, by its haze and its neighbours); turrets that sprout from each other's
+  shoulders. The best untried state: round 2's medium with the plumes set apart
+  (`round2-split/`: rendered, not reviewed).
+- **The author, of round 2** (2026-11-27): "i like the shapes of round 2. it is not one volume
+  anymore and more jagged. keep iterating the prototype." And of the comparison: "the build
+  sheet has a different render (lightning, etc.), it is not fair to compete against it like
+  that." The scores above are from that unfair comparison (one tower in plain daylight on a
+  bare floor against the build's sunset frames); what follows is like for like.
+- **Like for like** (rounds 5 to 9, `src/round5` to `round9`): five towers in a 40 km volume
+  (96 m cells), the piece's hour (a golden sun 7° up, a violet-blue sky, haze; the frames' tone
+  matched to the build's: its darkest third and brightest tenth, `tone.mjs`), cameras as the
+  survey's. Two reviewers a round, 0 to 10:
+
+  | reviewers | the build | round 2's shapes | round 5 | round 6 | round 7 | round 8a | round 8b | round 9 |
+  |---|---|---|---|---|---|---|---|---|
+  | 7, 8 | 4, 4 | 2.5, 3 | 3.5, 4.3 | | | | | |
+  | 9, 10 | 3.5, 3.5 | | 3, 3 | 4.5, 4 | | | | |
+  | 11, 12 | 4, 4.5 | | | 3.5, 3.5 | 4.5, 4.5 | | | |
+  | 13, 14 | 4, 3.5 | | | | 3.5, 3 | 4, 3.5 | 3, 3.3 | |
+  | 15, 16 | 5, 3.5 | | | | | 3.5, 4 | | 3, 3 |
+
+  **Where it stands after nine rounds: level with the build, for opposite reasons.** Round 8a
+  (`round8a-scenes`) is the best state. Every reviewer since round 5 says the same two things:
+  the prototype's towers are built better ("real heaps: 2–5 turrets differing in height and
+  girth, sky or deep clefts between", one volume 5–6 against the build's 3–4; one tower "the
+  best-built of all the renders"), and the build is made of better stuff (lit, "the only set
+  made of something like cloud"; its turrets end in domes; it reads larger). One reviewer's
+  advice for the build: "build each tower as [the prototype] does; keep [the build's] skin,
+  light and domed heads". The prototype's medium and its light have not earned their place
+  yet: against the light it is "sea stacks with a sugar rim", in shade "blue clay".
+
+  So the unfair comparison had flattered the prototype: in a scene 35 km off, round 2 is
+  behind the build ("miniature: man-high sand heaps under a tilt-shift blur", "sandpaper
+  grain": the fringe of mist, 110 m wide, is a lens's blur from there, and eight frames of
+  jittered steps are grain). "W has the anatomy; T has the size and the edge."
+  - Round 5: plumes that start on the main one's flank part of the way up (turrets from
+    shoulders), and the foot no older than the rest: clearly ahead of round 2's shapes.
+  - Round 6: a crisp crown (the fringe 35 m on young cloud), 24 frames, and the two smallest
+    sizes of billow (200 and 87 m) made in the trace as packed domes looked up toward the
+    nearest point on the surface (the bake's cells, 96 m, cannot hold them; as alligator's lone
+    bumps they were "pimples"): slightly ahead of the build with both reviewers. Its faults:
+    "still a miniature, a dozen cells across a tower" (its cameras framed the towers small and
+    alone on a bare, smooth floor, which reads as a lens's blur), "one cell size coated evenly:
+    cauliflower, bubble wrap, a honeycomb against the light", turrets that "taper to cones and
+    spikes" where the photographs' swell into domed heads, "fur and dust" where strands
+    should be.
+  - Round 7: turret heads that swell (a column's taper 1.4 to 0.65 of its radius, its head as
+    wide as its neck or a little wider: with heads 1.3 of the neck and eight plumes a tower was
+    one block again), the fine billows in mixed sizes, cameras 19 to 22 km from a tower as the
+    build's frames have them: scale 4 for 2, heads 5 for 3.
+  - Round 8a: the fine billows on all young cloud (rationed by patches, crowns came out bare:
+    "dough, six lumps across"), a third size (38 m) for near views, a crisper edge (32 m, the
+    fringe 22 m): "three sizes, 20–25 across". **8b, the small sizes leading** (the two largest
+    passes lower): "one-size popcorn over everything, turrets merged into one hull": the large
+    lobes must lead.
+  - Round 9, a step back with both reviewers (round 8a nearer in 8 and in 6 of 8 images): heads
+    1.0–1.2 of the neck with rounder spheres fused turrets; the first pass cutting less deep,
+    and the fine billows kept to the youngest cloud, left "a pitted sponge, pumice"; old cloud
+    as a calm body drawn back with veils outside it: "corduroy stripes", "combed fur", "TV
+    static". Several changes at once, so which of them did it is not known: one change a set
+    from here on.
+  - **The floor** (the author, 2026-11-27: "the floor doesn't matter for now"): the prototype's
+    sea is a stand-in; smooth, it read as a lens's blur, and with cells of 340 m as "a pebble
+    floor" that made the towers miniatures. Reviewers are told to leave it out.
+- **Ragged** (the author, 2026-11-27, asked for it again: "can you try ragged again? or is that
+  not likely to be possible?"; and "bake time doesn't matter, only the frame time matters").
+  Every way that lays a fixed pattern of noise over old cloud reads as that pattern: a wide
+  eaten ramp "dust kicked up"; a fringe "fur"; strands as sheets and filaments along the wind
+  "bristles, hatching, a rope draped over a tower"; scraps placed beside a tower "crumbs", "a
+  dark smear". What moved it is the bake carrying the cloud's own shape through a flow:
+  - **Round 10, smeared along a flow** (how much old cloud lies upstream of a place, baked as
+    a fourth channel; streaks across the flow in the trace): the author: "it looks completely
+    blurry". A smear is blur by construction. Rejected.
+  - **Round 11, bent through a flow** (`src/round11`: the distance volume looked up where a
+    point came from, followed back through the curl of a slow noise at two sizes in 32 to 40
+    small steps, then drawn back 50 to 80 m so thin bridges part; old cloud's edge as crisp as
+    young cloud's, no noise on it): ragged 4.5 from both reviewers against the baseline's 3
+    and 2: "hooks and tongues with sky between, pieces break off, crisp crowns on one side and
+    torn flanks on the other". But "horizontal shelves, layered sandstone, soft-serve spirals"
+    (the eddies were drawn twice as long along the wind: rolls about a level axis) and "small
+    opaque flakes: confetti, burnt paper, twigs".
+  - **Round 12** (`src/round12`, `round12-shreds`): eddies as long one way as another and
+    larger (tiles of 9 and 3 km, reach 1.5 and 0.5 km), drawn back 110 m (fewer, larger
+    pieces), old cloud also drawn out one way
+    (downwind and down, by up to 1.4 km, differing from place to place across that way:
+    fingers of the cloud's own edge), none of it within a kilometre or two of the foot, and old
+    cloud thin at its outside (0.07 of the density, 0.75 from 400 m in) with its outline crisp:
+    pieces a few hundred metres through let the light and the sky through. One reviewer
+    (opus): ragged 4 against round 11's 3 and the baseline's 1 ("closest to the photographs in
+    how much it covers and in showing sky through"; three of its loose backlit puffs "would
+    pass as a photograph if cropped out", the first ragged parts of any round to); overall
+    level with the baseline (4 and 4). Its faults: "dark blemishes inside the fray: a shrub, a
+    mud smear, scorch marks" (dense, self-shadowed pieces), edges "fibrous or lacy: torn paper,
+    a wasp nest". Its advice, the next change: fray by thinning, not by cutting (the density of
+    the ragged band several times lower still, pale and lit from within), in small rounded
+    puffs and streaks drawn one way, over 20 to 40% of an old tower's lower or downwind flank.
+  - **Round 13** (2026-11-28, `src/round13`, `round13-tufts`; the sets from here on hold four
+    views from 20 km and four of old towers from 13 km, where the fray fills the frame). What
+    it found on the way:
+    - Round 12's dark blemishes were the sky's light dimmed by how deep a place sits: a dense
+      body under a thin veil lit as if 400 m inside a cloud. Dimmed by how much cloud lies over
+      the place (the old profile summed from the surface in), they are gone.
+    - Thinning round 12's skin alone (0.07 to 0.025) leaves the same shredded sheets, fainter
+      and grainier. At the medium's 0.07 a metre a sheet 150 m through is opaque at a tenth of
+      the density: what shows is the bent shape, and round 12's is wrong from 13 km ("an
+      explosion throwing chips, combed straw, a sponge full of holes"; without the fingers,
+      flames). Its 20 km views had hidden that.
+    - The photographs' old cloud keeps its heaps and frays at its margin only, in small soft
+      tufts beside crisp crowns (photo 5, 8, 14): a flow that reaches 1.5 km rearranges the
+      whole body.
+    The candidate: a mild flow (24 steps, reach 500 and 260 m, tiles of 5 and 1.8 km, drawn
+    back 30 m, no fingers) under a thin soft margin (the density 0.75 of (depth / 300 m)^2.5,
+    no skin) and that light. One reviewer, three sets: the candidate ragged 5.5, material 5.5,
+    built 5.5, overall 5, the highest of any round ("the old sides fray into soft tufts while
+    the crowns stay knobbly"; blur "mild only"); round 12 again 3, 2, 4, 2 ("it frays, but
+    into debris"); the same margin with no flow 2, 4, 5, 3 (`round13-noflow-rejected`: "smooth,
+    opaque lobes that look out of focus: a melted snowman, a marshmallow, a thumb"). So soft
+    alone is blur, and soft with the cloud's own bent shape under it is not. Its faults:
+    "opaque right to its edge: a fuzzy fringe, not thinning cloud you can see through"; a
+    whole old tower "a smoke or ash plume" with no crisp crown left; stipple in the shade (the
+    prototype's light, from too few frames). Its ask: thin over a large depth on old flanks
+    and downwind sides until sea and sky show through, the tatters drawn out one way, the
+    crowns kept crisp.
+  - **The author on round 13** (2026-11-28): "the images have completely blurry spots, didn't
+    you notice that?", and then: "it was rather a smear than blur", "just make sure to check
+    the images before giving them to the reviewer". The spots were there (the worst at a
+    tower's foot and on a tower near the camera) and had been passed as soft old cloud because
+    the reviewer called them mild. No rule about softness follows from it (the session first
+    read one in, and was corrected): the fault is a smear, and every image of a set is looked
+    at in full before a reviewer gets it. The cause was one thing: a margin 300 m deep is a
+    smear wherever the bent shape does not reach (the feet, which were old and below the
+    flow; anything near the camera). Round 8a's old cloud had the same spots.
+  - **Round 14, first try, dropped before its review ended** (`round14-deep-margin-rejected`):
+    the reviewer's ask taken literally, the margin 550 to 900 m deep with the edge drawn out
+    downwind. A whole old plume turns into a glowing haze ("dust kicked up" again), a drawn-out
+    flank into a curtain of spray.
+  - **Round 14** (`src/round14`, `round14-defined`, `round14-defined-nibbled`): old cloud only
+    on a tower's downwind side (the massing's `lee`: age by how far downwind of the tower's
+    axis a sphere sits, under one wind for the scene; no plume old as a whole, crowns and feet
+    young), bent by round 13's mild flow, its edge as defined as young cloud's (40 m). The
+    second set also nibbles old cloud's outer 220 m with a wispy noise of 90 to 350 m, the cut
+    defined. One reviewer (told, wrongly, that softness as such is a fault): defined ragged 4,
+    material 4, built 5, overall 4; nibbled 3, 4, 5, 3.5; round 13's set 3, 2.5, 3.5, 2. It
+    found a smear this session had missed on a sheet: a flat patch at the foot of a mass, old
+    cloud below where the flow acts, with none of the trace's fine billows on it. And it named
+    the fault of every bent flank: "melted wax lumps, flat plaster plates, a buttery
+    brushstroke"; its ask: "torn apart rather than melted together", the fragments keeping the
+    crowns' fine billowing. The flow bends cloud that already carries its billows and
+    stretches them smooth: a smear by construction.
+  - **The author on what the prototype is for** (2026-11-28): "the prototype is only about the
+    shapes, right? or about other things too? because then you can't ask the reviewer if it
+    can be mixed up with a real photograph". Shapes only: what would carry over is the bake.
+    Its light, material, sea and sky are stand-ins, and every score on a scale whose top is
+    "would pass as a photograph" (and "material", "overall") judged them too. Rounds 12 to 14
+    had drifted into tuning the stand-in (skins, soft margins, the sky's light), which is
+    where the smears came from. From round 15 a reviewer is asked about shape alone (outline,
+    massing, the sizes of billow, how an old flank is shaped against a young crown: "clay
+    models of clouds"), and old cloud is rendered with young cloud's edge and fine billows, so
+    a round differs in its baked shape only.
+  - **Round 15** (`src/round15`, `round15-torn-then-billowed`, `-mild`, `round15-no-flow`):
+    torn, then billowed. The flow runs after the first pass of lobes (2.5 km) and before the
+    passes of 1 km (at half height on old cloud) and 440 m, so the billows sit on the torn
+    shape; "old", for the trace too, is exactly where the flow acts (age and height), so
+    nothing old is left unbent. Three sets: no flow; the mild flow (reach 500 and 260 m, back
+    30 m); a stronger one (32 steps, reach 900 and 400 m, back 80 m). All 24 images looked at
+    in full before the review: no smear; the stronger flow's flanks are crisp tatters and
+    hooks with sky between, in places plates, with a few chips loose in the sky. The reviewer,
+    on shape alone (massing, billows, old against young, shape overall): mild 5, 4, 5, 4.5; no
+    flow 5, 4, 1.5, 4 ("it has no old parts: every edge is the same rounded knob"); stronger
+    5, 3.5, 4, 3.5 ("dead coral, burnt grass, a fir tree, a lattice"). The mild flow's old
+    flanks are "frayed, torn… in a believable place", 10 to 20% of a tower, but "crisp chips
+    and flakes" and, on one flank, "dripping candle wax". The fault it put first is every
+    set's: "almost every tower is covered in one size of bump… a heap of gravel".
+  - **Round 16** (`src/round16`, `round16-deeper-clefts`): the same three sizes with deeper
+    clefts (the first two passes a fifth to a quarter higher, the smaller billows off the
+    clefts: gain 0.6). Billows 4 against 3.5, shape overall 4.5 against 4, "slight", and from
+    20 km still "bubble wrap". Tried beside it and not sent: the smaller billows on the lobes'
+    tops only (`round16-tops-only-rejected`: bare lobe sides, balloons) and fading on a
+    tower's lower flanks (smooth dough at the feet: the featureless patch again).
+  - **The author on the billows** (2026-11-28, with two of the photographs, "just an
+    opinion"): "from afar it still looks like one size of bump. look at the reference images".
+    In them a turret is a few large rounded lobes, a quarter to a third of its width, with
+    deep shaded clefts; what a lobe carries is about a fifth of its size, and so on down:
+    sizes clearly apart. The prototype's stepped by 2.3 (2500, 1050, 440, 200, 87 m): two
+    neighbours that near blend into one field, 15 to 25 pixels from 20 km.
+  - **Round 17** (`src/round17`, variant `apart`, `round17-sizes-apart`): sizes four times
+    apart: lobes of 2.6 km with the most relief (1300 m), billows of 600 m on them (320 m,
+    off the clefts), the trace's fine ones from 150 m. The reviewer, against round 16 (massing,
+    billows from afar, billows up close, old against young, shape overall): 5, 4, 4, 3, 4.5
+    against 4, 3, 3, 3, 3.5: from afar "two sizes: lobes of 40–70 px… the crown splits into
+    2–3" where round 16 is "gravel on a hull". But "lobes under bubble wrap, not lobes on
+    lobes": the lobes "rounded balloons or potatoes" with the small size spread evenly, the
+    size between missing (a noise of 600 m cells makes bumps of 300 to 400 m). Also named, for
+    later: the towers are "narrow, straight-sided columns", not broad crowns of many turrets
+    side by side (photo 13, 16, 3); old flanks "wax drips, stacked shelves, bracket fungus".
+  - **Round 18** (`src/round18`, variant `nested`, `round18-nested`): lobes on lobes. Three
+    sizes about three times apart, each half as high as its size: 2.6 km lobes (1300 m), 870 m
+    sub-lobes over each lobe but for its clefts (430 m), 330 m bubbles gathered on the
+    sub-lobes' tops (160 m), the trace's from 110 m. The reviewer, against round 17: billows 4
+    against 3 from afar and up close, shape overall 4 and 4 ("slight to none"): the crowns
+    "nest properly" and the even coat ("frogspawn") is gone, but new "concave cups and craters
+    and bare dough faces… pits read as sponge or skull". Its ask: "take out every concavity":
+    bulges strictly convex, overlapping like scales, dark creases between.
+  - **Round 19** (`src/round19`, variant `domes`, `round19-domes`): the bake's bumps were
+    bells, whose flared skirts dip into cups between neighbours; the trace's fine billows are
+    packed domes (convex, a crease where two meet). The bake's passes now raise domes too:
+    lobes from cells of 1.6 km (1150 m high, the clefts cut 0.62 of that in), sub-lobes from
+    480 m (280 m, off the clefts), the trace's from 120 m, flatter. The variant's first
+    numbers (cells of 1.2 km and 400 m, the clefts cut 0.45 in, sub-lobes nearly everywhere,
+    the trace's domes high) made the towers bulkier, fused their turrets and coated everything
+    evenly from 20 km: not sent. As this session sees the set that was sent: convex lobes with
+    deep clefts lead from 20 km, sub-lobes on them, no cups; up close some lobes are near-equal
+    balls ("a bunch of grapes").
+  - Round 19's review, against round 18: billows 5 against 4 from afar ("reads as cauliflower
+    from afar", three sizes) and 4 against 3 up close, shape overall 4.5 against 4; but
+    massing 4 against 5: "one column with a domed head, an egg or thumb under bumps", lobes
+    "too spherical and too equal… grapes in bubble wrap", balls on necks.
+- **Known methods, asked by the author** (2026-11-28: "are you following known methods?", with
+  a copy of the Nubis³ deck that has its speaker notes; its text is read in full). For shapes
+  at this scale the deck has nothing to follow: its forms are fluid simulations ("Aero", in
+  Houdini, growth only) composited by an artist; metaballs, meshes and particles were dropped
+  as "tedious and unrealistic"; its noise is one 128³ texture tiled at about 100 m (one cell
+  here, 3 to 4 pixels from 20 km) eroding the profile; its world is 4 km wide and 500 m tall,
+  and it says nothing of towers or of views from afar. Its earlier envelope method (the
+  profile as a product of a top, a bottom and an edge gradient, eroded by noise) makes layers
+  ("freeform modelling: no"). The known method that bears on shapes is Houdini's chain
+  (spheres, replicated spheres, billowy noise along the normal in passes, wispy noise along a
+  curl field), which the prototype started from and then left by hand: plume massing, the
+  flow between passes, small billows gathered on larger ones' tops, domes for bells, and
+  every size and height (the docs' example cuts the height to 0.35 a pass; here about 0.5).
+  Neither recipe has been run by the book as a control.
+- **Errors of method, as far as this session sees them** (the author, 2026-11-28: "you might
+  have made some methodical errors (review judgement, focusing on the wrong things)"; and
+  "have a second look on earlier round's shapes (for example round 2)"):
+  - Rounds 1 to 14 were scored on "would pass as a photograph", which judges the stand-in
+    light and material with the shapes; rounds 1 to 4 also against the build in another light.
+  - The towers' massing was changed in rounds 5 to 8 (less taper, swelling heads, plumes
+    apart, shoulders, no scraps) on such scores, and never held against round 2's on shape
+    alone, though the author had said of round 2: "i like the shapes".
+  - Rounds 10 to 14 worked on the stand-in medium (ragged by softness), not on shape.
+  - One reviewer a round, a new one each time, no set kept as an anchor: half-point gaps
+    steered the work, and each review's "next change" turned it another way (sizes apart,
+    nested, domes).
+  - The reviewers were handed lists of faults to look for, and once a rule the author had not
+    set.
+  - Two seeds and one set of cameras for every round; variants dropped by this session's eye
+    before a reviewer saw them, the eye PLAN records as having lost five times.
+  - Several changes in one set more than once (rounds 5 to 9, 14, 19).
+  The second look (`second-look-round2-shapes`, `-split`, `src/second-look`): round 2's towers
+  from its own massing code, set in the scenes' places and seen from the eight cameras in the
+  bench as it is now, beside the later towers with the same billows (so the two differ in the
+  massing only) and round 19; the reviewer writes its own checks from the photographs before
+  it sees a render, and is given no list of faults. As this session sees round 2's towers
+  there: broad feet tapering to spires of different heights, a jagged outline with sky
+  through it in places, loose crumbs beside the flanks (its scraps); the later towers are
+  columns with rounded heads.
+  - **The second look was itself unfair** (the author, 2026-11-28, of a second-look render
+    beside `round2-split/s2-side.png`: "why does the new render look so bad?"). The bench had
+    changed under the shapes. `why-the-new-render-looks-bad.png`: that image's tower from its
+    camera, round 2's own code reproducing the saved image byte for byte, then one change at
+    a time: today's light colours alone (the sun twice as strong and orange, the sky's light
+    a third lower, round 5's match to the build's tone: warmer, harder, the shade brown);
+    today's medium alone (every edge crisp, the fringe of mist cut from 0.03 over 110 m to
+    0.014 over 22 m: plaster); today's cells alone (96 m, three passes: no visible loss, the
+    cells are innocent); all three; and today's code, the worst (a darker sky, the trace's
+    fine billows as packed domes, a cobbled sea). The tower's shape is the same in all six.
+    So: the second look's review (round 19 5, the later towers 4, round 2's 3) saw round 2's
+    massing through that bench, on other towers than the author knew, and does not count
+    against round 2; and the "shape only" rounds 15 to 19 were judged where every bump is lit
+    like a ball, so part of "one size of bump, gravel, bubble wrap" may be the bench's.
+    Rendered in round 2's own bench instead (`round2-bench-round2-split-towers.png`,
+    `round2-bench-round8a-towers.png`): the later towers there are pillars side by side, and
+    their old plumes are the out-of-focus kind (round 2's wide ramp for old cloud).
+  - **The frozen bench** (the author, 2026-11-28: "yes, do that. use round 2's light, mist and
+    sea with nothing out of focus."; `src/bench`, built by its `mkbench.cjs`): today's page
+    with round 2's trace shader and round 2's render function put back whole, so the light,
+    the mist, the sea and the trace's fine detail are round 2's and only the bake (massing,
+    passes of billows, their options, the flow) is today's; one switch in the pack, `--young
+    1`: every part of a tower drawn as young cloud (round 2's wide ramp for old cloud is what
+    was out of focus). Its test: `--variant r2 --seeds 2 --views side --par dispT=14,dispLo=1`
+    with round 2's split massing reproduces `round2-split/s2-side.png` byte for byte with the
+    switch off. Nothing in it changes from here on but the bake; a set is one tower from
+    `side`, `near` and `back` for seeds 1 to 3, 48 m cells; the anchor (`bench/anchor-round2-
+    towers.png`: round 2's own towers, plumes apart, its four passes) goes into every review.
+    The order of questions: the massing (the anchor against round 8a's: `bench/later-
+    towers.png`, as this session sees them turrets apart that taper, against pillars with
+    rounded heads side by side), then the billows (sizes apart, nested, domes), then the
+    downwind tear; one change a set; the reviewer writes its checks from the photographs
+    first and is given no list of faults.
+  - **The massing, asked again in the frozen bench**: round 2's towers are the better ones,
+    "clear", about 80% sure: outline and massing 5 against 3 from 21 km and 5 against 4 from
+    11 km, relief 4 and 4 (the same passes), shape overall 5 against 3. The later towers
+    "keep a constant width up vertical walls… boulders and boxes", "cut straight into the
+    floor at full width"; round 2's have "broad feet, turrets separated and tapering". So
+    rounds 5 to 8 made the massing worse, and the massing goes back to round 2's with the
+    plumes apart. Its own faults: "four turrets of near-equal height… a row of teeth", "three
+    vertical fingers of constant width", a knob on a neck; its ask: a stepped foot of lower
+    shoulders (a tower 1.5 to 2 times wider at the sea than at two thirds of its height), one
+    leader with the other turrets at 50 to 80% of it. For the relief, the same ask as every
+    shape review: bumps tied to the size of the lobe they sit on, the fine ones on heads and
+    upper edges, no pits. Seen by the reviewer and missed by this session on a sheet: grain
+    on a near view's lit lobes (24 frames), and round 2's scraps as "a detached flat sliver…
+    a blurred smear" and "a thin fin": the anchor goes on without scraps and with more
+    frames, and near views are looked at one by one at full size.
+  - **The target, from the author** (2026-11-28, with two of the photographs: the heads seen
+    from an aircraft against dark blue sky, and the towers rising from a deck under a grey
+    layer): "create shapes like here". In both a head is a few large rounded lobes, convex,
+    unequal and bunched, each carrying smaller ones, those finer ones still, crisp at the
+    crowns.
+  - **The billows, asked again in the frozen bench** (round 2's towers, plumes apart, no
+    scraps, 64 frames; `bench/anchor.png`, `billows-nested.png`, `billows-domes.png`,
+    `billows-irregular-lobes.png`). As this session sees them: round 2's four passes of bells
+    are irregular but one middling size of bump; the nested bells (round 18's) put knobs on
+    the lobes like knuckles, not sent to a reviewer; the domes (round 19's) are nearest the
+    target in kind (convex lobes with smaller ones on them) but balls, near-equal; so a
+    fourth set, **irregular lobes**: domes looked up through a slow bend of space (a dome
+    pass's `dome` is 1 plus the bend), in three passes (cells of 1.7 km, 540 m, 175 m, each
+    about a third of the one before, the smaller ones off the clefts and on the tops), under
+    round 2's fine detail: lobes unequal, leaning, bunched and merging. Its faults before any
+    review: one tower hollowed between its plumes (the first pass cuts 0.6 of 1150 m in), a
+    ball stacked on a head here and there, the finest level faint. The reviewer (it took the
+    targets to be photo 6 and photo 2), from 21 km, from 11 km, overall: **the anchor 6, 5,
+    5**; the irregular lobes 4, 4, 4 ("more cloud-like than the domes, but doughy: bumps on
+    cushions, the finest size missing, the heads too big… a snowman"); the domes 3, 2, 2
+    ("spheres covered in equal dimples: grapes, bubble wrap, a golf ball", mushrooms). The
+    anchor "from far away has the right ragged, multi-scale outline"; its fault is up close:
+    "eroded rock or sponge: concave pits, crack-like creases, the same texture everywhere".
+    So in a fair bench round 2 is the best state on massing and on billows, and the sizes
+    apart, the nesting and the domes of rounds 17 to 19 were steps back that the harsh bench
+    and single reviews had scored as gains. Its asks, for the anchor's small sizes only: make
+    them convex (round-topped cushions a quarter to a sixth of a head with bulges a fifteenth
+    to a thirtieth crowded near their tops, no pits, no crack lines), then grade them by
+    height (crisp and dense on a head's upper third, broader and calmer on its lower third,
+    a head no more than 1.15 of its neck).
+  - **The anchor's small sizes made convex, two ways** (`bench/small-sizes-no-pits.png`: the
+    440 and 190 m passes cut in 0.15 of their height for 0.4, so bumps stand proud;
+    `bench/small-sizes-as-domes.png`: those two passes as irregular domes from cells of 230
+    and 100 m): both keep the anchor's large forms; the differences are small. The reviewer
+    (small relief from 11 km, from 21 km, overall): no pits 5, 4, 4.5; the anchor 4, 4, 4;
+    small domes 3.5, 5, 4 ("the florets are gone and the crowns turn to pillows"); gaps
+    "slight", about 60% sure. The anchor had 5 overall one review earlier: a point is within
+    a reviewer's noise, and a gap that small is not a result. Of no pits: "crowns are crisp
+    and cauliflower-like, but the same relief covers everything"; its first ask: the small
+    relief tied to place.
+  - **Graded by place** (`bench/small-sizes-graded-by-place.png`; a pass's `place`: its share
+    on faces that do not look up, `low`: its share on a tower's lower part): the no-pits set
+    with the 440 m pass at 0.4 and 0.6, the 190 m pass at 0.3 and 0.5. As this session sees
+    the near views: crowns and the tops of lobes keep their crisp small bulges, flanks and
+    lower parts are calmer, broader swellings. The reviewer (relief from 11 km, relief and
+    outline from 21 km, overall): the anchor 5, 5, 5; no pits 5, 4, 5 ("its relief can't be
+    told from the anchor's"); graded by place 3, 4, 3, clearly last ("doughy lobes with
+    facets and creases… calm patches appear anywhere, high turrets included"): the grading
+    went by which way a face looks and by height above the sea, not by a turret's own crown.
+    Three tries at the small relief, no gain: dropped. Faults of the picture it named in all
+    three sets, missed by this session: grain where a lit lobe thins into shade, thin bright
+    arcs across a lobe, a straight seam across one tower, a detached ball above a crown.
+  - **The author, 2026-11-28: "compare the prototype with the 2 reference images, aren't
+    there things fundamentally different looking?"** (and: "you can also take the other
+    reference images into account"). Yes, in kind (`bench/compare-with-photographs.png`):
+    (1) a photograph's cloud is a heap of round, taut lobes that overlap like scales, each
+    with a clean arc for a rim, a smooth face and a shadow under the rim (photos 5, 13, 17
+    are nothing else); the prototype is one lump with a relief of knobs, pits and wrinkles;
+    (2) the largest lobes, a quarter to a third of a tower across, lead and carry the
+    smaller ones; in the prototype the middle size covers everything ("one size of bump");
+    (3) towers end in domed heads as wide as what carries them, several side by side; the
+    prototype's taper to knobbly spires; (4) much of a real cloud is smooth, small relief
+    on crowns and rims only; (5) crisp heads beside bases and old parts that dissolve. Not
+    shape, but half of the look: the bench's low sun rakes the relief and shows every pit
+    (the same towers under a sun 55° up, `--sunelev 55` with a white sun, look far more
+    like cloud), and the photographs' cloud stands in a crowd on a textured deck. The cause
+    in the method: every size of form is one tool, a surface moved along its normal by
+    noise, which gives a relief on a lump: no lobe overhangs another, no rims overlap, no
+    face stays smooth. Rounds 13 to 19 and the three sets above tuned that relief. Round
+    1's verdict against lobes as placed spheres ("a brain", "balls stuck on") came from
+    one review under the method since found faulty, with spheres of near-equal size, half
+    out of the body and spread evenly; photographs 13 and 17 do look like a brain.
+  - **Lobes as round bodies** (`src/bench/massing-lobes.mjs`, variant `lobes`;
+    `bench/lobes-as-bodies-vs-anchor.png` beside photographs and the anchor, under both
+    lights): round 2's trunk made slimmer (`girth=0.72`), then caps set on the body's
+    surface in three sizes, each on the one before (330 m to 1.35 km, 120 to 620 m, 95 to
+    260 m in radius): a lobe's centre lies 0.3 to 0.65 of its radius inside the body (a
+    cap, not a ball), a later lobe overlaps an earlier one, the largest spread over the
+    whole trunk, the smaller ones in bunches where a parent has open air; of the bake's
+    passes only the two small ones (440 m at 110, 190 m at 55, no pits) as a crinkle. 3 to
+    7 thousand blobs a tower, baked in under a second. As this session sees it: from 11 km
+    it is the photographs' kind for the first time (round lobes carrying smaller ones,
+    rims, a shadow under each, crowded crowns); from 21 km the small lobes take over
+    ("broccoli, a shrub": the large lobes are buried under their own children), a tower
+    reads as a few stumps with rounded tops, one tower stands on a bare mound (the foot
+    carries no lobes), and every rim is soft (the bench's mist).
+    Two steps on, the same day (`ed-heads.cjs`, `ed-cover.cjs`; `--mass
+    …,girth=0.72,a0=12,a1=20,upA=0.2,b0=3,b1=7,c0=3,c1=6,flank=0.8 --pass
+    "1:amp=110;2:amp=55"`): fewer of the largest lobes, each standing prouder (0.45 to 0.85
+    of its radius out) with the smaller sizes gentler (0.2 to 0.65), so the large ones lead
+    from 21 km; a dome 1.1 to 1.45 of the trunk's top wherever the trunk has open air above
+    it (set from the top down, so a dome shades those under it: heads and shoulders);
+    swellings on the foot's open rim. With the middle size in bunches only, large lobes
+    stood as bare balls ("a boulder at the foot"): each large lobe now carries gentle
+    smaller ones all over and proud ones in bunches toward its crown. As this session sees
+    it: lobes of several sizes read from both distances and under both lights, heads are
+    domes; one tower is still a cone of tiers, rims are soft, and against the light it
+    differs little from the anchor. The author: "i like the approach of lobes, but right now
+    it barely looks different from the other one. compare it to the reference images
+    again." And review 38 (lobes from 11 km, outline from 21 km, a tower's build, overall):
+    the anchor 5, 4, 4, 4.5; these lobes 4, 4, 4.5, 4, the anchor slightly ahead, 60% sure:
+    "a skin of same-size beads, which is exactly a thumb under a skin of bumps", "conifer
+    and snowman silhouettes", "only two levels, balls plus fuzz; a head-sized floret is
+    missing"; they win on clean clefts and domed tops. Measured on photograph 6 against the
+    same framing: the largest lobes that read are 0.35 to 0.45 of a turret's width there
+    and 0.2 to 0.24 here; 5 to 8 of them on a turret's sunlit face there, 25 to 30 here;
+    a head is one dome a turret wide there and a cluster of small lobes here. Many large
+    lobes spread over a hidden column cut each other into small pieces, and two sizes of
+    noise over everything bring the anchor's roughness back: dropped.
+  - **Stacked domes** (`src/bench/massing-stack.mjs`, variant `stack`, `--mass
+    d0=0.5,d1=1.05,footAge=0.75`; `bench/stacked-domes-vs-anchor.png`, and under each
+    light `stacked-domes-bench-light.png`, `stacked-domes-high-sun.png`): the anchor's
+    plumes (the same places and heights, draw for draw), each now a chain of a few great
+    caps about as wide as the plume (0.8 to 1.1 of its radius, 0.45 to 0.8 of a radius
+    apart, each bulging to another side; the last one the head, 1.0 to 1.2 of the plume's
+    top), creases kept (a blend of 0.18 of a radius for 0.5). Each cap carries 7 to 12
+    lobes of 0.42 to 0.65 its radius standing 0.45 to 0.7 out, a parent's lobes chosen
+    apart from each other and set together (they stand on the parent, not on each other);
+    those carry 6 to 10 of 0.3 to 0.5, gentler; those 4 to 7 more; middling lobes fill a
+    cap's bare face; one fine pass of noise (190 m at 45) as crinkle and no other. With
+    caps a full radius apart and 5 to 9 small lobes each it was "snowmen with warts"
+    (not shown). As this session sees it: for the first time it is plainly not the
+    anchor: turrets end in domes a turret wide, some overhanging with a shadowed collar,
+    and the large lobes read from 21 km under both lights. Short of the photographs: rims
+    are soft (the bench's mist), the forms are evenly puffy ("inflated") where the
+    photographs' are crisper and more unequal, one tower is still a cone, and a tower
+    stands alone on a bare floor. Not reviewed.
+  - **The author, of the stacked domes** (2026-11-28): "yes it is the right direction, but
+    you need to improve the prototype again before you let it review. but i'm not really
+    sure, i can't judge it. the prototype is a single cloud which stands alone. photograph
+    6's, also 2's, fundamental shapes still look different. i feel like the prototype is
+    too much one single shape." Read at the scale of the whole cloud: photograph 2 is a
+    ridge about three times wider than its visible height, eight or so heads of very
+    different sizes out of one common mass; photograph 6 two great masses with shoulders,
+    side arms and loose pieces, small cumulus all round; the prototype three or four
+    similar pillars, each a neat stack from a bare floor, joined only at the foot.
+  - **The whole cloud** (variant `complex`: `massing-stack.mjs` with `complex`, a field 20
+    km across at 48 m; views `cside`, `cnear`, `cback`, `cair`;
+    `bench/whole-cloud-vs-photographs.png`, `whole-cloud-bench-light.png`,
+    `whole-cloud-high-sun.png`): a convective complex in place of one tower's few plumes.
+    Thermals rise over a patch longer than wide (half-length 3.6 to 4.8 km, half-width 1.5
+    to 2.2), 16 to 23 of them, many weak and few strong (tops from 0.13 to 0.94 of the
+    strongest's, the strong near the core), each a stack of domes as above, so they share
+    one body and their heads stand at very different heights and sizes; a weaker patch 5
+    km to one side; 16 to 23 weak thermals over the field as low heaps on the deck; no
+    broad foot under it (with one, the foot's swellings were "a pancake" in front of the
+    cloud). 11 to 15 thousand blobs, baked in two seconds. As this session sees it: a wide
+    mass with many heads at different heights, shoulders and low heaps, nearer photograph
+    2's ridge in build than anything before. Short of the photographs: still a compact
+    pile on a flat floor, where the photographs' masses are long and open, with deep
+    valleys between heads, and sit in a lumpy deck; the middle size of lobe is too many
+    and too equal ("bubbly, a heap of popcorn") where the photographs' domes are smoother
+    with subtle lobing; rims are soft. Not reviewed; the anchor's relief on the same
+    complex is not built yet (needed for a like-for-like review).
+  - **The author, of the whole cloud** (2026-11-28): "my main issue is that it is still a
+    compact pile and that the lobe is too many and too equal. think of a strategy to make
+    it look like photographs 6 and 2." Measured again: photograph 2 is four times wider
+    than its visible height, tall heads at several places along it, valleys between;
+    photograph 6 has open gaps to the ground between its masses; a head there has 15 to
+    20 lobes on its lit face, 40 to 130 px across on a head of 350, most parted by a faint
+    grey crease and only a few by a dark one; one head is knobby and its neighbour a
+    nearly smooth dome. The pile came from strength rising toward one core; "equal" from
+    every lobe standing out alike behind the same crisp crease.
+  - **The ridge** (variant `ridge`, `--cell 56` in a field 24 km across; `ed-ridge.cjs`;
+    views `rside`, `rnear`, `rback`, `rair`; `bench/ridge-vs-photographs.png`,
+    `ridge-bench-light.png`, `ridge-high-sun.png`). Layout: 5 to 7 groups of thermals
+    along a line 11 to 14 km long near the sun's line, bent a little, in two loose rows;
+    a group is 3 to 6 thermals within 1.7 km, the rest 0.36 to 0.92 of its strongest;
+    two groups strong (1 and 0.78 to 0.95), the others 0.5 to 0.9, in any order along the
+    line; 12 to 17 weak thermals between and in front; a loose neighbour 4 to 5 km off the
+    line. A turret: its body's caps closer (0.35 to 0.65 of a radius) and melted into each
+    other (a blend of 0.3), its head keeping a crease (0.14). Lobes: 6 to 10 on a cap,
+    0.28 to 0.75 of its radius, standing 0.2 to 0.8 out and skewed toward faint; the
+    smaller sizes in bunches (4 to 9, then 3 to 6), 0.12 to 0.75 out; a faint lobe blends
+    in softly (2.5 times the blend) and a proud one keeps its crease; a lobe small against
+    its parent stands out less; siblings may overlap (0.6); a thermal's vigour sets how
+    many lobes it carries. Tried on the way and dropped: 3 to 6 lobes a cap, most faint,
+    on flattened caps: bare "stacked pebbles, dollops"; every cap round and wide at the
+    foot with all smaller lobes soft: "a heap of balls"; small proud lobes alone on a
+    large face: "pimples". As this session sees it: no single cone any more (heads side by
+    side with valleys in two ridges of three, low heaps trailing off), lobes plainly
+    unequal, from broad calm swells to knobby bunches. Short of the photographs: the
+    masses are still lumps 8 to 10 km long where photograph 2's ridge crosses the whole
+    frame; one ridge of three is a blocky wall with a flat top, worst against the light;
+    a few small proud lobes still read as buttons; rims soft; a flat floor. Not reviewed.
+  - **The photographs' light** (the author, 2026-11-28: "you don't have to stretch the
+    ridge, that is enough. could you adjust the lighting so it is like in the
+    photographs? the prototype renders are pretty bright and hard to recognize. you can
+    send it to a reviewer after that."). `--light photo` in `run.mjs` (`ed-day.cjs`: two
+    switches in the trace that leave the bench's own light untouched when off, its test
+    still byte for byte): a white sun 38° up in clear air (`sunCol 8.2, 7.9, 7.3`, haze
+    500 km), the sky deep blue as a camera exposed for cloud has it (`day 0.3`), shade
+    grey-blue, not sky-blue (`skyCol 0.11, 0.14, 0.24`, as other cloud fills it), less
+    glow deep inside (`msB 0.55`), exposure 1.35, and the stand-in floor drawn at half
+    its brightness (`seaDim 0.5`) so white cloud stands off it. Measured on photograph 6
+    for it: lit cloud near white, shade 0.35 to 0.5 of it, deep clefts 0.12 to 0.3, the
+    sky's blue about a fifth. Sheet: `bench/ridge-photograph-light.png` (all twelve views
+    of each build: `ridge-photograph-light-all.png`, `ridge-relief-photograph-light-all.png`).
+  - **Like for like for the review**: variant `ridgeRelief` (`ed-relief.cjs`): the same
+    ridges, plume for plume, built the anchor's way (each plume filled with spheres melted
+    into a column as round 2's tower fills it, at 0.85 of its girth so the feet are about
+    as wide, then round 2's four passes of noise). Review 39: both builds of three ridges
+    from four cameras in the photographs' light, shape only. **The verdict** (lobes from
+    15 km, outline from 23 km, the build of the mass, overall): the old relief 4, 5.5,
+    5.5, 5; the placed lobes 4.5, 4, 3.5, 4; the relief ahead, "slight to clear", 65% sure
+    (this session had seen the lobes as plainly better: its eye lost again). "F [relief]
+    has the photographs' build (staggered turrets, notches, depth) but the wrong skin. P
+    [lobes] has better lobes at the large scale but builds the masses as thumbs and mounds
+    of dough balls." Of the lobes build: heads fused and of near-equal height ("the wall",
+    "three thumbs", "a single mound"), "stacked equal dough balls, like a caterpillar", "a
+    bunch of grapes", the middle lobes too big (one half a head wide), the third size
+    "fuzz, not lobes", shallow ("one volume under a skin of balls"); every crown rounded
+    (the one statement it meets outright). Of the relief: spikes, fingers and balls on
+    stalks for crowns, a turret "jumps straight to tiny bumps… about 60 bumps of 10–15 px
+    with no 40–60 px tier", lobes smear into pits and caves. Its three asks, for the
+    relief build, are what the lobes were meant to give: a middle size of 4 to 8 crisp
+    convex lobes a turret, each a quarter to a third of its width, each carrying lobes 3
+    to 5 times smaller, the finest on crowns only; every crown a dome at least half the
+    turret wide; one dominant head 1.5 to 2 times the others, the rest stepping down, the
+    feet in a shared skirt 1.3 to 1.5 times the summit's width, a slight lean. Faults of
+    the picture it named: thin dark crack lines in shade on the lobes build ("cracked mud,
+    flagstones": where soft-blended lobes meet), a fur of grain on its lobes, loose specks
+    and a hooked tendril on the relief, the nearest lobes out of focus in both.
+    So: the mass from the relief's way (tapered columns of spheres abreast, a broad foot,
+    the large pass of noise that staggers them), the skin from placed lobes.
+  - **The combined build** (variant `ridgeBoth`; `ed-both.cjs`, `place-lobes.js`;
+    `bench/combined-vs-photographs.png`, all twelve views
+    `combined-photograph-light-all.png`). Lobes placed before the large passes would be
+    swollen and merged by them (a surface moved 800 m along its normal rounds off
+    everything smaller), so the bake now stops after a pass, hands its distance volume
+    to the page (160 MB read back, under a second in all), the lobes are placed on that
+    surface and joined into the volume (`sdfAdd`), and the later passes follow. The
+    mass: the relief's columns at 0.85 of their girth, their tops wider (0.68 of the
+    plume's radius for 0.5, so a crown has room for a dome), the 2.5 km pass as it was,
+    the 1050 m pass at 300 for 420 and cut in less (no pits); one head leads (the second
+    group 0.55 to 0.75 of it, the rest 0.4 to 0.7). The skin: a dome on each plume's head
+    where it has open air above (0.95 to 1.25 of the head's sphere, at most 1.1 km); a
+    middle size of lobes all over, 0.3 to 0.6 of the sphere they stand on (so larger low
+    down, smaller toward the crowns; 240 to 950 m), standing 0.4 to 0.75 out behind a
+    crease, no nearer each other than 0.75 of their radii; small lobes (115 to 270 m) in
+    bunches, on crowns mostly (0.15 as many on flanks); a fine crinkle (190 m at 45) on
+    faces that look up. Tried on the way: a dome on every part with open air above it
+    (giant bare domes at the foot: "boulders"); middle lobes capped at 520 m (one size
+    everywhere: "bobbles on a pine cone"). As this session sees it: a leading head with
+    others stepping down from a broad skirt, the mass irregular and staggered as the
+    relief's, every crown a dome, lobes convex and of several sizes. Short of the
+    photographs: the lobes still read as round bobbles of two sizes; ring marks on some
+    faces (a lobe barely through the surface); the low outliers are smooth mounds; the
+    nearest lobes out of focus; rims soft. Before the author; not reviewed.
+  - **The author, of the combined build** (2026-11-28): "i don't know why this is so
+    difficult for you. i'm running out of ideas on what to do. no matter what you do, you
+    don't seem to reach the goal. the look always doesn't change that much. do you have
+    any ideas?" (and: "you can download anything"). **Why every version looked alike**,
+    found by two controls on one head (`bench/one-head-every-size.png`, bottom row):
+    (1) the bench could not show anything small: round 2's edge, frozen since the second
+    look, is a ramp 60 m deep inside a mist 110 m wide, at 48 to 56 m cells with a cloud a
+    third of a 960 px frame: everything under about 150 m came out as fuzz ("the third
+    size is fuzz, not lobes", "out of focus", "soft rims", in every review); the same head
+    with that edge is the familiar blur, with a 14 m ramp and a 22 m mist it is cloud.
+    (2) every build carried two and a half sizes of form (photograph 6 holds about seven,
+    from a head 2 km wide to crinkle of 25 m), and the day's work rearranged the two
+    largest: the same head with two sizes of lobe is smooth dough even with the sharp
+    edge. And the method: an eye that lost at every review, steering by scores that move
+    a point by chance.
+  - **One head, every size, sharp** (variant `head`, `ed-head.cjs`; `--light photo`,
+    `--par dispT=10,dispLo=1,wYoung=14,fringeW=0.2`; views `hside`, `hnear`, `hair`; all
+    nine views `bench/one-head-every-size-all.png`): one plume of stacked thermals (0.6 of
+    its girth, top at 6.8 km) in a field 5.6 x 5.8 x 5.6 km at 16 m cells, lobes placed
+    four sizes down (to 45 m in radius; 1.6 to 2.7 thousand blobs, a second of bake), two
+    fine passes of noise (130 m at 30, 56 m at 13), the head filling the frame as
+    photograph 6 frames one. As this session sees it: for the first time the surface is
+    the photographs' kind at their framing: crisp cauliflower over four or five sizes,
+    bright crowns, shaded hollows. Still short: the largest forms are plain balls (one
+    head "two balls stacked"), the lobes more regular than the photographs', the foot a
+    cone. Faults chased on the way, none of them shape: stripes and dark smudges low on
+    each head were the plume's foot cut off by the side of the field (the body reached
+    past it; found by reading the packed field back, `--probe x:z:y`), not the floor, the
+    jitter or the shadow march, each of which was changed first on a guess (a jitter that
+    does not run in rows and a finer march toward the sun stay, behind `rnd`, on in the
+    photograph light). Not reviewed.
+  - **What follows from it**: the recipe (stacked thermals, lobes on lobes) was short of
+    fine sizes and of an edge that shows them, not wrong in kind. The engine cannot bake
+    16 m cells over a world, so the sizes under about 150 m have to be made where the
+    cloud is drawn (lobes looked up toward the nearest point of the baked surface, as
+    round 6's packed domes were, now in several sizes and unequal), and its edge has to be
+    as sharp as this where cloud is young. Ideas not yet tried, in case this stalls: a
+    real cloud through the bench as a yardstick (Disney Animation's public cloud volume;
+    the author allows the download); a small fluid simulation at bake time; judging in
+    the engine's own renderer.
+  - **Lobes at draw time, on the whole cloud** (2026-11-28; par `tl`, `ed-tlobes.cjs` to
+    `ed-tlobes6.cjs`, `ed-pviews.cjs`; off by default, the bench's test still reproduces):
+    the ridge at its coarse bake (56 m cells in 24 km) with every lobe under 450 m made in
+    the trace. Tried first on the one head baked coarse (`headCoarse`: two sizes of lobe,
+    to 250 m) beside the finely baked one. What failed on the way:
+    (1) *A lobe judged from the point being drawn.* A lattice of balls, each kept where its
+    centre lies in a shell at the surface, the body's distance there taken from its
+    distance and normal at the point drawn (the body flat over a lobe's width): with few
+    of them "warts", with more of them shards: one ball is a different thing from every
+    point it is seen from, so it comes out cut, with flakes in the air. Nothing about a
+    lobe may depend on the point drawn.
+    (2) *Whole balls, too proud.* One lookup of the body at the ball's own centre decides
+    it, and its smaller ones are set on it by rule, as the finely baked head's placer set
+    them (4 to 8 on its outer side in one to three bunches, a quarter to a half its size,
+    three sizes down): whole, but standing up to 1.3 of their radius out: "balls stuck
+    on", with pimples of 1 to 3 px. With the centres inside the body (0.15 to 0.8 of the
+    radius out) and a lobe left out under three pixels to its radius, the coarse head
+    reads as the finely baked one.
+    (3) *The wrong framing for a whole cloud.* The ridge's views give 36 m to a pixel and a
+    head 80 px wide; photographs 2 and 6 give a head 250 px or more. Every lobe under
+    250 m is grain at the ridge's views ("snow on firs", as this session saw it). Views
+    `p2` and `p6` (aimed at the tallest plume, `--size 1280x1024`) frame as the photographs
+    do: 8 to 12 m to a pixel.
+    (4) *Nothing between the sizes.* In those views the bake's own lobes (240 to 950 m) were
+    smooth balls with a ring at the foot under an even coat of lobes under 100 m. Now the
+    bake keeps the mass and a dome on each plume's head (`--lobes a0=0,a1=0,b0=0,b1=0`),
+    and two lattices make the lobes: large and few (250 to 450 m), middle and more (115 to
+    257 m), each lobe with its smaller ones.
+    (5) *The smallest size as beads*: now 2 to 5 to a parent and lower (0.1 to 0.5 of the
+    radius out), with a finer crinkle in the trace (`dispF`: cells of 33 and 16 m).
+    (6) *Columns as cones.* The relief's column ran from 1.5 to 0.68 of its radius: now 1.1
+    to 0.95 (`--mass rt0=1.1,rt1=0.95,girth=0.8`), the dome on its head as wide as the
+    column (`dmax=1500`): heads on columns, as the photographs' heads stand.
+    The command: `node run.mjs L --variant ridgeBoth --cell 56 --range 2000 --young 1
+    --frames 48 --size 1280x1024 --light photo --mass rt0=1.1,rt1=0.95,girth=0.8 --lobes
+    dmax=1500,a0=0,a1=0,b0=0,b1=0 --views p2,p6 --par dispT=28,dispLo=1,dispF=14,wYoung=14,
+    fringeW=0.2,tl=1,tlPow=1.4,tlLevels=3,tlCover=0.85` (`--range`: the packed field's span,
+    here +-1000 m, since a lobe can stand 700 m off the body and the march must know how
+    far off it is). Views: `p2` broadside, `p6c` from an aircraft on the sunlit side
+    (`--exposure 1.1`: the lit side burns out at the preset's 1.35), `p6` the same from
+    the shaded side.
+    **As this session sees it** (`bench/whole-cloud-draw-time-lobes.png`: photographs 2 and
+    6 beside two clouds, and a bottom row with the last build from the same camera and
+    the new mass without draw-time lobes; all nine views `-all.png`; the one head three
+    ways `bench/draw-time-lobes-one-head.png`): the look has changed. The last build from
+    the same camera is soft bobbles with rings; this is crisp cumulus with lobes from
+    450 m down to crinkle, in bunches, heads on columns. Two controls say what does it:
+    the new mass with the sharp edge and no draw-time lobes is smooth balls and thumbs
+    under a fine grain, so the lobes are what make it cauliflower; and on the one head
+    the coarse bake with only the trace's stronger crinkle (`dispT=28,dispF=14`) and the
+    sharp edge already reads as cloud, the lobes adding the middle sizes and a knobbly
+    outline. Short of the photographs: (a) the surface is nodules, round knobs all crisp
+    alike, where the photographs' is soft billows that bulge and merge under a crisp
+    outline; lit head-on (`p6c`) the smallest size is grain ("popcorn", "snow on a
+    bush"); (b) faces in shade are bare in places and show the bake's folds as slits and
+    drapes ("candle wax": cloud 3 from its shaded side); (c) the light is flat: white
+    and pale blue, where the photographs go from burning white to deep grey-blue;
+    (d) the mass: columns of knobs, one tower "a snowman" (three balls stacked, cloud 3),
+    where the photographs' towers are broad bodies under their heads. Before the author;
+    not reviewed.
+    **Its cost**: the bench works the lattice out for every sample near the surface (two
+    lattices of 64 cells and the loops over each lobe's smaller ones): 160 s for a frame
+    of 1280 x 1024 at 48 samples. That is no way to draw in the piece. There the lobes
+    would come out of the bake as lists (a cell of the near levels naming the few lobes
+    that reach it): the same lobes, a function of position and the seed as the lattice
+    is, read with a few lookups a sample. Not built, not costed.
+  - **The author, of the lattice's lobes** (2026-11-28): "yes, continue. you can use
+    reviewers when you want."
+  - **Lower and softer lobes, a step back** (`ed-tlobes7.cjs`: `tlPr=0.65,tlK=0.3`, and with
+    three lattices and full cover): the knobs gone, and with them the middle sizes: the
+    bake's smooth balls again under a skin of pebbles ("styrofoam", "bubble wrap", as this
+    session saw it). A ball that stands ON a body is a knob when proud and a pebble when
+    low, and the body shows between them either way.
+  - **Packed domes at draw time** (par `td`, `ed-tdomes.cjs`, off by default): a cumulus
+    surface is convex bulges that tile it with sharp creases where they meet, which is
+    what packed domes are: at the nearest point of the baked surface (the body's normal
+    from six lookups), a field of domes in five sizes 2.3 apart (cells 440, 190, 83, 36,
+    16 m; a dome's radius 0.34 to 0.94 of a cell, its height 0.45 of a cell), each size
+    standing on the crowns of the one above and kept out of its creases (`tdGain` 0.6),
+    a size left out under a few pixels. It is round 6's way (then one to three sizes
+    under the soft edge, 30 km off: "bubble wrap", "a honeycomb") with what this day
+    found: the sharp edge, sizes down to the pixel, the photographs' framing. As this
+    session sees it: the first whole cloud that reads as the photographs' billows
+    (`bench/whole-cloud-packed-domes.png`); no knobs, no grain, faces in shade covered.
+    Higher domes (0.62) and a larger first size (720 m) shear into scales and petals: the
+    domes are moved along the body's normal, which holds for low domes only.
+    **Its cost** is a fraction of the lattice's (30 s a frame of 1280 x 1024 at 48
+    samples, against 160), and in the piece it is lookups: a tile of dome heights and
+    slopes read once a size at the nearest surface point, beside the body's normal; a
+    far cloud needs one or two sizes. Not built, not costed.
+    Command: as the lattice's, with `--par dispT=28,dispLo=1,dispF=14,dispFoot=8,
+    wYoung=14,fringeW=0.2,td=0.45,tlLod0=0.2,tlLod1=0.45` (`vfull.sh`).
+  - **Review 40** (one reviewer, blind; the lattice's lobes as the author saw them against
+    the packed domes, six cameras: two clouds broadside, three from an aircraft on the
+    sunlit side, one from its shaded side; shape only, the floor left out): **the lattice
+    3.0, the domes 4.4**, the domes nearer in all six pairs. The lattice: "uniform fine
+    popcorn or cottage cheese over every surface", "smooth hemispheres stuck on like
+    warts", in shade "wax or plaster with drip-like streaks". The domes: "a continuous
+    carpet of rounded lobes, like cauliflower florets or heaped cotton balls, with real
+    relief and lobe-on-lobe shadows". What the domes still lack, most important first:
+    (1) no heap of turrets: "one egg-shaped head on a column", "a snowman", "a teddy
+    bear", where the photographs' towers are clusters of separate turrets of very
+    different heights with deep clefts and bays (this session had thickened the columns
+    to 0.8 of their radius and taken the bake's lobes out, for the lattice's sake);
+    (2) the relief spread evenly over every face, where the photographs keep crisp
+    cauliflower to the growing crowns and sunlit rims and leave flanks, low parts and
+    shade broad and smooth; (3) no steps of size: nothing between the tower and lobes of
+    one middle size, no few big bulges a third of a turret that carry smaller ones;
+    (4) lobes as "rimmed bubbles, fish scales" in shade and "cupped crescents, cabbage
+    leaves" in sun, where two real lobes are parted by a soft shadow, never a drawn line;
+    (5) every edge equally crisp, cast shadows hard "like on plaster", nothing frayed or
+    old. The lattice did better only in its calm shade, its always convex bumps and the
+    fine crinkle of its sunlit outlines.
+  - **After review 40** (`ed-tdomes2.cjs`; the mass by `--mass` and `--lobes`): turrets at
+    0.5 of their radius, so a group's thermals (600 to 1700 m apart) stand as separate
+    heads over one body; the bake's big lobes back (one to three to a parent, 0.3 to 0.6
+    of it: the few big bulges, which the domes now cover), the dome on a head 0.75 to 1.0
+    of the head; domes meeting in a rounded valley (`tdSoft=0.08`) and at 0.45 of their
+    height on faces that do not look up (`tdFlank`). Tried with these and left: a foot
+    wider than the top again (1.3 to 0.8: spires, "fir trees" as this session saw it).
+  - **Review 41** (one reviewer, blind, the same six cameras, both in the deeper light): the
+    domes on review 40's mass **2.8**, on the thinner turrets with the big lobes, soft
+    valleys and flanks at 0.45 **3.8** (the same build that had 4.4 in review 40 now has
+    2.8: a score moves by more than a point between reviewers and lights; the order
+    within a review is what counts). The new one nearer in four pairs of six: "three
+    turrets stepped in height with a real cleft where the sea shows through", "clearer
+    steps: turret, big bulges, medium, fine". But: (1) "thin, parallel-sided smokestacks
+    with no foot", where photograph 2's turrets rise out of a broad swelling body and
+    photograph 6's main tower is half as wide as it is tall and widens downward; (2) the
+    relief still on every face at equal contrast, shade and low parts too; (3) two or
+    three turrets to a tower, where the photographs have a long row of heads small to
+    large at many heights, the smaller in front of and below the bigger; (4) the baked
+    lobes "separate balls or potatoes stuck on, with dark undersides"; (5) "smoke, not
+    convection: lobes point every way, sideways and down, as in an explosion plume",
+    where real towers are built upward with domed crowns on top and calm surfaces
+    beneath. Both sets "more like smoke from an explosion, or cauliflower, than cumulus".
+  - **After review 41** (`ed-tdomes3.cjs`): three masses under the same domes went to
+    review 42. (P) a broad body: columns from 1.5 to 0.75 of their radius at 0.7, five to
+    nine thermals a group, 500 to 2200 m from its middle, from a quarter of its height
+    (a cascade of heads); the baked lobes lower (0.25 to 0.5 out), softly joined (0.2)
+    and set upward (`upA=0.7`); a head's dome 0.8 to 1.05 of the head, lower (0.3 to 0.5);
+    the domes at full height only on faces from level to 0.7 up, 0.15 elsewhere.
+    (T) the mass review 39 liked for its build (`ridgeRelief`, three passes of noise),
+    with domes from 190 m cells down, flanks at 0.25. (D) review 41's winner.
+  - **Review 42** (one reviewer, blind, three masses under the domes): thin turrets (D)
+    **4.5**, the broad body (P) **4.3**, the noise relief (T) **2.5**. "D and P are close,
+    and they fail in opposite ways. D has the right material: soft cauliflower domes, and
+    the best single tower head of all 18 renders. Its towers are built wrong: thin
+    chimneys, and popcorn bodies. P has the right large build: broad heaps of big turrets
+    with deep bays. Its fine skin is wrong: a cellular honeycomb texture on every face,
+    which together with hard shadows makes the masses read as snow-covered boulders or
+    dough." T: "conical, knobby, rocky, with horns and smeared streaks; Christmas trees
+    or haystacks": the mass review 39 liked from 23 km does not hold at the photographs'
+    framing under the sharp edge. Why P's skin failed: with its domes at 0.15 on every
+    face that does not look up, the middle sizes were gone from most of the cloud and
+    what was left there was the trace's cellular crinkle ("big masses jump straight to
+    the fine texture"). The photographs keep the *large soft swells* on flanks and the
+    *fine* sizes to the crowns: the weight has to be by size.
+  - **After review 42** (`ed-tdomes4.cjs`): on the broad mass, a dome's height on flanks
+    by its size: 0.8 for the largest, 0.55 of that for each size down (`tdFlank=0.8,
+    tdFlankR=0.55`), and the trace's fine crinkle at 0.3 there (`dispFlank`). To review
+    43 beside D and P.
+  - **Review 43** (one reviewer, blind): the broad mass with the domes by size (V) **4.5**,
+    the thin turrets (G) **3.8**, the broad mass with domes at 0.15 on flanks (L) **3.0**.
+    V: "best large build, and its lobes are at least soft convex domes. But every lobe is
+    a ball" ("stuck-on balls, bubble wrap or grapes; near-perfect spheres with crisp
+    seams, like welded balls; overlapping circular rims"), "and the finest step is
+    missing, and the detail is in the wrong place: the crowns are smooth balloons, while
+    the flanks and shade carry as many balls as the tops"; "the skyline is a chain of
+    beads". In half the views the build is still wrong: "a cone with one head", "a thin
+    thumb or snowman column", "a flat-sided drum head". G keeps the best small forms
+    ("mixed-size cauliflower billows that merge softly, no sphere seams or rims") and the
+    best single tower (its view 04). Why the crowns were bare: the crown was taken to be
+    the faces that look up, and the sides of a head do not: most of a head counted as
+    flank.
+  - **After review 43** (`ed-tdomes5.cjs`; the bake without `--young`, `yng=1,warp=0` for
+    the edge): the crown is the young top of a turret: the bake's age of the cloud (a
+    plume's top young, its foot and old plumes older) weights the domes and the crinkle
+    (`tdAge0=0.45,tdAge1=0.85`), a little less on undersides; the point the domes are
+    looked up at is pushed about by 0.3 of a cell (`tdWarp`), so a lobe is no circle;
+    valleys rounder (`tdSoft=0.1`). And a mass with a group's thermals nearer in height
+    and place (`in0=0.45,gd1=1800`), against the lone thumb. To review 44.
+  - **Review 44** (one reviewer, blind): review 43's winner (H) **3.2**, the relief by age
+    with irregular lobes on the same mass (M) **4.0**, that on the mass with the thermals
+    nearer in height (S) **3.6**; M nearest in five views of six. "The rims are mostly
+    gone. Sunlit faces read as cauliflower curds", "the crowns are now crisp and fine,
+    which is right". S is better in its shade ("smoother, broader billows, much closer to
+    photograph 2's shaded flanks"), its feet and its sky between turrets, worse in its
+    crowns ("a smooth pillow") and its cones under a ball. What M still lacks, most
+    important first: (1) the relief the same everywhere: shaded face and lower body as
+    busy as the crowns (the age leaves two thirds of a turret young); (2) "turrets are
+    skinned columns, not built masses": one width from bottom to top under a skin of like
+    lobes and one knob, where a real turret is a stack of a few big billows offset and
+    bulging out of the outline at different heights, its head a broad cauliflower that
+    sends small tufts past the silhouette; (3) one solid mass with no bays: the turrets
+    fuse into a wall below the top third, where the photographs have sky between
+    turrets and gaps down to the ground; (4) lobes too round and too alike, the outline
+    "a chain of similar round bumps" where the photographs' is crisp but fractal;
+    (5) nothing soft, frayed or old, and feet that meet the floor as walls.
+    Blemishes that came up in every review: a scrap floating beside cloud 2's tower,
+    streaks in shaded clefts (the bake's folds), a flat block with a straight cut
+    (cloud 2, low right).
+    **Five reviews in a row moved the same way** (`bench/whole-cloud-steps.png`): each
+    step that answered the last review's first fault won the next one, which no day of
+    steering by this session's eye had done. The sheet for the author:
+    `bench/whole-cloud-packed-domes.png` (M beside photographs 2 and 6). Command:
+    `vfull4.sh` in `src/bench` (ridgeBoth at 56 m cells, `--range 2000`, no `--young`;
+    `--mass rt0=1.5,rt1=0.75,girth=0.7,nt0=5,nt1=4.99,gd0=500,gd1=2200,in0=0.25`;
+    `--lobes dq0=0.8,dq1=1.05,dh0=0.3,dh1=0.5,upA=0.7,ah0=0.25,ah1=0.5,ka=0.2,b0=0,b1=0`;
+    `--par dispT=28,dispLo=1,dispF=14,dispFoot=8,wYoung=14,fringeW=0.2,tlLod0=0.2,
+    tlLod1=0.45,tlOcc=0.5,yng=1,warp=0,td=0.45,tdSoft=0.1,tdFlank=0.8,tdFlankR=0.55,
+    dispFlank=0.3,tdAge0=0.45,tdAge1=0.85,tdWarp=0.3` and the deeper light below).
+  - **The author, of review 44's build** (2026-11-28): "yes, continue".
+  - **After review 44** (`ed-stackmass.cjs`, variant `ridgeStack`; `vm7.sh`, `vfull5.sh`):
+    a turret as a stack of a few big billows, each offset to another side, under a broad
+    head: the stacked thermals of this morning, which then had no skin. Tried on the way:
+    billows 0.7 of a plume's radius (one fat mound, turrets fused); 0.5 and 0.42 with
+    crisp joins (turrets apart, sky between, but "stacked balloons" as this session saw
+    it). To review 45: billows at 0.42, lower than wide (0.8) and out of round in plan
+    (0.75 to 1.3), softly joined (0.3), a group's thermals 700 to 2600 m from its middle,
+    two light passes of large noise over them, two to four large lobes a billow set
+    upward; the cloud's age rising faster below a head (`footAge=1.6`) with the relief
+    from 0.5 to 0.85 of its youth; creases darkened less (`tlOcc=0.25`: the shade
+    calmer). `--mass girth=0.42,t1=0.8,gd0=700,gd1=2600,squat=0.8,an0=0.75,an1=1.3,
+    k1=0.3,kh=0.25,footAge=1.6`.
+  - **Review 45** (one reviewer, blind): review 44's winner **3.3**, the stacks of billows
+    **4.6**, nearer in all six views: "a heap of turrets of different heights and sizes,
+    with clefts and sky between them", "turrets are stacks of a few big billows bulging
+    out at different heights", "shaded faces and flanks broader and smoother, the fine
+    detail on sunlit crowns". Its faults, most important first: (1) "heads are balls on
+    necks, or snowman stacks", one "almost floats, joined only by a thin pinch", where a
+    real head grows out of its turret as a broad swelling cap joined along its full
+    width; (2) lobes "too small, too many and too alike: a dense skin of medium round
+    balls", where each real turret is a few very large smooth swellings with cauliflower
+    only along crown edges and sunlit rims; (3) "balloons with crisp outlines", some
+    parted by "thin, hard dark crease lines"; (4) sunlit low flanks as finely detailed
+    as the crowns; (5) silhouettes toward a cone, "a row of small balls along the foot",
+    where the photographs' mass is "a broad plateau with turrets rising out of it".
+    The loser's heads "flow continuously out of their columns" and its crowns have "a
+    finer, raggeder crenellated outline".
+  - **After review 45** (`ed-stackmass2.cjs`): the head is set only when the stack has
+    come within half a billow's radius of its place (`neck=0.5`; before it could stand
+    nearly two radii above the billow under it), billows nearer each other and to the
+    axis (`gap0=0.45,gap1=0.75,off1=0.45`), joined more softly (0.4), the head 0.95 to
+    1.12 of the turret; one or two large lobes a billow, lower (0.2 to 0.4 out) and
+    softer (0.3); a broad, low, old body with its swellings under each group
+    (`foot=1,rfoot=1`: the plateau). And a skin to go with it: valleys rounder (0.2),
+    the largest domes at 0.5 on flanks, creases darkened less (0.15), the relief at 0.35
+    below 3.8 km rising to full at 5.6 km (`tdLow0`, `tdLow1`). To review 46: the mass
+    alone, and the mass with the skin.
+  - **Review 46** (one reviewer, blind): review 45's winner **3.6**, the new mass **4.7**,
+    the new mass with its skin **5.0** (first in five views of six). "Each turret's head
+    grows out of its column across the column's full width and merges with it"; "crowns
+    keep a crisp crumb, while flanks and shaded faces go broad and smooth", but "the
+    change from crisp to smooth is too abrupt and too complete": low and shaded parts
+    "melted wax, dough or plaster", "a smooth sack", "a poured-wax skirt". What it still
+    lacks, most important first: (1) "the billows are not nested": in photograph 6 big
+    swellings each wear "a scalloped rim of smaller swellings, which wear smaller ones
+    again, overlapping downward like shingles", where the render goes "straight from a
+    big smooth mass to a uniform fine crumb, or to nothing"; (2) "massed as columns, not
+    heaps: three bottles", where the photographs' "small turrets sprout and lean out
+    from the shoulders of big ones, with open sky bays between" (the base under each
+    group and the softer joins had closed the bays: review 45's winner keeps "real
+    separation between turrets"); (3) the wax; (4) heads "on a dark undercut collar";
+    (5) the outline "rounded bottle shapes edged with bumps of similar radius".
+  - **After review 46** (`ed-stackmass3.cjs`): the two largest sizes of dome keep 0.85 of
+    their height on flanks and in shade and only the sizes under them fall off (0.4 a
+    size: `tdKeep=2`), no gate by height: the middle billows stay, softer where the
+    cloud is older. And a mass: billows at 0.38, groups 900 to 3000 m wide, up to two
+    turrets starting 0.3 to 0.6 of the way up each tall plume's flank and leaning out
+    (`side=2`: round 5's turrets from shoulders), one to three large lobes a billow of
+    0.5 to 0.75 of it (a step above the largest domes), the head 0.9 to 1.05 of the
+    turret, joined more softly (0.6) and set nearer (`neck=0.35`). To review 47: the
+    skin alone, and the skin with the mass.
+  - **The light, deeper** (the author agreed): the sky's and the floor's light at 0.55
+    (`skyCol=0.06:0.077:0.132,bounceCol=0.0275:0.03:0.0385`) and less of both where a
+    point lies low among the domes (`tlOcc=0.5`): shade a grey-blue against burning
+    white, creases darker than crowns, so billows show on faces in shade.
+  - **Review 47** (one reviewer, opus, blind; the six views): review 46's winner 3.5, the
+    same mass with the new skin 4.0, the new skin on the new mass **5.0** (first on all
+    six views). What the mass won: "the turrets of different heights rise out of one
+    broad body", "small turrets sprout from its shoulders", heads "at full width", "no
+    collars". What the skin won: the wax gone; alone on the old mass it reads "grapes,
+    popcorn", "one size of lobe". Still wrong in the winner, in the reviewer's order:
+    (1) "too few open spaces. The turrets fuse into one packed mass" (the photographs:
+    turrets apart above a shared body, canyons of sky); (2) "covered with fine round
+    crumb, so the big billows do not read" (crisp only on sunlit crowns and rims); (3)
+    turrets "columns of one width or tapering fingers" (they should swell outward as
+    they rise, heads as wide as the body or wider); (4) "the largest billows are too
+    small for the tower" (a turret's largest are about as wide as the turret, and
+    overlap downward "like shingles"); (5) "rosette or cabbage florets", "hard seams in
+    shaded clefts". The loser's better points: its turrets "stand clearly apart", its
+    big billows "cleaner and larger".
+  - **The author, 2026-11-29**: "it looks pretty good. but the reviewer never gives more
+    than 5/10 right?" Right: 5.0 is the highest any round gave, and the scale has no
+    anchor (each reviewer is new and told to be harsh; one build got 4.4 in one round
+    and 2.8 in the next). Hence a yardstick.
+  - **The yardstick** (`ed-vol.cjs`; `src/calib`): a cloud of film quality through the
+    same bench, into a round under a neutral letter. Walt Disney Animation Studios' cloud
+    data set (https://disneyanimation.com/resources/clouds; CC BY-SA 3.0, modelled on a
+    photograph; used here only to measure, nothing of it goes into the piece), the
+    quarter-size volume (498×338×613 voxels, fetched alone out of the 3 GB archive by
+    range requests: `zipget.py`). `vdb2raw.mjs` reads the file (our own reader: the
+    grid is plain floats under masks), `vol2sdf.mjs` makes a signed distance to the
+    level 0.15 of its density (the first layer from where the density crosses the level,
+    the rest by fast sweeping), strands thinner than four voxels cut away (a wisp is
+    thin density; as a surface it is hard crumbs in the air). `run.mjs --vol` hands it to
+    the page in slabs in place of the blobs' bake; nothing else differs: the trace, the
+    light, the three cameras. 14.2 m to a voxel (the cloud 4.8 km tall, a voxel 1.4
+    pixels), clear of the deck (sunk into it, the join with the sea swelled its foot into
+    pillows), the seed turning it by quarter turns. Two sets: as it is (no domes, no
+    crinkle), and with the bench's fine crinkle. What it cannot show: the cloud's own
+    density (the bench draws a surface with one edge profile) and its wisps.
+  - **Review 48, the yardstick** (one reviewer, opus, blind; the six views): review 47's
+    winner **5.5**, the Disney cloud 3.0, the same with the bench's crinkle 2.5; ours
+    first on all six views. The yardstick did not measure what it was for. The reviewer
+    scores likeness to photographs 2 and 6, which are towers, and the Disney cloud is a
+    low heap: "one mass. There are no turrets", "a squat trapezoidal haystack or
+    boulder", "as wide as it is tall". And the bench's surface costs it: "smooth smeared
+    patches", "crumpled plaster", "chips and flakes like broken rock" (a level cut
+    through a density, a quarter of its resolution, its wisps gone); with the crinkle
+    "popcorn, cottage cheese", "as crisp in shade and low down as on the crowns". So: no
+    ceiling at 5 was found (the same build got 5.0 and then 5.5), a cloud of film
+    quality of another kind gets 3 here, and the number means likeness to those two
+    photographs as this bench draws, not how real a cloud is. A yardstick of the right
+    kind would be a tower's volume, which no public data set known to this session has.
+    What the reviewer liked in it, against ours: "irregular and asymmetric: no repeated
+    columns of one width, nothing reads as placed"; "its lobes vary freely in size, with
+    no bubble-wrap tiling and no dark cell seams"; medium billows that "merge softly and
+    stay low in contrast"; edges "ragged and less inflated, so it is never
+    balloon-like"; and of the crinkle: crisp fine detail on the crowns "closest of all
+    the sets to the finest billows on photo 2's sunlit crowns", wrong only in being
+    everywhere. Ours, in the reviewer's order: (1) turrets "one-width columns or thumbs
+    with rounded caps, standing parallel" (photographs: heads wider than the stem,
+    leaning, an outline that climbs in steps); (2) "a bubble-wrap coat of medium lobes,
+    and no big level inside a turret", "each ringed by a dark crease, in shade as much
+    as in light"; (3) few small turrets from shoulders, "balls glued to the faces";
+    (4) the outline "big smooth arcs edged with fine scallops of one size"; (5) seams, a
+    nub, rosettes.
+  - **The author, 2026-11-29**, on the yardstick's sheet
+    (`bench/whole-cloud-yardstick.png`): "so the shape of the prototype is good, it is
+    just the render that makes it look unrealistic? if so, the shape prototype is done
+    soon, right?" The answer given: the first half is not shown (the yardstick lost for
+    its kind and its conversion, the reviewer still lists faults of shape in ours, and
+    that both renders look like plaster beside the photographs is this session's eye on
+    one sheet, which no reviewer was asked); the bench's light is a stand-in, so how
+    real the surface looks can only be judged in the engine. The second half: yes. The
+    proposal: the round in hand (review 48's first two faults), its winner as the shape
+    prototype's result, then the engine (the mass in the world's generator, the domes in
+    the trace, costed); old cloud frayed has not been reviewed in this representation
+    and is the author's call (a bench step first, or in the engine).
+  - **After review 48** (`ed-tdomes6.cjs`): a mass against "columns of one width" and "no
+    big level inside a turret": turrets that do not taper (1.2 to 1.0 of the plume, from
+    1.5 to 0.8), heads 1.0 to 1.25 of the turret, billows at 0.42 set farther apart and
+    farther off the axis and joined more crisply (0.3), half a large lobe to one and a
+    half a billow of 0.65 to 0.9 of it (from 1.5 to 3 of 0.5 to 0.75), groups 1300 to
+    3800 m wide. And a skin against the "bubble-wrap coat": each size of dome in patches
+    (`tdPatch=0.85`: a slow noise of its own, about three of its cells across, takes a
+    size away), the smaller sizes kept to the crowns of the larger (`tdGain=0.85`), 0.25
+    a size on flanks. The crowns-only skin without the patches showed next to nothing
+    beside the old skin and was left out of the round. To review 49: the mass alone, and
+    the mass with the patches.
+  - **Review 49** (one reviewer, opus, blind; the six views): review 47's winner **4.5**
+    (5.0 and 5.5 in the two rounds before: the scale moves half a point a round), the
+    new mass 3.8, the new mass with the patches 3.0. No gain: the winner of three rounds
+    stands. The new mass won the two views where the old one is "four vertical pillars"
+    and "a conical, Christmas-tree pile" ("broader, more massive bodies that merge", "the
+    best outline of the three") and lost the rest to what larger billows and lobes
+    bring: "a broad flat head on a narrower stalk (mushroom)", "a snowman of stacked
+    balls", "two big balls set in hard seam rings", "fewer clefts and less sky". The
+    patches: "the only set that gathers relief where the photographs do", and "overdone
+    into wax and balloons", "smooth big masses jump straight to a fine gravel-like
+    crumb", "the medium tier is largely gone"; the reviewer asks for "a middle course,
+    with broad soft billows still present in the shade". What still parts the winner
+    from the photographs, in the reviewer's order: (1) "relief is the same everywhere,
+    with one dominant lobe size" (the photographs: "big calm swellings, often a third of
+    a turret wide", fine billows on crowns and sunlit rims); (2) turrets "columns of one
+    width, stacked balls side by side"; (3) "the crisp finest tier is missing on crowns
+    and on the outline"; (4) a silhouette "conical or pyramidal"; (5) dark seams in
+    shaded clefts. Not tried: the middle course (patches at half strength on the old
+    mass), heads wider without the large lobes.
+  - **The author, 2026-11-29**: "the prototype is randomly generated, right? it is not
+    fitted to a single cloud?" Generated: a seed draws the turrets, their billows and
+    lobes, and the domes are a function of position. But its numbers were tuned over ten
+    rounds on the same three seeds and six cameras, so the best build was rendered with
+    seeds 4 to 9, which no round had used (`bench/whole-cloud-unpicked-seeds.png`,
+    960×768, looked at as a sheet only, no reviewer): six different heaps of turrets of
+    one family, none broken, with the faults the reviews name. What it does not cover:
+    one kind of scene (a ridge of groups of turrets, as photographs 2 and 6), no lone
+    giant, wall or old cloud; and in the bench the mass is a seeded sequence of draws,
+    not yet a function of position as the world's generator needs.
+  - **Where the shape prototype ends** (proposed to the author, 2026-11-29): at review
+    47's K. Three rounds of candidates built from the reviewers' first faults (47: a gain;
+    48: the yardstick; 49: none) say the bench's returns are getting small, and what is
+    open is elsewhere: the method in the engine (not built, not costed; the bench takes
+    half a minute a frame), and old cloud frayed.
+  - **Where the bench stands**: `src/bench` (its test still passes after each addition to the
+    bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
+    four passes. The best whole cloud is review 47's K (stacked billows with turrets from
+    shoulders, packed domes at draw time keeping two sizes on flanks). Next, by review
+    47's list: sky between turrets; fewer, larger billows, as wide as their turret; the
+    fine crumb kept to sunlit crowns; turrets that swell as they rise; then what no
+    review has seen yet: old cloud frayed (rounds 10 to 12), and the engine's side (the
+    domes as a tile of heights and slopes read once a size at the nearest surface point,
+    the bake's age weighting them: not built, not costed).
+- **Reviews** (the author, 2026-11-27): on the opus model, one reviewer a round ("they mostly
+  agree"). And 2026-11-28: every image of a set is looked at in full before a reviewer gets it;
+  the question is shape, never whether a render passes as a photograph (above).
+- **Next** (the author's session ran out here): the author agrees "the prototype builds a tower
+  better". Two threads: ragged from round 12, one change a round; and the session's
+  recommendation, not yet answered: bring the prototype's tower (plumes apart in one foot,
+  turrets from shoulders, the three passes of lobes moved along the normal) into the engine's
+  own bake and keep the engine's renderer and light, which every like-for-like reviewer rated
+  above the prototype's medium.
+- **Cells**: the same tower baked at 96 and at 128 m (the engine's near level) looks nearly the
+  same from 21 km as at 48 m; at 256 m it is doughy from 11 km and holds its lobes from 21.
+
+**Open, before the engine**: how the far levels hold it (512 m and 2 km cells do not: a volume
+of its own for each tower, by distance, or finer far cells); what the bake's passes cost (each
+reads the pass before with its neighbours); that the CPU's bubbles are no longer where the
+cloud's surface is (by up to a kilometre: the probe is the GPU's, the flight's floor the sea's);
+the phone; motion. And the sea, which the prototype leaves a plain floor.
+
+Legs 18 and 19 (the light on the clouds, inside and under) wait for it: both are the medium's.
+
+The legs are from a review of 2026-11-25 (every view at 960×540 with its flight strip and held-still frames,
 ranked before this file was read, and a second reviewer who saw only the images) and the author's
 answers to it. Its verdict: **no view passes as a photograph.** Four or five toward the sun pass as
 paintings (`sun`, `gap`, `backlit`, `climb`); away from the sun, up close or inside, the piece
@@ -705,12 +1804,62 @@ until the author says otherwise.
   **The wake's lumps half as far off the path as they were shed**: small turrets where the body
   had drawn back stood beside it, stray dark balls; a quarter now, and no turret's centre outside
   the body. **A stage narrower than its turrets need**: a bare finger on a shoulder.
-- **Reference photographs** (2026-11-27): the author's ruling stands against them, and the session
-  read it too late: three of these reviews had eight public photographs of towering cumulus
-  beside the renders, as a yardstick for how a tower is built (never in the repo or the piece; the
-  last check went by the vision's words alone, and agreed). What they taught is in the vision's
-  wording now (CLAUDE.md §1: a heap of turrets, big ones carrying smaller ones, broad at the sea,
-  standing on its feet). The author may want that judged again without them.
+- **Reference photographs** (2026-11-27): the author's earlier ruling against them is replaced
+  by the author's own twenty (below, "The author's reference photographs"): a reviewer judges
+  against those. (Before the author picked them, three reviews had eight public photographs of
+  towering cumulus a session had chosen beside the renders.)
+- **A cascade of domes and towers as massifs** (2026-11-27, a rebuild; scratch only, not kept):
+  the sphere lattices replaced by fields of packed domes, each octave a third of the one before
+  and growing on its caps (2.7 km baked, 853, 366 and 160 m, then the detail volume), and a tall
+  pulse built as columns of different heights shoulder to shoulder, some on their way out, with
+  no ball turrets. The session judged it better at every step (it looked at 1280×720); two
+  reviewers, blind, put the build before it first in 11 views of 17 and then, after the faults
+  the first had named were mended, in 14: the columns "thumbs, eggs, pawns and pillars in a
+  row", "a snowman", the domes "a quilt", "a brain", "bubble wrap", "smooth veined dough", the
+  sea "cobblestones" and "dunes"; the old build "knobbly", its bumps "with real relief and two
+  or three sizes". What both credited it with, large lobes that read as a heap against the
+  light and better far towers, was tried on the old build next (the largest lobes, below). Its
+  trace cost 27–35% less (`start`,
+  `skim`, `away`; one lookup of the shape volume, no clipped unions), its first bakes 70–190%
+  more. Its lessons: balls standing out of a body read as knobbly, columns as thumbs; a dome
+  field unbent is a quilt, bent far it is whipped cream; a fine level the trace's pixel cannot
+  show from 20 km is no level.
+- **Ragged, three ways** (2026-11-27, with that rebuild): old cloud eaten by noise drawn out
+  level, as sheared: "horizontal ribs", "sandstone terraces"; by slow noise alone, with its
+  outline drawn soft over up to 350 m: no reviewer saw anything ragged; thermals out of a
+  column's flank: "floating balls". What the reviewers ask for (hooks and scraps beside a
+  tower, fibrous tongues, flanks that dissolve under crisp tops) is thin cloud, which a surface
+  moved by noise does not make: it wants a second, thin medium around old cloud (open).
+- **A tower's largest lobes** (2026-11-27; built, verified, and dropped by the author's ruling,
+  uncommitted: "It didn't improve much"): the lobes' bent spheres looked up twice as large
+  (2560 m cells) as a field of mounds that moved a tower's surface out by up to half the billow
+  size of the biggest bubble near (1.2 km at most): the size every reviewer had found missing
+  between a tower and its bumps. Baked into the two near levels; grown in the far level's lookup,
+  whose 2 km cells cannot hold them (the towers in the author's view `mound` stand 50 to 70 km
+  off, eggs there). With it the billows damped in the folds between lobes, and rounder tops
+  under the ceiling (a head pressed to a fifth had been "a brick with a flat top"). Three
+  reviewers, each against the build before: 10 views of 17 to 1 ("towers have heads and
+  shoulders"), then, with what that one faulted mended, 5 to 7 (the lobes bare: "a smooth dough
+  egg"), then 7 to 0 with 10 ties: "marginal to moderate", "bare doughy domes" on some lobes,
+  "neither build answers either complaint". The trace +10–16%, the first bakes +14–50%. Why it
+  could not do more: **a surface moved out by a distance loses whatever is smaller than that
+  distance** (the turrets on a lobe were rounded off; the bake had to hand a lobe its bubble's
+  billow size for the shader to grow new ones, fewer and softer), and relief on a parent shape
+  is still one hull: no turret stands apart, no cleft reaches down. On the way: on the sea's
+  heaps the lobes made smooth dunes with a cornice (so does a plain 300 m moved out); a steep
+  rim on the lobes' field (the square root of the depth in a sphere) folded the moved surface:
+  "a cornice", "crisp-edged plates", "a mushroom cap on melted wax"; moved in by a third where
+  the field is empty: "dents and craters"; as a warp of space instead (the bubbles looked up
+  up to 450 m aside, so that every turret rides along whole): the old towers, a little bent,
+  and stronger, space folds.
+- **A session's eye for its own towers, again** (2026-11-27): see the rebuild above. The first
+  blind verdict belongs before the work, not after it; and one reviewer is not a measurement
+  (two reviewers read the same old view as "a flat wall with plates" and as "larger lobes
+  carrying small billows").
+- **The hard surface, as far as rules take it** (2026-11-27): legs 15 to 17, the heaps and the
+  lobes above are one approach, a rule for each fault the author names, on smooth primitives
+  under noise. Each moved the fault on (a mushroom, a drum, an egg) and none came near the
+  photographs. The author's ruling: change the representation (Next).
 
 ### The billows and the edge
 
@@ -1015,6 +2164,40 @@ until the author says otherwise.
   above the cloud's underside's where they met cloud: no visible change (`under` 27% covered, the
   bird in sunlight; `belly` 10%, its flank ahead, not overhead); dropped.
 
+## The author's reference photographs
+
+Picked by the author, 2026-11-27 ("i picked some reference photos for you"): the yardstick for
+how cloud is built, for a reviewer who sees them beside the renders. Wikimedia Commons, by file
+name (the list of links: `reference_images.txt`, the author's):
+
+1. WolkeneckeCumulusNimbus.jpg
+2. Clouds May 2014-2a.jpg
+3. Clouds May 2014-1a.jpg
+4. 2016-07-31 15 26 19 Towering cumulus clouds developing over Carroll County, Virginia viewed from a plane traveling from Washington Dulles International Airport to Atlanta Hartsfield International Airport.jpg
+5. 2016-07-31 15 49 59 Towering cumulus clouds over Oconee County, South Carolina viewed from a plane traveling from Washington Dulles International Airport to Atlanta Hartsfield International Airport.jpg
+6. 2016-07-31 15 57 45 Towering cumulus clouds over Jackson County, Georgia viewed from a plane traveling from Washington Dulles International Airport to Atlanta Hartsfield International Airport.jpg
+7. Golfo de México, nubes 4.jpg
+8. 2019-07-22 12 23 04 View southwest towards cumulus clouds above the northeast edge of Houston, Harris County, Texas from an airplane which just took off from George Bush Intercontinental Airport.jpg
+9. 2022-09-11 17 13 47 Aerial view of towering cumulus clouds embedded in a larger shield of stratus over Berrien Township, Berrien County, Michigan.jpg
+10. 2022-09-11 17 13 40 Aerial view of towering cumulus clouds embedded in a larger shield of stratus over Berrien Township, Berrien County, Michigan.jpg
+11. Cumulonimbus calvus a4.JPG
+12. Cumulonimbus calvus a2.JPG
+13. Cumulonimbus seen from Milano-Malpensa airport, 2010 08.JPG
+14. Large cloud over Mexican landscape.jpg
+15. Cumulonimbus calvus cloud over the Gulf of Mexico in Galveston, Texas.jpg
+16. Cumulonimbus calvus bei Point Alpha.jpg
+17. Baden-Baden-Cumulonimbus calvus-08-2016-gje.jpg
+18. Cumulus congestus at sunset.jpg
+19. Cumulus congestus and Stratus at sunset 101 Sugarmill Rd Meeandah P1250947.jpg
+20. Cumulus congestus at sunset 101 Sugarmill Rd Meeandah P1250950.jpg
+
+What they share, as four reviewers read them: several turrets of clearly different heights and
+girths, clefts between them dark and reaching well down, some leaning; big billows carrying
+smaller ones over three or four sizes, shadow in the creases at every size, knobbly growth at
+the tops and smoother, softly shaded cloud below; crisp crowns beside flanks and bases that
+fray, smear and dissolve, with hooks and scraps beside them; and a sea that is a broken,
+fine-celled deck, not smooth mounds.
+
 ## Known issues and ideas
 
 - **Measured on few devices**: the NVIDIA laptop (60 fps, the clouds at their 0.75 ceiling at
@@ -1084,13 +2267,17 @@ until the author says otherwise.
     close in shade rock, packed snow or putty, with hard little shadows; the same crisp bumps from
     crown to foot, so a backlit tower is pebble-dash, each bump with its own glint; sunlit faces
     burnt to flat white; a haze band cuts every tower off the sea, so its broad foot is not seen.
-  - *The build's*: some towers are still one volume (an egg, a dome, a thumb) where a column has
-    no stage or one, and the size between a turret and the shader's bumps is thin from afar (the
-    1280 m lobes; beyond ~12 km the middle level's 512 m cells hold no turret under ~1 km). Level
-    dark slabs stand between towers (the sea's highest heaps, or what is left of old towers: not
-    looked into). Neighbouring towers top out at one height (the level where the air stops
-    buoying them). Nothing is ragged: no shreds, veils or scud at the flanks. There is no anvil
-    (leg 21).
+  - *The build's*: every tower is one closed hull, seen whole from afar an egg, a dome or a
+    thumb (the author, 2026-11-27; the view `mound`, whose towers stand 50 to 70 km off: beyond
+    ~12 km the middle level's 512 m cells hold no turret under ~1 km, and the far level's 2 km
+    cells hold smooth bodies), where the photographs (above) have turrets of clearly different
+    heights with deep, dark clefts or sky between them, three or four generations deep. The
+    sea's great heaps are one dome under one size of lump (`mound`). **Nothing is ragged**: no
+    hooks, scraps, tongues or dissolving flanks; three attempts failed (decisions), and it
+    wants thin cloud, which a surface moved by noise does not make. Level dark slabs stand
+    between towers (not looked into). Neighbouring towers top out at one height (the level
+    where the air stops buoying them). There is no anvil (leg 21). All of it waits for the new
+    representation (Next).
   - *To fly under* (the vision asks for it; the reviewers call every overhang a fault): only under
     a turret of a tower leaning in strongly sheared air; `under` picks the roomiest such place,
     600–850 m of clear air.

@@ -69,6 +69,11 @@ export const VIEWS = [
   { name: 'belly', params: { pose: '5141.4,1849.7,-16052.4,7.0839,0.2905,-0.1009,53', weather: BEFORE_14 }, brief: 'Under a tower\'s flank that leans out overhead, in shade: lit warm from the sunlit sea below, the sky\'s blue only on what faces up, its shade whole, no spots.',
     crops: { flank: [0.3, 0.3, 0.3, 0.3] } },
   { name: 'seed3', params: { seed: '3' }, brief: 'Another world\'s start: the generator, not just the piece\'s seed; towers in view, nothing placed, nothing repeating.' },
+  // (a moment the author caught with P, 2026-11-27, of towers that "still read as one volume (an egg,
+  // a thumb)": a great heap of the sea beside the bird and towers 50 to 70 km off behind it, which
+  // the far level's 2 km cells hold as smooth bodies; in the weather of that day's spawn draw)
+  { name: 'mound', params: { pose: '1110.1,2447.1,53.5,3.9032,0.0993,0.0031,56.4', weather: '-24574.92568569599,-38822.556838579796,-26521.19418553613,-43467.540377034544' }, brief: 'A great heap of the sea near by, towers far off behind it: none of them one volume under a skin of bumps (an egg, a thumb, a dome): heaps of billows, big ones carrying smaller ones, the far towers too.',
+    crops: { far: [0.42, 0.2, 0.3, 0.3] } },
   // (the pose places the bird diving steeply at 8 km: the camera behind it looks almost straight down)
   { name: 'down', params: { pose: '0,8000,0,0.45,-1.5,0' }, brief: 'Straight down from 8 km over the start: the sea as a map, heaps and billows at every size, towers in clusters, walls, lone giants and open stretches, never evenly spread, nothing repeating.',
     crops: { billows: [0.62, 0.05, 0.25, 0.25], bird: [0.42, 0.47, 0.16, 0.16] } },
