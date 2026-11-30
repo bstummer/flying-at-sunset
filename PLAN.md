@@ -1559,6 +1559,56 @@ What it showed:
     zenith's); the sea's own similar cloud after 4 scatterings in place of 12 changed neither (0.9%
     brighter), and was dropped. At 2048 samples: 4% on the sea, 8 to 13 minutes a view; the set
     again so (`bench/golden-reference.png`, `golden-vs-engine-vs-photos.png`, `golden-exposure.png`).
+  - **The order, reviewed** (2026-11-30; a critique of the order above, which the author brought in:
+    "Is this the best strategy to get the best possible clouds for this art piece?"). Its point,
+    which this session shares: the engine first, not last. Every gain outside the engine was lost
+    inside it (reviews 50 and 51, the prototype's own pieces in the engine), each time to size,
+    light and skin, and "what the engine can afford" came last; rounds in the tracer's 56 m field
+    would tune a detail the engine may not hold. Taken from it as well: a round asks "which is the
+    real cloud?" on matched crops at one scale (a crown, a shaded flank, a backlit rim), each
+    variant beside the last best (no anchor was one of the errors of method above); Disney's cloud
+    the yardstick for material and fine structure only, the photographs for how a tower is built
+    (Disney's is a low heap: review 48); the light fitted is the engine's own
+    (`tools/light/model.js`, held on whole clouds to the tracer as `reference.js` holds it on
+    simple shapes), not `march.wgsl`, a third model the engine does not run; the light scattered
+    many times may be baked once along the sun's way, as the sun map is (sun and clouds stand
+    still); the sea judged with the towers. Changed against it:
+    - **"Medium or surface" is narrower than both orders took it.** The engine already marches a
+      medium, σ 0.07/m, its density a profile of the distance to a surface (Nubis³'s: a step to
+      half at the surface, all of it 40 m in, `constants.js`); the tracer draws the generated cloud
+      the same way (a distance field, the density ramping from nothing over 100 m, two sizes of
+      noise moving the surface: `cloud/recipe.mjs`'s MEDIUM, σ 0.15). Only Disney's cloud is a
+      density volume. So the decision is two: how soft the edge is (two constants in the engine,
+      though its light assumes its skin and must follow), and where the fine shape lives (a finer
+      bake, or the shaders' billows the reviewers call popcorn). Disney's volume in the engine's
+      trace, the critique's first test, is not short: the trace reads distance clipmaps and the
+      sun map, not a density.
+    - **The resolution from the pixel, not from the engine's cells.** At 960 px wide a pixel is
+      about 11 m across at 7 km, 24 at 15, 48 at 30, 72 at 45 (more at speed), and the cloud trace
+      runs at a fraction of that (0.5 in the captures). The engine's large shapes are 128 m cells to
+      10 to 13 km, 512 m past that, 2 km past 40 to 55: ten pixels and more a cell, which is the
+      author's "far ones don't [look good]". Shapes judged at those cells (the critique's
+      "resample the field to the engine's cell sizes") would build that in. The test finds what a
+      field near a pixel's size to 45 km costs (memory, the phone's too; bake time; the trace),
+      with far cloud drawn once in detail and kept (proposed above, after the prototype's pieces
+      in the engine); the rounds then judge at what the engine can hold.
+    - **Grain is part of the test.** A softer medium at the engine's steps is grainier and
+      shimmers more than a step at the surface (the trace has no jitter: the history cannot
+      average it in motion). The test reports `measure.js`'s grain, shimmer and motion beside
+      `cost.js`'s milliseconds, at the phone's settings too.
+    - **The tracer's sea is the author's call** (the reference is "good enough", 2026-11-29). Flat,
+      it likely lights the shade from below too strongly, which a light fitted to it would carry;
+      if it is mended, with the world's own sea (`src/world`, which the bench already loads), not a
+      new stand-in. In a "which is the real cloud?" round the sea gives neither away (both stand
+      in it); the hard-edged chips from 9 km do. How Disney's fine structure compares with ours
+      depends on the scale it is set at (15 m to its unit, 4.2 km high): a choice, stated with
+      each round.
+    **The order now** (in the prototype's README): (1) the engine test: a softer edge in the
+    engine itself, what a field near a pixel's size costs near and far, its grain; (2) the
+    author's decision on the representation; (3) shape rounds in the tracer at the resolution
+    the engine can hold, on matched crops with an anchor; (4) the engine's light held to the
+    tracer (with the world's sea, if the author agrees); (5) the port, judged on the survey and
+    the views, near (5 to 8 km, missing so far) and far (30 to 45 km).
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

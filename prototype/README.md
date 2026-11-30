@@ -41,25 +41,37 @@ distances. The generated cloud reads as a cloud from every side. What
 then tells it from a real one is its fine structure: crumb of one small size where Disney's cloud
 has large smooth billows, a base cut flat.
 
-**Open, in this order** (as proposed to the author, 2026-11-29; its first step, the piece's light, is done).
+**Open, in this order** (reviewed with the author, 2026-11-30: PLAN.md, "The order, reviewed").
 The path tracer in the piece's light is the finished reference (the author, 2026-11-29: "the
-reference is good enough for me. it doesn't need improvement"): the steps below use it as it is.
+reference is good enough for me. it doesn't need improvement"). Every gain made here has so far
+been lost in the engine (its cells, its towers' size, its light), so the engine's limits come
+first.
 
-1. The generated cloud's fine structure, judged in the path tracer in the piece's light, beside
-   Disney's cloud in the same light and camera, by a reviewer asked which is the real cloud:
-   fewer small crumbs, larger smooth billows. The medium has no domes yet (they exist only in the
-   surface renderer). The tracer is fast enough for rounds: 2 to 3.5 minutes a view at 960 x 520 and 512 samples.
-2. The cheap light ([page/shaders/chunks/march.wgsl](page/shaders/chunks/march.wgsl)) is **not fitted**: its numbers come from
-   a fit that read blurred densities which were partly empty (a fault since mended), against a
-   display the path tracer no longer has. Fit it to the path tracer's frames in the piece's light
-   (`render.mjs march --fit`, `paths --light piece`), on the shapes the rounds settle on. The
-   path tracer's sun is now exact; the depth toward the sun through blurred density, which it
-   gave up because it darkens, is what the cheap light still leans on.
-3. What of this the engine can afford.
-
-Still the author's to decide: whether the engine moves to a soft medium (cloud as density through
-its volume, as the path tracer draws it) or keeps its surface and takes the prototype's tower
-shapes into its own bake (PLAN.md).
+1. **The engine test.** The engine already marches a medium whose density is a profile of the
+   distance to a surface (a step to half at the surface, all of it 40 m in: `src/constants.js`),
+   as the tracer draws the generated cloud (a ramp from nothing over 100 m: [cloud/recipe.mjs](cloud/recipe.mjs)).
+   So: a softer edge tried in the engine itself; what a field near a pixel's size costs, near and
+   far (at 960 px wide a pixel is about 11 m across at 7 km and 72 m at 45 km; the engine's cells
+   are 128 m to 10 to 13 km, then 512 m and 2 km), with far cloud drawn once in detail and kept;
+   and its grain, shimmer and motion (`tools/measure.js`) beside its milliseconds
+   (`tools/cost.js`), at the phone's settings too.
+2. **The author's decision** on the representation: how soft the edge, and where the fine shape
+   lives (a finer bake, or the shaders' billows).
+3. **Shape rounds** in the tracer, at the resolution step 1 says the engine can hold (the field's
+   56 m cells are a pixel at about 35 km). A reviewer asked which is the real cloud, on matched
+   crops at one scale (a crown, a shaded flank, a backlit rim), each variant beside the last
+   best; Disney's cloud the yardstick for material and fine structure only (it is a low heap, and
+   its fine structure depends on the scale it is set at), the author's photographs for how a
+   tower is built. The aim: fewer small crumbs, larger smooth billows. The hard-edged chips from
+   9 km give ours away: mended or cropped out. The medium has no domes (they exist only in the
+   surface renderer). A view takes 2 to 3.5 minutes at 960 x 520 and 512 samples.
+4. **The engine's light held to the tracer** on whole clouds (`tools/light/model.js`, as
+   `tools/light/reference.js` holds it on simple shapes), not the cheap light here, which the
+   engine does not run. The light scattered many times may be baked once along the sun's way, as
+   the sun map is. The tracer's sea is flat and likely lights the shade from below too strongly:
+   if the author agrees, the world's own sea goes into it before the fit.
+5. **The port**, judged in the engine on the survey and the views, near (5 to 8 km) and far (30
+   to 45 km), the sea with the towers.
 
 ## Layout
 
@@ -170,6 +182,10 @@ bench reads the PNG. The downloaded files are data: keep scripts out of `data/`.
 - **The path tracer goes on in the similar isotropic cloud after 12 scatterings** (`scene.mjs`'s
   PATHS): 7.5% darker than exact almost evenly, which the fitted light takes up, three times as fast
   and less grainy. For the exact light, `--par similarAfter=100000`.
+- **The cheap light is not fitted** ([page/shaders/chunks/march.wgsl](page/shaders/chunks/march.wgsl)): its numbers come from a fit
+  that read blurred densities which were partly empty (a fault since mended), against a display
+  the path tracer no longer has. It leans on the depth toward the sun through blurred density,
+  which the path tracer gave up because it darkens.
 - **The generated cloud is not the same thing in the surface renderer and in the two others.** The
   surface renderer draws the baked field with a skin of domes; march and paths draw the field
   alone, its edge roughened by two sizes of noise ([page/shaders/chunks/medium-field.wgsl](page/shaders/chunks/medium-field.wgsl)).
