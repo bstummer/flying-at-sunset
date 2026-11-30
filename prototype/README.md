@@ -55,9 +55,9 @@ first.
    engine's medium (a step to half the density at the surface, all of it 40 m in) can't be told
    from this bench's soft one in the exact light, near or far, with the sun behind or against: a
    softer edge is blur, here as in the engine. `render.mjs --cell`, `--medium`, `--fovx` do these.
-2. **The author's decision** on the representation. Recommended: the engine's stays (a distance
-   field in clipmaps, the medium by depth under its surface, the finest detail at render time),
-   its far level made 256 m.
+2. **The representation: decided** (the author, 2026-11-30, on the recommendation: "yes,
+   continue"). The engine's stays (a distance field in clipmaps, the medium by depth under its
+   surface, the finest detail at render time), its far level made 256 m.
 3. **Shape rounds** in the tracer, at the engine's cells (`--cell 128` within 12 km, `--cell 256`
    past; the two noises at render time stand for the engine's billows, so what a round settles in
    them is the engine's render-time detail too). A reviewer asked which is the real cloud, on matched
