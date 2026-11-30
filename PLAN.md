@@ -1781,6 +1781,29 @@ What it showed:
       cloud is. From here a review judges against the photographs and for beauty, at the size the
       piece shows a cloud (crops as a second look), no render presented as real, Disney's at most
       one more reference for material, unlabelled; and the author's eye on a sheet outranks a score.
+    - **Two reviews so** (2026-11-30, the author: "do a reviewer who isn't told which cloud is
+      real", "do another reviewer who judges the last few rounds"). Whole frames at the piece's
+      size, against the photographs, realism and beauty from 0 to 10, nothing labelled
+      (`prototype/out/blind/KEY.txt`, `rounds/KEY.txt`):
+      - **Round 7's best and Disney's cloud**, twelve frames shuffled under numbers: ours **5.5
+        real, 6.8 beautiful** on average over its eight, Disney's **4.6 and 5.5** over its four. The
+        three most real all ours (8 km with the sun beside, both clouds; cloud A from 30 km), the
+        two least real Disney's ("an egg of smoke"), then ours with the sun behind ("cotton wool").
+        So the 5.5 against 8 of the rounds was the label's. Ours' faults so judged: same-size soft
+        puffs with the sun behind; against the light a pale flat body under even rims; shade
+        without relief; bubble wrap on broad shoulders; and the sunset's gradient with height
+        missing (gold tops over mauve lower parts, photographs 19, 20, 7: for step 4).
+      - **The rounds' bests** (round 1's start, the winners of rounds 1, 3, 5, 6 and 7, eight sheets):
+        **round 7's 6 real and 7 beautiful, round 6's 5.5 and 6.5, round 5's 5 and 6**, then round 1's
+        winner 3.5 and 4.5, round 3's 3 and 4, the start 2.5 and 3.5 (the order about 60% sure; the
+        first three above the last three 90%). The two families part by the massing: the shelf's
+        "broad, joined heap" against "separate narrow columns with open gaps"; the shelf was the
+        largest step. Within them the rounds' order holds (7 > 6 > 5), except round 3's domes
+        without the shelf below round 1's noise. Round 7's faults: billows too round and alike on
+        broad shoulders (grapes); the shaded and lower body milky fog without relief, against the
+        light pale where the photographs' are dark; shadow between turrets a see-through veil;
+        small satellites as stacked columns; long straight lines (a slab shelf, a box, walls,
+        organ-pipe grooves); every edge equally crisp; with the sun behind the form goes flat.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from
