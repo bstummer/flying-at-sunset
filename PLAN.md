@@ -1772,7 +1772,15 @@ What it showed:
       ragged old edges, which no try has given yet without blur. Each round's pictures are in
       `prototype/out/r1` to `r7` (git-ignored), the reviews' sheets in `r*/review/`, the letters in
       `r*/KEY.txt`; `prototype/out/progress/start-vs-now.png` sets round 1's start beside round
-      5's best.
+      7's best.
+    - **The author on the scores** (2026-11-30, asking why the reviewers rate ours so far below
+      Disney's): "our cloud doesn't have to look exactly like disney's, it just has to look real
+      and beautiful. to me the cloud kinda looks like it could be real." The rounds' numbers are
+      likeness to a cloud each reviewer was told was "the real cloud", judged on 2x crops of
+      material, where ours was also judged on massing; they ranked the variants, not how real the
+      cloud is. From here a review judges against the photographs and for beauty, at the size the
+      piece shows a cloud (crops as a second look), no render presented as real, Disney's at most
+      one more reference for material, unlabelled; and the author's eye on a sheet outranks a score.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

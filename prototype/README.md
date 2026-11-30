@@ -27,7 +27,10 @@ group 2.5 times taller (`--mass shelf=2.5`), baked at the engine's cells, and in
 noise the surface renderer's packed domes at render time, from 440 m in four sizes at 0.85 of their
 cell, drawn in by their mean, under a crisp 30 m edge (`--medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85`).
 Blind reviewers score it 5.5 against Disney's cloud's 7 to 8, from about 3.5 for the recipe as it
-was. What they still find: against the light an even bright stroke round every outline; too little
+was; but they were told Disney's was "the real cloud", and the author, who judges it at the size the
+piece shows it: "to me the cloud kinda looks like it could be real" (the target is real and
+beautiful, not Disney's; reviews from here judge against the photographs, nothing labelled real:
+PLAN.md). What they still find: against the light an even bright stroke round every outline; too little
 relief between the domes; knobs of one size spread evenly; walls, boxes and pillars in some
 groups; every edge equally crisp.
 
