@@ -1743,7 +1743,36 @@ What it showed:
       edges; every edge equally crisp; cloud B boxy.
     - **Round 7, deeper creases** (on Q): the domes taller still (0.85), and a power of 2 on each
       dome's height (`domePow`: domes narrow toward their tops and part in deeper creases; each
-      size drawn in by its mean under the power, from a Monte Carlo of the lattice).
+      size drawn in by its mean under the power, from a Monte Carlo of the lattice). **The taller
+      domes 5.5, the anchor 5, the power 4.5** (Disney's 8 this time; the order about 60% sure, the
+      taller against the anchor "close to a coin toss", the power last 75%: "the smoothest… big
+      pillow lobes", melted candle wax). The taller domes have "the most sub-billows… crisper dome
+      edges", but on a broad shoulder they turn bubble wrap. **Kept by the review, by a hair**: the
+      best is domes 440 m in four sizes at 0.85 of their cell, a 30 m edge, `shelf=2.5`. Its
+      faults, in order: the backlit rim an outline (a stroke of one width round every silhouette
+      and every inner dome edge, bright squiggles inside, the body washed out; Disney's thin,
+      broken, only against sky); too little relief (domes meet in faint rings, not shaded creases);
+      the knobs of one size spread evenly, the same florets from top to base (the photographs:
+      small billows gathered on the rising tops and edges, older flanks smoother or fibrous);
+      walls and boxes (a box of a lump, a vertical wall, a thumb, pillars like organ pipes); small
+      hard shapes (a dark ellipse in a lit lump, black slits between lobes, a lone pellet in the
+      shade); every edge the same, and from 30 km mushy where photographs at that range stay
+      crisp. The reviewer also saw soft blocky patches in a backlit shaded body, perhaps the
+      256 m cells.
+    - **Where step 3 stands** (2026-11-30, the author: "this is the last round for today"). Seven
+      rounds moved the blind score from about 3.5 to 5.5 against Disney's 7 to 8: the coarse
+      noise halved, then replaced by the surface renderer's packed domes, a crisp edge, a taller
+      shelf, taller domes. What is left splits three ways. For the light and the sea (step 4): the
+      rim drawn as an outline and the body pale behind it (neither the edge's ramp, its fine noise
+      nor twice the density changed the rim: an even stroke along smooth convex lobes lit evenly
+      through; the flat bright stand-in sea under them), and the hollows' colour. For the skin:
+      small billows gathered where a cloud rises and fresh (crowns, rising tops and edges), calmer
+      and larger below and on old flanks, so knobs are not one size spread evenly; deeper creases
+      without balls. For the massing: walls, boxes, thumbs and pillars in cloud B (seed 6), and
+      ragged old edges, which no try has given yet without blur. Each round's pictures are in
+      `prototype/out/r1` to `r7` (git-ignored), the reviews' sheets in `r*/review/`, the letters in
+      `r*/KEY.txt`; `prototype/out/progress/start-vs-now.png` sets round 1's start beside round
+      5's best.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

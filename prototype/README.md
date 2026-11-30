@@ -20,8 +20,16 @@ of a few big billows under a head as wide as itself, each billow with one to thr
 ([cloud/mass.mjs](cloud/mass.mjs)). Two passes of large billows are baked onto that
 ([cloud/recipe.mjs](cloud/recipe.mjs)), and the surface renderer adds a skin of packed domes in five
 sizes at draw time ([page/surface.js](page/surface.js)). This is the build that won reviews 47 to
-49; a seed draws everything, and seeds 4 to 9 were never tuned on. What reviewers still find: one
-dominant size of lobe, turrets as columns of one width, the finest crisp detail missing on crowns.
+49; a seed draws everything, and seeds 4 to 9 were never tuned on.
+
+**The best cloud in the path tracer** (step 3's rounds, PLAN.md): that mass with the body under each
+group 2.5 times taller (`--mass shelf=2.5`), baked at the engine's cells, and in place of the coarse
+noise the surface renderer's packed domes at render time, from 440 m in four sizes at 0.85 of their
+cell, drawn in by their mean, under a crisp 30 m edge (`--medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85`).
+Blind reviewers score it 5.5 against Disney's cloud's 7 to 8, from about 3.5 for the recipe as it
+was. What they still find: against the light an even bright stroke round every outline; too little
+relief between the domes; knobs of one size spread evenly; walls, boxes and pillars in some
+groups; every edge equally crisp.
 
 **The look.** The surface renderer, in which every shape round was judged, reads as plaster beside
 a photograph. Drawn as a soft medium and path traced ([page/shaders/chunks/paths.wgsl](page/shaders/chunks/paths.wgsl)),
@@ -37,9 +45,8 @@ has at each height, its sky, a sea of cloud curving away with the planet, its ai
 piece's own post copied (bloom, the exposure meter, the sun's rays, the tone curve: the copy makes
 the piece's frames within 0.05 levels, [tools/post.mjs](tools/post.mjs)). That is the reference for the piece's own light, against which the engine's light
 can be held, and in which a generated cloud and Disney's stand side by side at the piece's
-distances. The generated cloud reads as a cloud from every side. What
-then tells it from a real one is its fine structure: crumb of one small size where Disney's cloud
-has large smooth billows, a base cut flat.
+distances. The generated cloud reads as a cloud from every side; what tells it from a real one is
+above.
 
 **Open, in this order** (reviewed with the author, 2026-11-30: PLAN.md, "The order, reviewed").
 The path tracer in the piece's light is the finished reference (the author, 2026-11-29: "the
@@ -58,15 +65,18 @@ first.
 2. **The representation: decided** (the author, 2026-11-30, on the recommendation: "yes,
    continue"). The engine's stays (a distance field in clipmaps, the medium by depth under its
    surface, the finest detail at render time), its far level made 256 m.
-3. **Shape rounds** in the tracer, at the engine's cells (`--cell 128` within 12 km, `--cell 256`
-   past; the two noises at render time stand for the engine's billows, so what a round settles in
-   them is the engine's render-time detail too). A reviewer asked which is the real cloud, on matched
-   crops at one scale (a crown, a shaded flank, a backlit rim), each variant beside the last
-   best; Disney's cloud the yardstick for material and fine structure only (it is a low heap, and
-   its fine structure depends on the scale it is set at), the author's photographs for how a
-   tower is built. The aim: fewer small crumbs, larger smooth billows. The hard-edged chips from
-   9 km give ours away: mended or cropped out. The medium has no domes (they exist only in the
-   surface renderer). A view takes 2 to 3.5 minutes at 960 x 520 and 512 samples.
+3. **Shape rounds: seven done** (2026-11-30; PLAN.md, "Step 3, the shape rounds"; pictures in
+   `out/r1` to `out/r7`), the best above. In the tracer at the engine's cells (`--cell 128` within
+   12 km, `--cell 256` past; what is drawn at render time, the domes, is the engine's render-time
+   detail too). Seeds 5 and 6, from 8 km off their face with the sun behind and beside, 17 km
+   against the light, 30 km; one blind reviewer a round who writes its checks from the photographs
+   first, then gets crops at 2x (a crown, a shaded flank, a backlit rim; Disney's among them under
+   a neutral letter, told it is the real cloud) and the whole frames, each variant beside the last
+   best. With the domes a near view takes 7 to 11 minutes at 960 x 540 and 512 samples. Left, as
+   the rounds split it: for the skin, small billows gathered where a cloud rises and fresh, calmer
+   below and on old flanks, and deeper creases without balls; for the massing, walls, boxes and
+   pillars, and ragged old edges that are not blur; the rim and the pale body against the light
+   wait for step 4.
 4. **The engine's light held to the tracer** on whole clouds (`tools/light/model.js`, as
    `tools/light/reference.js` holds it on simple shapes), not the cheap light here, which the
    engine does not run. The light scattered many times may be baked once along the sun's way, as
@@ -126,6 +136,10 @@ node prototype/tools/mitsuba.mjs prototype/out/mitsuba/half-scene.f32
 # quarter of that at 512, twice as grainy; the piece's sky is read out of its build once: npm run build first)
 node prototype/render.mjs paths golden2k-s4 --light piece --seeds 4 --views 300:2600:1,0:2600:1,60:2600:1,90:2600:1,300:7000:2 --size 960x520 --samples 2048
 node prototype/render.mjs paths golden2k-disney --light piece --volume prototype/data/volumes/half.u8 --views 300:2600:1,90:2600:1 --size 960x520 --samples 2048
+
+# the best generated cloud so far (step 3), seeds 5 and 6 from 8 km off their face with the sun behind and beside, at the
+# engine's near cells, a pixel the piece's angle (7 to 11 minutes a view); past 12 km --cell 256
+node prototype/render.mjs paths best --light piece --seeds 5,6 --cell 128 --views 300:2600:0.8,0:2600:0.8 --fovx 74 --size 960x540 --samples 512 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5
 
 # the copy of the piece's post against the piece's own frames (a minute; npm run build first)
 node prototype/tools/post.mjs --views away,tower,sun,giant
@@ -189,10 +203,17 @@ bench reads the PNG. The downloaded files are data: keep scripts out of `data/`.
   that read blurred densities which were partly empty (a fault since mended), against a display
   the path tracer no longer has. It leans on the depth toward the sun through blurred density,
   which the path tracer gave up because it darkens.
+- **The field medium's options** (`--medium`, [page/medium.js](page/medium.js)): the edge (`edge`, `edge0` the engine's
+  profile, `fray` old cloud's), the two noises (`noise1`, `noise2` as height:tile, `crown`), the surface renderer's domes
+  at render time (`domes` as largest cell:sizes, `domeH`, `domeStep`, `domeOn`, `domePow`; read from a tile baked once,
+  [page/shaders/dome-tile.wgsl](page/shaders/dome-tile.wgsl)) and the extinction; with none of them the medium is the one
+  every recorded frame was made with. The mass's (`--mass`): `shelf`, `spread`.
 - **The generated cloud is not the same thing in the surface renderer and in the two others.** The
-  surface renderer draws the baked field with a skin of domes; march and paths draw the field
-  alone, its edge roughened by two sizes of noise ([page/shaders/chunks/medium-field.wgsl](page/shaders/chunks/medium-field.wgsl)).
-- **The field is coarse**: cells of 56 m, 8 bits of distance. From 9 km its pieces show hard edges.
+  surface renderer draws the baked field with a skin of domes; march and paths draw the field with
+  its edge roughened by two sizes of noise, and with `--medium domes` the same skin, drawn in by its
+  mean so it moves the surface in and out where the surface renderer's only raises it
+  ([page/shaders/chunks/medium-field.wgsl](page/shaders/chunks/medium-field.wgsl)).
+- **The field is coarse**: cells of 56 m (or `--cell`), 8 bits of distance. From 9 km its pieces show hard edges.
 - **A seed's cloud is fixed.** `cloud/mass.mjs` keeps the order of a seed's draws so that seeds 1
   to 9 stay the clouds PLAN.md and the reviews speak of; `check.mjs` holds it to that.
 - **Scores from this bench do not carry over to the engine** (PLAN.md): the prototype was judged at
