@@ -1696,6 +1696,20 @@ What it showed:
       first fault); each size is drawn in by its mean (0.44 of its height) since. Read from a tile
       baked once (128 texels over 8 cells, a size a channel) and only within the band they can move
       the surface (200 m out, 145 in): three times the tracer's time without them, from nine.
+    - **Round 3, the domes in place of the coarse noise** (the anchor round 1's R): 440 m, four sizes
+      (P); 700 m, five sizes (W). **P 4, W 3.5, the anchor 3** (Disney's 7; P first about 55% sure,
+      never last on a sheet; W wins some sheets and loses others badly: "stacked round balls, like a
+      cartoon", a flat sawn-off top). The domes are the new best. What all three share, in order:
+      no layer of small billows (lit faces "smooth gradients with a few big soft lobes", no crisp
+      edge over a shadowed crease: cotton wool, foam, "slightly out of focus"); an outline that
+      fades over several pixels, worst from 30 km; every edge the same skin, against the light an
+      unbroken stroke of one width that runs into the body along overlapping lobes (Disney's: thin,
+      broken, brightest on frayed wisps); too narrow a range of lobe sizes, turrets smooth thumbs
+      under domed heads, the small clouds in front smooth mounds; holes through dense cloud (an
+      arch of sky between two turrets); warm patches floating in the shade; and cloud B "four equal
+      columns in a row, like organ pipes". Read here: the medium's ramp (from nothing over 100 m)
+      is deeper than the small domes' relief (37 and 16 m), so the light fills their creases and
+      blurs the outline, and it is the same everywhere.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

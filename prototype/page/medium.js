@@ -3,7 +3,7 @@
 //     the generated cloud's baked field (bake.js) as shaders/chunks/medium-field.wgsl reads it; lengths in metres; edge0
 //     (optional) the engine's profile in place of the ramp from nothing: the share of the density at the surface; crown
 //     (optional) the share of noise2 kept to faces that look up; domes (optional): [the largest cell (m), how many sizes], the
-//     surface renderer's skin raised at render time
+//     surface renderer's skin raised at render time; fray (optional): old cloud's edge width (m), young cloud's `edge`
 //   { kind: 'volume', name, mips: [[nx, ny, nz], ...], bricks: [bx, by, bz], bmin, bsize, extinction, g }
 //     a density volume (Disney's cloud) with its blurred levels and the most density in each brick of voxels (render.mjs),
 //     handed over by the runner in slabs (window.__volumeSlab: level or 'bricks', first layer, layers -> bytes, base64);
@@ -46,7 +46,7 @@ export async function prepare(m) {
     const v = await volumeTexture(m);
     return { shader: 'volume', texture: v.texture, bmin: m.bmin, bsize: m.bsize, own: new Array(12).fill(0), noise: [], forPaths: [v.bricks] };
   }
-  const own = [field.range, m.edge, m.base, m.edge0 ?? 0, ...m.noise1, ...(m.domes ?? [0, 0]), ...m.noise2, m.crown ?? 0, 0];
+  const own = [field.range, m.edge, m.base, m.edge0 ?? 0, ...m.noise1, ...(m.domes ?? [0, 0]), ...m.noise2, m.crown ?? 0, m.fray ?? 0];
   return { shader: 'field', texture: field.texture, domes: common.domes, bmin: field.origin, bsize: field.dims.map((n) => n * field.cell), own, noise: [common.noise, common.repeat],
     forPaths: [common.noise, common.repeat] };
 }

@@ -73,8 +73,11 @@ fn mediumAt(p: vec3f, q: vec3f, lod: f32) -> vec2f {
   // (half the distance: the bake's billows leave the field's slope under 2; 8 m: the field's 8 bits)
   if (d > reach + 8.0) { return vec2f(0.0, 0.5 * (d - reach)); }
   if (p.y < u.field.z) { return vec2f(0.0); }
-  if (domeAll > 0.0 && d > -(u.field.y + 40.0 + DOME_MEAN * domeAll)) { d -= domeLift(p, q, d, f.g); }
-  if (d > -1.5 * (u.noise1.x + u.noise2.x) - u.field.y) {
+  // (u.noise2.w over 0: old cloud's edge that wide (m), young cloud's u.field.y, by the field's youth: crisp crowns, frayed old
+  // flanks and feet)
+  let ew = select(u.field.y, mix(u.noise2.w, u.field.y, smoothstep(0.3, 0.8, f.g)), u.noise2.w > 0.0);
+  if (domeAll > 0.0 && d > -(ew + 40.0 + DOME_MEAN * domeAll)) { d -= domeLift(p, q, d, f.g); }
+  if (d > -1.5 * (u.noise1.x + u.noise2.x) - ew) {
     let n1 = textureSampleLevel(tN, sRep, p / u.noise1.y, 0.0);
     let n2 = textureSampleLevel(tN, sRep, p / u.noise2.y + vec3f(0.31, 0.17, 0.53), 0.0);
     // (u.noise2.z over 0: that share of the fine noise kept to faces that look up, by the field 80 m above: crowns and tops
@@ -88,7 +91,7 @@ fn mediumAt(p: vec3f, q: vec3f, lod: f32) -> vec2f {
   }
   // (u.field.w over 0: the engine's profile instead, a step to that share of the density at the surface, rising to all of it
   // over the edge's width, linearly: src/constants.js's CLOUD_EDGE0 and CLOUD_EDGE_W)
-  var rho = smoothstep(0.0, u.field.y, -d);
-  if (u.field.w > 0.0) { rho = select(0.0, u.field.w + (1.0 - u.field.w) * saturate(-d / u.field.y), d < 0.0); }
+  var rho = smoothstep(0.0, ew, -d);
+  if (u.field.w > 0.0) { rho = select(0.0, u.field.w + (1.0 - u.field.w) * saturate(-d / ew), d < 0.0); }
   return vec2f(rho * smoothstep(u.field.z, u.field.z + 3.0 * u.field.y, p.y), 0.0);
 }
