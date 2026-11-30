@@ -1710,6 +1710,16 @@ What it showed:
       columns in a row, like organ pipes". Read here: the medium's ramp (from nothing over 100 m)
       is deeper than the small domes' relief (37 and 16 m), so the light fills their creases and
       blurs the outline, and it is the same everywhere.
+    - **Round 4, the edge, on P** (no review): a ramp of 30 m in place of 100 (A); 30 m on young
+      cloud and 160 m on old, by the field's youth (B, `--medium fray=160`). Looked at in full and in
+      the crops, the three differ slightly: A's crowns a touch crisper and its shaded flanks show a
+      few more creases; B's frayed old parts read as softness, as soft edges did in step 1; the
+      backlit rim is the same even stroke in all three, so it is not the ramp's. Too near to spend a
+      review on: **A kept** (the crisp edge three reviewers asked for), the anchor from here.
+    - **Round 5, the massing** (`--mass`, cloud/mass.mjs's options, the reviewed clouds the
+      default): the broad body under each group 2.5 times taller and a fifth broader (`shelf`), a
+      group's turrets farther apart in height and girth, the girth no longer following the height
+      (`spread`; until now every turret had the same proportions: the organ pipes).
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

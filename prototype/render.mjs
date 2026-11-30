@@ -22,7 +22,8 @@
 // its light's numbers by their own names; paths: scene.mjs's PATHS, bounces and similarAfter), --exposure X (surface, march).
 // --cell C: the generated cloud baked in cells of C m (default recipe.mjs's 56) over the same box, as an engine's bake at that
 // cell would hold it; --medium name=value,...: the field's medium changed (recipe.mjs's MEDIUM, a pair as noise1=150:2600;
-// edge0 the engine's profile, medium.js); --fovx F: an orbit's (A:H:D) horizontal field of view in degrees (the piece's angle a pixel: 74 over 960 px).
+// edge0 the engine's profile, medium.js); --mass name=value,...: the generated cloud's massing changed (cloud/mass.mjs's
+// options: shelf, spread); --fovx F: an orbit's (A:H:D) horizontal field of view in degrees (the piece's angle a pixel: 74 over 960 px).
 // march --fit picture.png: the cheap light's numbers searched for the frame nearest a picture of the same view (lib/fit-cheap.mjs).
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -62,7 +63,8 @@ if (volumePath) {
 } else if (opt('blobs', '')) {
   clouds = opt('blobs', '').split(',').map((f) => ({ name: basename(f).replace(/\.json$/, ''), ...JSON.parse(readFileSync(f, 'utf8')) }));
 } else {
-  clouds = opt('seeds', '4').split(',').map((s) => ({ name: 's' + s, ...mass(+s) }));
+  const massOpts = Object.fromEntries(opt('mass', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, +v]; }));
+  clouds = opt('seeds', '4').split(',').map((s) => ({ name: 's' + s, ...mass(+s, massOpts) }));
 }
 
 // a density volume's blurred levels, each half the one before (a texture's levels round down)

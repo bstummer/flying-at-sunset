@@ -63,7 +63,11 @@ function body() {
 }
 
 // -> { blobs, top (m), base (m), turrets: [{ x, z, top }] (where each stands and how high, for aiming cameras) }
-export function mass(seed) {
+// o, for trying the massing (the defaults are the reviewed clouds): shelf, how many times taller the broad body under each
+// group stands (and a fifth of that broader); spread, how far apart a group's turrets are in height and girth (0: a turret's
+// girth follows its height, every turret the same proportions)
+export function mass(seed, o = {}) {
+  const shelf = o.shelf ?? 1, spread = o.spread ?? 0;
   // ---- where the turrets stand and how high
   const R = rng32(seed * 7919 + 13);
   // (A seed's draws stay in the order the reviewed clouds were made in, so seeds 1 to 9 still name the clouds PLAN.md speaks of.
@@ -95,9 +99,9 @@ export function mass(seed) {
     for (let i = 0; i < n; i++) {
       // the first in the group's middle at its full height, the others 900 to 3000 m off at 0.25 to 0.92 of it
       const a = R() * TAU, d = i ? lerp(900, 3000, R()) : 0;
-      const h = H * strength[g] * (i ? lerp(0.25, 0.92, R()) : 1);
+      const h = H * strength[g] * (i ? lerp(0.25 - 0.1 * spread, 0.92 - 0.12 * spread, R()) : 1);
       const age0 = clamp(old + lerp(-0.1, 0.25, R()), 0, 0.8);
-      put(gx + Math.cos(a) * d, gz + Math.sin(a) * d, h, radiusOf(h, 2400) * lerp(0.8, 1.2, R()), age0);
+      put(gx + Math.cos(a) * d, gz + Math.sin(a) * d, h, radiusOf(h, 2400) * lerp(0.8 - 0.3 * spread, 1.2 + 0.4 * spread, R()), age0);
     }
   }
   // weak thermals along the line, between the groups and in front of them
@@ -162,8 +166,8 @@ export function mass(seed) {
   // the broad low body under each group: two to four wide, flat, old blobs
   const foot = [];
   for (const [fx, fz] of feet) for (let i = 0, n = 2 + Math.floor(Q() * 2.99); i < n; i++) {
-    const a = Q() * TAU, far = Math.hypot(fx, fz) > 1 ? 0.6 : 1, d = lerp(0, 2200, Q()) * far, r = lerp(2400, 3800, Q()) * far;
-    const b = [fx + Math.cos(a) * d, BASE - 150, fz + Math.sin(a) * d, r, lerp(600, 1200, Q()), 600, lerp(0.75, 1.3, Q()), Q() * Math.PI, 500, lerp(0.6, 0.9, Q())];
+    const a = Q() * TAU, far = Math.hypot(fx, fz) > 1 ? 0.6 : 1, d = lerp(0, 2200, Q()) * far, r = lerp(2400, 3800, Q()) * far * (1 + 0.2 * (shelf - 1));
+    const b = [fx + Math.cos(a) * d, BASE - 150, fz + Math.sin(a) * d, r, lerp(600, 1200, Q()) * shelf, 600, lerp(0.75, 1.3, Q()), Q() * Math.PI, 500, lerp(0.6, 0.9, Q())];
     add(b); foot.push(b);
   }
   // one to three large lobes a billow (fewer where the billow is covered from above), 0.5 to 0.75 of it, on its outer side and
