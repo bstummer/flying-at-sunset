@@ -3,7 +3,8 @@
 //     the generated cloud's baked field (bake.js) as shaders/chunks/medium-field.wgsl reads it; lengths in metres; edge0
 //     (optional) the engine's profile in place of the ramp from nothing: the share of the density at the surface; crown
 //     (optional) the share of noise2 kept to faces that look up; domes (optional): [the largest cell (m), how many sizes], the
-//     surface renderer's skin raised at render time; fray (optional): old cloud's edge width (m), young cloud's `edge`
+//     surface renderer's skin raised at render time, and domeH, domeStep, domeOn (optional) its numbers (medium-field.wgsl:
+//     0.45, 0.4, 0.6); fray (optional): old cloud's edge width (m), young cloud's `edge`
 //   { kind: 'volume', name, mips: [[nx, ny, nz], ...], bricks: [bx, by, bz], bmin, bsize, extinction, g }
 //     a density volume (Disney's cloud) with its blurred levels and the most density in each brick of voxels (render.mjs),
 //     handed over by the runner in slabs (window.__volumeSlab: level or 'bricks', first layer, layers -> bytes, base64);
@@ -39,14 +40,14 @@ async function volumeTexture(m) {
 }
 
 // -> what a shader of this medium is given: its name's ending, its texture, its box, the uniforms of medium-field.wgsl
-// (field, noise1, noise2: zeros for a volume), the field's tile of packed domes (domes, at binding 3), the textures the cheap
+// (field, noise1, noise2, skin: zeros for a volume), the field's tile of packed domes (domes, at binding 3), the textures the cheap
 // light's (noise) and the path tracer's shaders (forPaths) read besides, from binding 4 on
 export async function prepare(m) {
   if (m.kind === 'volume') {
     const v = await volumeTexture(m);
-    return { shader: 'volume', texture: v.texture, bmin: m.bmin, bsize: m.bsize, own: new Array(12).fill(0), noise: [], forPaths: [v.bricks] };
+    return { shader: 'volume', texture: v.texture, bmin: m.bmin, bsize: m.bsize, own: new Array(16).fill(0), noise: [], forPaths: [v.bricks] };
   }
-  const own = [field.range, m.edge, m.base, m.edge0 ?? 0, ...m.noise1, ...(m.domes ?? [0, 0]), ...m.noise2, m.crown ?? 0, m.fray ?? 0];
+  const own = [field.range, m.edge, m.base, m.edge0 ?? 0, ...m.noise1, ...(m.domes ?? [0, 0]), ...m.noise2, m.crown ?? 0, m.fray ?? 0, m.domeH ?? 0.45, m.domeStep ?? 0.4, m.domeOn ?? 0.6, 0];
   return { shader: 'field', texture: field.texture, domes: common.domes, bmin: field.origin, bsize: field.dims.map((n) => n * field.cell), own, noise: [common.noise, common.repeat],
     forPaths: [common.noise, common.repeat] };
 }

@@ -23,6 +23,7 @@ struct U {
   field: vec4f,      // (medium-field.wgsl)
   noise1: vec4f,
   noise2: vec4f,
+  skin: vec4f,       // the domes (medium-field.wgsl): their height against their cell, each size below the kept ones against the one above, how much a size keeps to the crowns of the one before
   deck: vec4f,       // the sea: x its bottom, y its top (m), z its extinction (1/m; 0: no sea)
   air: vec4f,        // x: the haze's density (1/m at the ground), y: the cloud light's saturation, w: the haze's scale height (m)
   rayS: vec4f,       // the molecules' scattering (1/m) and their scale height (m)

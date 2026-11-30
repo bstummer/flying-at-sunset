@@ -1719,7 +1719,17 @@ What it showed:
     - **Round 5, the massing** (`--mass`, cloud/mass.mjs's options, the reviewed clouds the
       default): the broad body under each group 2.5 times taller and a fifth broader (`shelf`), a
       group's turrets farther apart in height and girth, the girth no longer following the height
-      (`spread`; until now every turret had the same proportions: the organ pipes).
+      (`spread`; until now every turret had the same proportions: the organ pipes). **The shelf 5,
+      the anchor 4, the spread 3** (the shelf first about 70% sure, the spread last 75%): the shelf
+      "the only one that consistently builds a body with turrets rising from it", "very like photos
+      13 and 16"; the spread "pawns, lollipops, stacked eggs and big balls at the base", three
+      small turrets of one size and spacing ("exactly the chess pieces"). **The shelf kept**: the
+      best is now domes 440 m in four sizes, a 30 m edge, `shelf=2.5`. What it still lacks, in
+      order: one size of soft lobe everywhere, no cauliflower of small crisp bulges riding on big
+      ones at the crowns (the first fault of every round); turrets with heads on necks, satellites
+      like chess pieces; vertical walls and drums; sky through a tower; every edge equally clean
+      (the photographs' lower and older parts soft, ragged, fibrous, melting into the deck); the
+      backlit outline a thin even line; from 30 km two equal turrets "like ears".
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

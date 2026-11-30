@@ -20,19 +20,17 @@ fn openAhead(p: vec3f, rd: vec3f) -> f32 {
 }
 
 // ---- the domes: the surface renderer's skin (page/surface.js's SKIN, the winner of reviews 47 to 49), at render time as the
-// engine draws its own: sizes DOME_RATIO apart from the largest, each up to DOME_H of its cell high, looked up at the nearest
-// point of the baked surface; the smaller ones on the crowns of the larger and kept out of their creases; on young faces
-// that look up all of it, elsewhere the largest DOME_KEPT sizes DOME_OFF_CROWN of it and each size below DOME_OFF_STEP of
-// the one above. Each size drawn in by its mean (DOME_MEAN of its height), so they move the surface in and out about the
+// engine draws its own: sizes DOME_RATIO apart from the largest, each up to u.skin.x of its cell high (the surface renderer's:
+// 0.45), looked up at the nearest point of the baked surface; the smaller ones on the crowns of the larger and kept out of
+// their creases by u.skin.z (0.6); on young faces that look up all of it, elsewhere the largest DOME_KEPT sizes
+// DOME_OFF_CROWN of it and each size below u.skin.y (0.4) of the one above (medium.js's domeH, domeOn, domeStep). Each size
+// drawn in by its mean (DOME_MEAN of its height), so they move the surface in and out about the
 // body's girth where the surface renderer's only raised it. Unlike the surface renderer's: drawn at every size whatever a
 // pixel covers (the tracer's many samples a pixel average what is smaller), their lattices not bent, and read from a tile
 // (shaders/dome-tile.wgsl: 8 cells, a size a channel).
-const DOME_H = 0.45;
 const DOME_RATIO = 2.3;
-const DOME_ON_CROWNS = 0.6;
 const DOME_OFF_CROWN = 0.85;
 const DOME_KEPT = 2.0;
-const DOME_OFF_STEP = 0.4;
 const DOME_MEAN = 0.44;
 // packed domes at a point (in cells) of size i: the height of the highest there (0 to 1)
 fn domesAt(p: vec3f, i: i32) -> f32 {
@@ -53,10 +51,10 @@ fn domeLift(p: vec3f, q: vec3f, d0: f32, youth: f32) -> f32 {
   var h = 0.0;
   var prev = 1.0;
   for (var i = 0; i < i32(u.noise1.w); i++) {
-    let face = mix(DOME_OFF_CROWN * pow(DOME_OFF_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
-    let w = face * mix(1.0 - DOME_ON_CROWNS, 1.0, smoothstep(0.0, 0.4, prev));
+    let face = mix(DOME_OFF_CROWN * pow(u.skin.y, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
+    let w = face * mix(1.0 - u.skin.z, 1.0, smoothstep(0.0, 0.4, prev));
     let dm = domesAt(s / cell + vec3f(7.3, 1.7, 4.1) * f32(i + 1), i);
-    h += DOME_H * cell * w * (dm - DOME_MEAN);
+    h += u.skin.x * cell * w * (dm - DOME_MEAN);
     prev = dm;
     cell /= DOME_RATIO;
   }
@@ -68,7 +66,7 @@ fn mediumAt(p: vec3f, q: vec3f, lod: f32) -> vec2f {
   var d = (0.5 - f.r) * u.field.x;
   // how far out the noise and the domes can move the surface (the domes: the sum of their sizes' heights, of which a dome
   // rises at most 0.6 over its mean and sinks 0.44 under it)
-  let domeAll = select(0.0, DOME_H * u.noise1.z * (1.0 - pow(1.0 / DOME_RATIO, u.noise1.w)) / (1.0 - 1.0 / DOME_RATIO), u.noise1.z > 0.0);
+  let domeAll = select(0.0, u.skin.x * u.noise1.z * (1.0 - pow(1.0 / DOME_RATIO, u.noise1.w)) / (1.0 - 1.0 / DOME_RATIO), u.noise1.z > 0.0);
   let reach = 0.6 * (u.noise1.x + u.noise2.x) + 0.62 * domeAll;
   // (half the distance: the bake's billows leave the field's slope under 2; 8 m: the field's 8 bits)
   if (d > reach + 8.0) { return vec2f(0.0, 0.5 * (d - reach)); }
