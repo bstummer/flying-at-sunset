@@ -33,8 +33,8 @@ it must stay smooth, because stuttering breaks the spell.
   white dart, nor a ghost in shade or mist.
 - **The flight.** Gliding: diving builds speed, climbing trades it for height, turning banks
   gracefully. From down at the cloud tops the bird can always fly up again, for as long as the
-  climb is held, past the towers' heads. Smooth and forgiving, never twitchy, on phones and
-  computers alike. The bird can't crash: it can skim the cloud tops and fly into clouds, but is
+  climb is held, past the towers' heads. Smooth and forgiving, never twitchy, by mouse, keys or
+  touch. The bird can't crash: it can skim the cloud tops and fly into clouds, but is
   gently kept from sinking deep into the sea. Inside a cloud the fog has depth and shows the way
   out; never an even card.
 - **The camera** follows with a slight, natural lag, swinging wide on turns and leaning into them.
@@ -43,6 +43,11 @@ it must stay smooth, because stuttering breaks the spell.
   wide ones.
 - **A clean screen**: only a short hint on how to steer, which fades away, and a note only when
   WebGPU is missing or something fails.
+- **Made for computers.** The weakest it is made for is a laptop with integrated graphics.
+  Phones are best effort, not a target (the author, 2026-11-30: "i don't really care about phone
+  users. the resolution will look super poor there anyways"): the piece runs on one as well as
+  dynamic resolution lets it, says so when it can't, and nothing is held back for them. Touch
+  steering and the framing of tall screens stay (tablets, upright windows).
 - **Out, for now**: sound, a sun that sets, clouds that drift.
 
 What the author keeps coming back to (what the result should be; how to get there is open):
@@ -371,8 +376,11 @@ timestamp queries (a frame's time: the span from its first pass to its last; a p
 overlaps its passes, and their own times summed said 3.5 times what its frames took), held to the
 time between frames (`render/gputrust.js`), else it aims at the display's frame rate by frame times
 (their 75th percentile: frames that fall behind come in bursts) (`render/resolution.js`),
-and detail gives way first. Phones get a lower resolution cap and cloud scale. Real computers and
-phones report through the benchmark (`?bench`, §3); the numbers in hand are in PLAN.md (known issues). CI's
+and detail gives way first. The budget is a computer's: the weakest that sets it is a laptop with
+integrated graphics (Intel, Apple), whose numbers are not in hand yet. Phones are best effort
+(§1): they get a lower resolution cap and cloud scale and run as well as that lets them; what the
+clouds add is not paid back for them. Real computers and phones report through the benchmark
+(`?bench`, §3); the numbers in hand are in PLAN.md (known issues). CI's
 SwiftShader timings are only relative. To compare two builds on one machine, `node tools/cost.js`:
 it runs them interleaved (A B B A A B, the older one in a git worktree), a view at a time, over a
 few hundred frames each: the NVIDIA laptop's clocks drift between runs (the same bake 2× apart,

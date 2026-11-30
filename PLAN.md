@@ -1829,7 +1829,7 @@ What it showed:
 of its own for each tower, by distance, or finer far cells); what the bake's passes cost (each
 reads the pass before with its neighbours); that the CPU's bubbles are no longer where the
 cloud's surface is (by up to a kilometre: the probe is the GPU's, the flight's floor the sea's);
-the phone; motion. And the sea, which the prototype leaves a plain floor.
+integrated graphics (phones best effort); motion. And the sea, which the prototype leaves a plain floor.
 
 Legs 18 and 19 (the light on the clouds, inside and under) wait for it: both are the medium's.
 
@@ -1926,10 +1926,11 @@ ice (21), loose ends and the review again (22).
 - A leg's first step is its cheapest experiment.
 - What a cloud leg costs the trace is measured (`node tools/cost.js`) and said; where it is too
   much, the finest detail gives way first (CLAUDE.md §9).
-- **Devices with each cloud leg (16 to 20), not at the end.** The phone runs the clouds at their
-  floor, blurry already, and a soft edge there may only be more blur. The views a leg touches are
-  judged at the floor too (`--scale 0.22`) and at 1920×1080, and when the leg is handed over the
-  author is asked for `?bench` on the phone from its preview.
+- **Devices with each cloud leg (16 to 20), not at the end.** The views a leg touches are judged at
+  the clouds' floor too (`--scale 0.22`) and at 1920×1080, and when the leg is handed over the
+  author is asked for `?bench` on a laptop with integrated graphics from its preview: the weakest
+  the piece is made for. Phones are best effort since 2026-11-30 (CLAUDE.md §1): their `?bench`
+  is information, not a limit.
 - After 15 and after 18, the review's method again: every view, and a reviewer who sees only the
   images.
 - Taste stays the author's (CLAUDE.md §11), shown with a recommendation when its leg comes; where
@@ -2022,7 +2023,7 @@ wide top fails the towers' test (tests/world.test.js) unless it is told apart.
 - What is left of the artefacts: orphan puffs and knobs, sunlit turret tops afloat in shade.
 - Loading: a wordless gradient for 3.5 s, far longer on a slow device. A title until the canvas
   comes? The clean screen is the author's.
-- Devices: what the cloud legs' benchmarks left open, on the phone and on integrated graphics.
+- Devices: what the cloud legs' benchmarks left open on integrated graphics (the floor; phones best effort).
 - The review again, as it was made: the list above, with what is left of each.
 
 ## Done
@@ -2945,7 +2946,9 @@ fine-celled deck, not smooth mounds.
   the dive and the weave 57–60 fps, the level leg from the start 45 fps with 9 hitches (the longest
   frame 316 ms: the canvas shrinking and the start's bakes, 5.55× the estimate; how much is leg
   16's is unknown), the GPU's span 12.6–14.9 ms a frame at the clouds' floor: no headroom left
-  there, so what the next cloud legs add, the phone must get back elsewhere). Never Safari (whose WGSL compiler hasn't seen the
+  there; since 2026-11-30 phones are best effort, not a target, and what the cloud legs add is not
+  paid back for them, CLAUDE.md §1). The floor that matters is a laptop with integrated graphics,
+  and its frame rates are unknown. Never Safari (whose WGSL compiler hasn't seen the
   shaders), and of an integrated GPU only that the tools run on one (Intel gen-9, 2026-11-25: a
   960×540 still with its bake takes 25–45 s, the views with their measurements over half an hour;
   its frame rates are unknown): `?bench` reports them. On the phone the world's bakes read 5.8× the
