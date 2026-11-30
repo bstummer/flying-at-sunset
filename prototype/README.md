@@ -27,10 +27,10 @@ group 2.5 times taller (`--mass shelf=2.5`), baked at the engine's cells, and in
 noise the surface renderer's packed domes at render time, from 440 m in four sizes at 0.85 of their
 cell, drawn in by their mean, under a crisp 30 m edge (`--medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85`).
 Blind reviewers score it 5.5 against Disney's cloud's 7 to 8, from about 3.5 for the recipe as it
-was; but they were told Disney's was "the real cloud", and the author, who judges it at the size the
-piece shows it: "to me the cloud kinda looks like it could be real" (the target is real and
-beautiful, not Disney's; reviews from here judge against the photographs, nothing labelled real:
-PLAN.md). What they still find: against the light an even bright stroke round every outline; too little
+was; but they were told Disney's was "the real cloud". Unprimed, with nothing labelled, a reviewer
+put it ahead of Disney's (5.5 real and 6.8 beautiful against 4.6 and 5.5), and to the author, at the
+size the piece shows it, it can pass as real (2026-11-30). The target is real and beautiful, not
+Disney's: reviews from here judge against the photographs, nothing labelled real (PLAN.md). What they still find: against the light an even bright stroke round every outline; too little
 relief between the domes; knobs of one size spread evenly; walls, boxes and pillars in some
 groups; every edge equally crisp.
 
@@ -52,8 +52,8 @@ distances. The generated cloud reads as a cloud from every side; what tells it f
 above.
 
 **Open, in this order** (reviewed with the author, 2026-11-30: PLAN.md, "The order, reviewed").
-The path tracer in the piece's light is the finished reference (the author, 2026-11-29: "the
-reference is good enough for me. it doesn't need improvement"). Every gain made here has so far
+The path tracer in the piece's light is the finished reference (the author, 2026-11-29: good
+enough as it is). Every gain made here has so far
 been lost in the engine (its cells, its towers' size, its light), so the engine's limits come
 first.
 
@@ -65,8 +65,8 @@ first.
    engine's medium (a step to half the density at the surface, all of it 40 m in) can't be told
    from this bench's soft one in the exact light, near or far, with the sun behind or against: a
    softer edge is blur, here as in the engine. `render.mjs --cell`, `--medium`, `--fovx` do these.
-2. **The representation: decided** (the author, 2026-11-30, on the recommendation: "yes,
-   continue"). The engine's stays (a distance field in clipmaps, the medium by depth under its
+2. **The representation: decided** (the author agreed to the recommendation, 2026-11-30). The
+   engine's stays (a distance field in clipmaps, the medium by depth under its
    surface, the finest detail at render time), its far level made 256 m.
 3. **Shape rounds: seven done** (2026-11-30; PLAN.md, "Step 3, the shape rounds"; pictures in
    `out/r1` to `out/r7`), the best above. In the tracer at the engine's cells (`--cell 128` within
@@ -94,7 +94,7 @@ first.
      rules below. If the exposure is most of it, that is the piece's meter (`src/shaders/
      exposure.wgsl`, `?exp`, CLAUDE.md §1: "exposed as a photographer would expose it"), and how
      far to go is the author's choice.
-   - **b. The world's sea in the tracer** (the author: "you can change the sea"). Today an even
+   - **b. The world's sea in the tracer** (the author agreed, 2026-11-30). Today an even
      deck 800 m deep under a flat top at 2200 m, curved with the planet (`lib/piece.mjs`'s `deck`,
      `page/shaders/chunks/paths-piece.wgsl`): a bright, even reflector that likely lights the shade
      from below too strongly. Its top from the world instead: `seaTopAt(x, z)`

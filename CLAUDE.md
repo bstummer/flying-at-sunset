@@ -44,10 +44,9 @@ it must stay smooth, because stuttering breaks the spell.
 - **A clean screen**: only a short hint on how to steer, which fades away, and a note only when
   WebGPU is missing or something fails.
 - **Made for computers.** The weakest it is made for is a laptop with integrated graphics.
-  Phones are best effort, not a target (the author, 2026-11-30: "i don't really care about phone
-  users. the resolution will look super poor there anyways"): the piece runs on one as well as
-  dynamic resolution lets it, says so when it can't, and nothing is held back for them. Touch
-  steering and the framing of tall screens stay (tablets, upright windows).
+  Phones are best effort, not a target (the author's ruling, 2026-11-30): the piece runs on one
+  as well as dynamic resolution lets it, says so when it can't, and nothing is held back for them.
+  Touch steering and the framing of tall screens stay (tablets, upright windows).
 - **Out, for now**: sound, a sun that sets, clouds that drift.
 
 What the author keeps coming back to (what the result should be; how to get there is open):
@@ -182,7 +181,7 @@ For every change that can affect pixels:
   "rays=0.24"`, and isolate its pass with `view=` (`--query "view=4&rays=0.24"`).
 - A change to the world's shapes: `node tools/survey.js --label before` before, `--label after
   --poses before` after, and the two looked at view for view. The views' tower presets pick sunlit
-  towers in clear sight (the author, 2026-11-26: "probably the best parts of the world"); and a
+  towers in clear sight, likely the best parts of the world (the author, 2026-11-26); and a
   session's eye for its own variants has lost to a reviewer who saw only images under neutral
   letters (§11, PLAN.md): rank variants that way, against the author's reference photographs
   (PLAN.md lists them: the yardstick for how cloud is built, since 2026-11-27).
