@@ -27,5 +27,9 @@ fn mediumAt(p: vec3f, q: vec3f, lod: f32) -> vec2f {
     let n2 = textureSampleLevel(tN, sRep, p / u.noise2.y + vec3f(0.31, 0.17, 0.53), 0.0);
     d += u.noise1.x * (1.0 - n1.z - 0.6 * n1.w) + u.noise2.x * (1.0 - n2.z - 0.6 * n2.w);
   }
-  return vec2f(smoothstep(0.0, u.field.y, -d) * smoothstep(u.field.z, u.field.z + 3.0 * u.field.y, p.y), 0.0);
+  // (u.field.w over 0: the engine's profile instead, a step to that share of the density at the surface, rising to all of it
+  // over the edge's width, linearly: src/constants.js's CLOUD_EDGE0 and CLOUD_EDGE_W)
+  var rho = smoothstep(0.0, u.field.y, -d);
+  if (u.field.w > 0.0) { rho = select(0.0, u.field.w + (1.0 - u.field.w) * saturate(-d / u.field.y), d < 0.0); }
+  return vec2f(rho * smoothstep(u.field.z, u.field.z + 3.0 * u.field.y, p.y), 0.0);
 }

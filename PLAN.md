@@ -1609,6 +1609,50 @@ What it showed:
     the engine can hold, on matched crops with an anchor; (4) the engine's light held to the
     tracer (with the world's sea, if the author agrees); (5) the port, judged on the survey and
     the views, near (5 to 8 km, missing so far) and far (30 to 45 km).
+  - **Step 1, the engine test** (2026-11-30; the author: "Start with the first step. you can do
+    what you want, you can change the sea"). Two questions: how fine a field the piece's distances
+    need, and whether a softer medium is what parts the tracer's look from the engine's. Seed 4 in
+    the tracer in the piece's light, the sun behind and 30 degrees aside, 8 km from its face and 17,
+    30 and 45 km from its middle, each frame's pixel the piece's angle (74 degrees over 960 px), 512
+    samples (`render.mjs --cell`, `--medium`, `--fovx`, new). Pictures in `prototype/out/engine-test/`
+    (git-ignored): `resolution.png`, `medium.png`.
+    - **A field's cells go by what it holds, not by the pixel.** Baked at 56, 112, 224 and 448 m over
+      the same box, the two noises still at render time: 112 m can't be told from 56 at any
+      distance, 224 m nearly; 448 m (about the engine's 512 m level) loses the 1 km lobes at every
+      distance, 45 km too (six pixels a cell there): heads merge, a turret turns into a column with
+      crumbs. So a field wants cells a quarter to a fifth of its smallest baked lobe, and what is
+      finer is drawn at render time; the pixel only says how far out that holds (a 1 km lobe is
+      still 14 px at 45 km). For the engine: its 128 m level holds such shapes; its 512 m level,
+      from 10 to 13 km on, does not, and would be 256 m to about 45 km (one level of 384 x 384
+      columns, nz 56: 51 MB against 22.5, +28 MB, the start's GPU memory 141 to ~169 MB, a phone's
+      too; its streamed bakes ~16,000 cells a second at top speed). A fourth level is not free: the
+      trace binds 16 textures, core WebGPU's limit (the levels packed into one texture cost the
+      trace 5 to 7%, the billows into the distance volume 2 to 12%: decisions, the trace). Not
+      needed for this: a field at a pixel's size, far cloud drawn once in detail and kept; the
+      ceiling (review 52: the 128 m level everywhere, 3.6 to 4.3, "the same large masses") mended
+      the far level's lattice and box, not the form.
+    - **The engine's medium is the soft medium already.** The same cloud under four edges: this
+      bench's (from nothing over 100 m, 0.15 a metre), the engine's (`constants.js`: half the density
+      at the surface, all of it 40 m in, 0.07), from nothing over 100 m at 0.07, and over 300 m.
+      With the sun behind, from 8 and 17 km, the engine's can't be told from the bench's (a touch
+      crisper close up); 100 m at 0.07 a little hazier; 300 m out of focus. Against the light (17 km,
+      developed at one exposure: the meter had set them 14 to 16.4) the bench's and the engine's
+      have the same thin silver rims; thinner media widen them, 300 m into broad glowing halos with
+      less form inside. Under the exact light a softer edge is blur, as the engine found twice
+      (decisions, the billows and the edge: soft rims, a thinner edge). What the tracer's look has
+      that the engine's lacks is its light, its shapes and their detail, not its medium.
+    - **A softer edge in the engine itself** (`CLOUD_EDGE0` 0.15, `CLOUD_EDGE_W` 100, reverted;
+      `screenshots/compare/edge-before_vs_edge-soft/`): from 40 km (`far`) next to nothing; `tower`'s
+      domes soft and its grain 0.028 to 0.137% (the domes' crop 0.071 to 0.411%); `close` without its
+      dark crack lines but its cauliflower blurred; `sun` and `gap` glowing more against the light
+      (`gap` bright 33 to 46%). Its cost was not measured: the look ruled it out. The glow against
+      the light is worth having, from the light (step 4), not the profile.
+    **For step 2** (the author's), recommended: the representation stays the engine's (a distance
+    field in clipmaps, the medium by depth under its surface, the finest detail at render time),
+    its far level made 256 m; what step 3's rounds settle goes into its bake, and the tracer's
+    rounds judge at its cells (`--cell 128` within 12 km, `--cell 256` past). The tracer's two
+    noises at render time stand for the engine's billows: what a round settles in them is the
+    engine's render-time detail too.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

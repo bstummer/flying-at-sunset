@@ -47,18 +47,20 @@ reference is good enough for me. it doesn't need improvement"). Every gain made 
 been lost in the engine (its cells, its towers' size, its light), so the engine's limits come
 first.
 
-1. **The engine test.** The engine already marches a medium whose density is a profile of the
-   distance to a surface (a step to half at the surface, all of it 40 m in: `src/constants.js`),
-   as the tracer draws the generated cloud (a ramp from nothing over 100 m: [cloud/recipe.mjs](cloud/recipe.mjs)).
-   So: a softer edge tried in the engine itself; what a field near a pixel's size costs, near and
-   far (at 960 px wide a pixel is about 11 m across at 7 km and 72 m at 45 km; the engine's cells
-   are 128 m to 10 to 13 km, then 512 m and 2 km), with far cloud drawn once in detail and kept;
-   and its grain, shimmer and motion (`tools/measure.js`) beside its milliseconds
-   (`tools/cost.js`), at the phone's settings too.
-2. **The author's decision** on the representation: how soft the edge, and where the fine shape
-   lives (a finer bake, or the shaders' billows).
-3. **Shape rounds** in the tracer, at the resolution step 1 says the engine can hold (the field's
-   56 m cells are a pixel at about 35 km). A reviewer asked which is the real cloud, on matched
+1. **The engine test: done** (2026-11-30; PLAN.md, "Step 1, the engine test"; pictures in
+   `out/engine-test/`). A field needs cells a quarter to a fifth of its smallest baked lobe at
+   every distance, what is finer drawn at render time: baked at 112 m the cloud can't be told from
+   56 m from 8 to 45 km, at 448 m it loses its 1 km lobes even from 45 km. So the engine's 128 m
+   level holds the shapes and its 512 m level does not (256 m to about 45 km: +28 MB). And the
+   engine's medium (a step to half the density at the surface, all of it 40 m in) can't be told
+   from this bench's soft one in the exact light, near or far, with the sun behind or against: a
+   softer edge is blur, here as in the engine. `render.mjs --cell`, `--medium`, `--fovx` do these.
+2. **The author's decision** on the representation. Recommended: the engine's stays (a distance
+   field in clipmaps, the medium by depth under its surface, the finest detail at render time),
+   its far level made 256 m.
+3. **Shape rounds** in the tracer, at the engine's cells (`--cell 128` within 12 km, `--cell 256`
+   past; the two noises at render time stand for the engine's billows, so what a round settles in
+   them is the engine's render-time detail too). A reviewer asked which is the real cloud, on matched
    crops at one scale (a crown, a shaded flank, a backlit rim), each variant beside the last
    best; Disney's cloud the yardstick for material and fine structure only (it is a low heap, and
    its fine structure depends on the scale it is set at), the author's photographs for how a
@@ -69,7 +71,8 @@ first.
    `tools/light/reference.js` holds it on simple shapes), not the cheap light here, which the
    engine does not run. The light scattered many times may be baked once along the sun's way, as
    the sun map is. The tracer's sea is flat and likely lights the shade from below too strongly:
-   if the author agrees, the world's own sea goes into it before the fit.
+   the world's own sea goes into it before the fit (the author, 2026-11-30: "you can change the
+   sea").
 5. **The port**, judged in the engine on the survey and the views, near (5 to 8 km) and far (30
    to 45 km), the sea with the towers.
 

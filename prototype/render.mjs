@@ -20,6 +20,9 @@
 //   scene          Disney's own camera (a volume's default)
 // --size WxH, --samples N (frames summed), --par name=value,... (surface: page/surface.js's SKIN; march: scene.mjs's CHEAP,
 // its light's numbers by their own names; paths: scene.mjs's PATHS, bounces and similarAfter), --exposure X (surface, march).
+// --cell C: the generated cloud baked in cells of C m (default recipe.mjs's 56) over the same box, as an engine's bake at that
+// cell would hold it; --medium name=value,...: the field's medium changed (recipe.mjs's MEDIUM; edge0 the engine's profile,
+// medium.js); --fovx F: an orbit's (A:H:D) horizontal field of view in degrees (the piece's angle a pixel: 74 over 960 px).
 // march --fit picture.png: the cheap light's numbers searched for the frame nearest a picture of the same view (lib/fit-cheap.mjs).
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -42,6 +45,9 @@ const opt = (name, def) => { const i = args.indexOf('--' + name); return i < 0 ?
 const [W, H] = opt('size', renderer === 'surface' ? '960x768' : '1332x720').split('x').map(Number);
 const samples = +opt('samples', { surface: 24, march: 16, paths: 256 }[renderer]);
 const par = Object.fromEntries(opt('par', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, v.includes(':') ? v.split(':').map(Number) : +v]; }));
+const cell = +opt('cell', FIELD.cell);
+const bakeField = { ...FIELD, cell, dims: FIELD.dims.map((n) => Math.ceil(n * FIELD.cell / cell)) };
+const fieldMedium = { ...MEDIUM, ...Object.fromEntries(opt('medium', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, +v]; })) };
 const lightName = opt('light', 'disney');
 if (!['disney', 'piece'].includes(lightName) || (lightName === 'piece' && renderer !== 'paths')) throw new Error('--light: disney, or piece (paths only)');
 const out = join(HERE, 'out', label);
@@ -117,7 +123,7 @@ function cameraOf(view, cloud) {
   let sx = 0, sz = 0, sw = 0;
   for (const b of cloud.blobs) { const wgt = b[3] * b[3] * (b[4] + b[5]); sx += b[0] * wgt; sz += b[2] * wgt; sw += wgt; }
   const cx = sx / sw, cz = sz / sw, a = az * Math.PI / 180;
-  return { name: view.replace(/:/g, '_'), cam: [cx + Math.cos(a) * ORBIT * far, height, cz + Math.sin(a) * ORBIT * far], look: [cx, AIM, cz], up: [0, 1, 0], fovx: FOVX };
+  return { name: view.replace(/:/g, '_'), cam: [cx + Math.cos(a) * ORBIT * far, height, cz + Math.sin(a) * ORBIT * far], look: [cx, AIM, cz], up: [0, 1, 0], fovx: +opt('fovx', FOVX) };
 }
 // a view's field of view the other way round the frame
 const fovy = (v) => v.fovy ?? 2 * Math.atan(Math.tan(v.fovx * Math.PI / 360) * H / W) * 180 / Math.PI;
@@ -155,8 +161,8 @@ try {
       for (let z = 0; z < m3.dims[2]; z++) for (let y = 0; y < m3.dims[1]; y++) for (let x = 0; x < m3.dims[0]; x++) { const d = m3.d[(z * m3.dims[1] + y) * m3.dims[0] + x]; total += d; c[0] += d * x; c[1] += d * y; c[2] += d * z; }
       cloud.middle = c.map((v, i) => bmin[i] + (v / total + 0.5) / m3.dims[i] * bsize[i]);
     } else {
-      console.log(`${cloud.name}: top ${cloud.top.toFixed(0)} m, ${await page.evaluate((o) => window.bench.bake(o), { ...FIELD, blobs: cloud.blobs, passes: PASSES })}`);
-      medium = MEDIUM;
+      console.log(`${cloud.name}: top ${cloud.top.toFixed(0)} m, ${await page.evaluate((o) => window.bench.bake(o), { ...bakeField, blobs: cloud.blobs, passes: PASSES })}`);
+      medium = fieldMedium;
     }
     for (const viewName of views) {
       const view = cameraOf(viewName, cloud), name = `${cloud.name}-${view.name}`, t0 = Date.now();
