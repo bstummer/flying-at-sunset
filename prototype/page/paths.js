@@ -46,7 +46,7 @@ export async function paths(o) {
   ]);
   const pipeline = await drawPipeline((P ? 'paths-piece-' : 'paths-') + M.shader, 'rgba16float', true, TARGETS);
   const resources = (s) => {
-    const r = [uniforms(s), M.texture, common.mips, null, ...M.forPaths];
+    const r = [uniforms(s), M.texture, common.mips, M.domes ?? null, ...M.forPaths];
     if (P) { r[6] = skyTexture; r[7] = skySampler; }
     return r;
   };

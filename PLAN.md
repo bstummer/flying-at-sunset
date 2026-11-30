@@ -1652,7 +1652,50 @@ What it showed:
     its far level made 256 m; what step 3's rounds settle goes into its bake, and the tracer's
     rounds judge at its cells (`--cell 128` within 12 km, `--cell 256` past). The tracer's two
     noises at render time stand for the engine's billows: what a round settles in them is the
-    engine's render-time detail too.
+    engine's render-time detail too. The author, 2026-11-30: "yes, continue".
+  - **Step 3, the shape rounds** (from 2026-11-30). Seeds 5 and 6 (never tuned on), from 8 km off
+    their face with the sun behind and beside (128 m cells), 17 km three-quarters against the
+    light and 30 km (256 m), 512 samples; Disney's cloud from the same distances. One reviewer
+    (opus), blind: it writes its checks from the twenty photographs first, then gets crops at 2x
+    (a crown, a shaded flank, a backlit rim; Disney's among cloud A's under a neutral letter, told
+    it is the real cloud and a lower, wider one) and the whole frames; no list of faults. Every
+    frame looked at in full first. Pictures in `prototype/out/r1/` and on (the review's sheets in
+    `review/`, the letters in `KEY.txt`).
+    - **Round 1, the render-time noise that makes the crumb** (its first octave, 300 m on a tile of
+      2600 m: bumps of 650 to 130 m, moving the surface in by up to 300 m and out by 180): as it is
+      (K), half as high (R), its tile twice as large (V). **R 4, K 3.5, V 3** (Disney's about 6 to
+      7); R ahead of K about 60% sure, V last 80%. K "beads and specks breaking off the outline",
+      "a froth of tiny bright rings, like frogspawn" against the light, but the most detail in
+      front light; V "marshmallow or clay", balls floating loose; R "never breaks down badly, but
+      it is soft everywhere". R's faults, in order: no crisp cauliflower at the finest size (soft
+      domes, lobes of one middling size; Disney's crown has small lobes along the rims of bigger
+      ones, crisp, with dark creases); a soft fringe of one width everywhere, against the light a
+      thick neon line round every edge and every loose piece (Disney's: a thin, broken, uneven
+      silver line on a crisp edge); shaded flanks flat and in places see-through; small turrets
+      and feet dough; smoky tendrils at some edges; and, in all three, the massing: columns of
+      near-constant width on the floor, where the photographs' turrets bulge, overlap and stand in
+      front of one another out of a broader shelf.
+    - **Round 2, on R** (a new reviewer, new letters; R the anchor): the engine's medium (half the
+      density at the surface, all of it 40 m in, 0.07 a metre), and on that the fine noise stronger
+      (70 m on 900 m tiles, from 30 on 700). **The anchor 3, the engine's medium 2.5, with the fine
+      noise 2.5** (Disney's 7; the anchor first about 65% sure, the gaps slight; the scale moves a
+      point between reviewers, the anchor holds the rank). The engine's medium "the softest; the
+      edge looks out of focus, like cotton wool": at 0.07 a metre the light goes twice as deep as at
+      0.15, and the lobes' shading blurs (the prototype's README: 0.15 "so its edge stays crisp from
+      17 km"; the engine's SIGMA is for step 4 to weigh). The stronger fine noise "crinkled with
+      tiny crumbs… sugary… frayed, not billowed", beads on the rims. The first fault again: "the
+      billows don't nest… a few big soft lobes with almost nothing between that size and the pixel
+      grain"; Disney's head packs about ten distinct overlapping lobes with dark creases into the
+      same width. Then: soft edges where they should be crisp; holes and slits through solid cloud
+      (the noise cuts through thin parts); the backlit rim a band of one width round everything on a
+      body as pale as the sky; the massing (columns, thumbs, chess pieces); shaded sides flat haze.
+    - **The surface renderer's domes in the medium** (`--medium domes=440:4`; `chunks/medium-field.wgsl`,
+      `shaders/dome-tile.wgsl`): its skin of packed domes, the build that won reviews 47 to 49, which
+      the medium never had, at render time as the engine draws its own. Raised as the surface
+      renderer raises them, the towers fattened and the sky between turrets closed (its review 47's
+      first fault); each size is drawn in by its mean (0.44 of its height) since. Read from a tile
+      baked once (128 texels over 8 cells, a size a channel) and only within the band they can move
+      the surface (200 m out, 145 in): three times the tracer's time without them, from nine.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

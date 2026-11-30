@@ -38,7 +38,7 @@ export async function march(o) {
     ...sky.flat(),
   ]);
   const pipeline = await drawPipeline('march-' + M.shader, 'rgba16float', true);
-  const sum = await sumFrames(pipeline, w, h, frames, 12, (f) => [uniforms(f), M.texture, common.mips, null, ...M.noise]);
+  const sum = await sumFrames(pipeline, w, h, frames, 12, (f) => [uniforms(f), M.texture, common.mips, M.domes ?? null, ...M.noise]);
   const pixels = await resolve(sum, w, h, frames, o.exposure, o.gamma, o.knee);
   sum.destroy();
   return pixels;
