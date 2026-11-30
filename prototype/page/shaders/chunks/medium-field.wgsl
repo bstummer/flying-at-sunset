@@ -54,7 +54,10 @@ fn domeLift(p: vec3f, q: vec3f, d0: f32, youth: f32) -> f32 {
     let face = mix(DOME_OFF_CROWN * pow(u.skin.y, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
     let w = face * mix(1.0 - u.skin.z, 1.0, smoothstep(0.0, 0.4, prev));
     let dm = domesAt(s / cell + vec3f(7.3, 1.7, 4.1) * f32(i + 1), i);
-    h += u.skin.x * cell * w * (dm - DOME_MEAN);
+    // (u.skin.w over 0: each dome's height to that power, so domes narrow toward their tops and part in deeper creases;
+    // its mean, 0.446 at 1, falls as the power to the -0.6 (a Monte Carlo of the lattice: 0.35 at 1.5, 0.28 at 2))
+    if (u.skin.w > 0.0) { h += u.skin.x * cell * w * (pow(dm, u.skin.w) - 0.446 * pow(u.skin.w, -0.6)); }
+    else { h += u.skin.x * cell * w * (dm - DOME_MEAN); }
     prev = dm;
     cell /= DOME_RATIO;
   }
@@ -67,7 +70,8 @@ fn mediumAt(p: vec3f, q: vec3f, lod: f32) -> vec2f {
   // how far out the noise and the domes can move the surface (the domes: the sum of their sizes' heights, of which a dome
   // rises at most 0.6 over its mean and sinks 0.44 under it)
   let domeAll = select(0.0, u.skin.x * u.noise1.z * (1.0 - pow(1.0 / DOME_RATIO, u.noise1.w)) / (1.0 - 1.0 / DOME_RATIO), u.noise1.z > 0.0);
-  let reach = 0.6 * (u.noise1.x + u.noise2.x) + 0.62 * domeAll;
+  let domeOut = select(0.62, pow(1.04, u.skin.w) - 0.446 * pow(u.skin.w, -0.6) + 0.02, u.skin.w > 0.0);
+  let reach = 0.6 * (u.noise1.x + u.noise2.x) + domeOut * domeAll;
   // (half the distance: the bake's billows leave the field's slope under 2; 8 m: the field's 8 bits)
   if (d > reach + 8.0) { return vec2f(0.0, 0.5 * (d - reach)); }
   if (p.y < u.field.z) { return vec2f(0.0); }

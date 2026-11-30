@@ -25,7 +25,7 @@ struct U {
   field: vec4f,      // (medium-field.wgsl)
   noise1: vec4f,
   noise2: vec4f,
-  skin: vec4f,       // the domes (medium-field.wgsl): their height against their cell, each size below the kept ones against the one above, how much a size keeps to the crowns of the one before
+  skin: vec4f,       // the domes (medium-field.wgsl): their height against their cell, each size below the kept ones against the one above, how much a size keeps to the crowns of the one before, a power on their height
 }
 @group(0) @binding(0) var<uniform> u: U;
 // the bands' upper edges, as the sine of the elevation: 20, 5 and 0 degrees down, 5, 15, 30 and 55 up, and the zenith

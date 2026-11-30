@@ -1730,6 +1730,20 @@ What it showed:
       like chess pieces; vertical walls and drums; sky through a tower; every edge equally clean
       (the photographs' lower and older parts soft, ragged, fibrous, melting into the deck); the
       backlit outline a thin even line; from 30 km two equal turrets "like ears".
+    - **Round 6, the domes** (on the shelf; `--medium domeH, domeStep, domeOn`, the surface
+      renderer's numbers the defaults): taller, 0.65 of their cell for 0.45 (Q); the small sizes
+      kept more, each size below 0.8 of the one above off the crowns (0.4) and 0.3 held to the
+      crowns of the larger (0.6) (E). **Q 4.5, E 4, the anchor 4** (Q first about 70% sure; E and
+      the anchor differ by half a level on average, "effectively the same image"). Q "keeps more lobe
+      contrast at distance", its turret tops "break into more small lobes". **The taller domes kept.**
+      Its faults, in order: low relief, "billows separated by faint seam-lines instead of deep
+      shaded pockets" (Disney's crown: blue-grey hollows under each billow); the sizes stop at
+      medium, and where small ones show they are a field of equal balls ("bubble wrap"); the neon
+      rim with comma strokes inside the body; shade flat and terraced, shelves with straight
+      edges; every edge equally crisp; cloud B boxy.
+    - **Round 7, deeper creases** (on Q): the domes taller still (0.85), and a power of 2 on each
+      dome's height (`domePow`: domes narrow toward their tops and part in deeper creases; each
+      size drawn in by its mean under the power, from a Monte Carlo of the lattice).
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

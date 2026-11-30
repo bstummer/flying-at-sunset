@@ -26,7 +26,7 @@ struct U {
   field: vec4f,      // (medium-field.wgsl)
   noise1: vec4f,
   noise2: vec4f,
-  skin: vec4f,       // the domes (medium-field.wgsl): their height against their cell, each size below the kept ones against the one above, how much a size keeps to the crowns of the one before
+  skin: vec4f,       // the domes (medium-field.wgsl): their height against their cell, each size below the kept ones against the one above, how much a size keeps to the crowns of the one before, a power on their height
   steps: vec4f,
   sky: array<vec4f, 6>,     // the sky behind: six stops down the frame (rgb linear; w: 0 top .. 1 bottom)
 }
