@@ -80,14 +80,62 @@ first.
    below and on old flanks, and deeper creases without balls; for the massing, walls, boxes and
    pillars, and ragged old edges that are not blur; the rim and the pale body against the light
    wait for step 4.
-4. **The engine's light held to the tracer** on whole clouds (`tools/light/model.js`, as
-   `tools/light/reference.js` holds it on simple shapes), not the cheap light here, which the
-   engine does not run. The light scattered many times may be baked once along the sun's way, as
-   the sun map is. The tracer's sea is flat and likely lights the shade from below too strongly:
-   the world's own sea goes into it before the fit (the author, 2026-11-30: "you can change the
-   sea").
-5. **The port**, judged in the engine on the survey and the views, near (5 to 8 km) and far (30
-   to 45 km), the sea with the towers.
+4. **The light: next.** What two unprimed reviews still find in the best cloud is mostly light:
+   shade that is milky fog without relief, a see-through veil between turrets, against the light
+   a body as pale as the sky under an even rim, and no sunset gradient with height (gold tops over
+   mauve lower parts: photographs 18 to 20). Three parts, cheapest first:
+   - **a. The exposure, nothing traced again.** Much of that may be exposure: the copied post
+     meters a frame up to 14 to 20, a photographer exposes a sunset for its highlights, and at 7
+     to 10 the golden-hour frames already had the photographs' dusk-blue sky, orange-gold faces
+     and mauve shade (PLAN.md, "What it shows"; `screenshots/prototype/bench/golden-exposure.png`).
+     Develop round 7's best frames again at, say, 8, 10 and 12 (`node prototype/tools/develop.mjs
+     out/r7-T-near/s5-0_2600_0.8.f32 out.png --exposure 10`; every frame of `out/r7-T-*` and
+     Disney's `out/r1-disney-*`), look at them beside the photographs, then one review by the
+     rules below. If the exposure is most of it, that is the piece's meter (`src/shaders/
+     exposure.wgsl`, `?exp`, CLAUDE.md §1: "exposed as a photographer would expose it"), and how
+     far to go is the author's choice.
+   - **b. The world's sea in the tracer** (the author: "you can change the sea"). Today an even
+     deck 800 m deep under a flat top at 2200 m, curved with the planet (`lib/piece.mjs`'s `deck`,
+     `page/shaders/chunks/paths-piece.wgsl`): a bright, even reflector that likely lights the shade
+     from below too strongly. Its top from the world instead: `seaTopAt(x, z)`
+     (`src/world/queries.js`, in Node through `tools/world/load.js`, as `engine/export-tower.mjs`
+     loads the world), baked into a height texture about 50 km square at 64 m around the cloud,
+     its billows the same dome tile at render time, the deck's density by depth under it; the
+     cloud set where the world's sea is typical (`tools/world/map.js`). Keep the flat deck as the
+     default so `check.mjs`'s frames hold. Then round 7's best and Disney's again: do the shade and
+     the backlit body change?
+   - **c. The engine's light held to the tracer, like for like**: one cloud in both. Export a
+     world tower (`engine/export-tower.mjs`), trace it here with the recipe's skin, and capture the
+     same tower in the engine (`npm run shot`, a view by pose); what differs beyond the skin is the
+     light's. Hold `tools/light/model.js` (the engine's light in JS) to the tracer's frames as
+     `tools/light/reference.js` holds it to the Monte Carlo on simple shapes. Named so far: the
+     light scattered many times baked once along the sun's way as the sun map is (sun and clouds
+     stand still); the backlit body; the shade's relief. If the engine has to draw the recipe's
+     skin first to be like for like, do step 5's skin before this.
+5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`), each piece a change of
+   its own with the survey before and after (`tools/survey.js`), the views, `tools/cost.js` and
+   verify (CLAUDE.md §4), judged near (5 to 8 km) and far (30 to 45 km), the sea with the towers:
+   - **the shelf**, the largest step in the blind ranking: the broad body a tall pulse's turrets
+     rise from, 2.5 times taller (the world builds a tower in `heap`, `src/world/thermals.js`, called
+     from `cells.js`; `cloud/mass.mjs`'s `shelf` is the bench's version);
+   - **the skin**: the packed domes from 440 m in four sizes at 0.85 of their cell, each size
+     drawn in by its mean, in place of the engine's billows (`src/shaders/chunks/cloud.wgsl`'s
+     `cloudSDF`: its lattices, its domes at 320 and 160 m, the detail volume), the tile a texture
+     like `tShape`, fading with the pixel's footprint as the engine's billows do; the trace binds 16
+     textures, core WebGPU's limit, so the tile replaces one, not adds one;
+   - **the far level at 256 m** (`src/render/stream.js`'s levels: 384 x 384 columns, +28 MB);
+   - **the edge**: the engine's profile stays (step 1); check the light's skin still holds over
+     the domes.
+   Left for after the port or for rounds here: billows too round and alike on broad shoulders
+   (grapes); walls, boxes and satellites of stacked columns; nothing old or frayed.
+
+**How to judge** (the author, 2026-11-30): against the photographs and for beauty, whole frames at
+the size the piece shows them first, crops second; no render presented as "the real cloud"
+(Disney's at most an unlabelled reference); one opus reviewer a round, blind letters, the last
+best beside each variant as the anchor, every frame looked at in full before it goes; and the
+author's eye on a sheet outranks a score. `tools/crop.mjs` cuts the same place out of each variant,
+`tools/sheet.mjs` lays them out. With the domes a near view takes 7 to 11 minutes at 960 x 540 and
+512 samples, a round (two seeds, four views, two variants) about an hour and a half.
 
 ## Layout
 
@@ -100,7 +148,7 @@ page/                 the WebGPU page render.mjs drives: the bake, the three ren
 lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the piece's light
                       (piece.mjs) and its post, copied (piece-post.mjs), the cheap light's fit, an EXR read (exr.mjs)
 tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
-                      the copied post to the piece, lay pictures out on a sheet
+                      the copied post to the piece, cut a crop and lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
 engine/               the piece's towers as blobs for this bench
 data/, out/           the downloaded data and everything rendered (git-ignored)
