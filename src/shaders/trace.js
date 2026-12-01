@@ -20,7 +20,8 @@
 // lights a surface near it, with variations deep in; how much light gets through it goes out with
 // the depth (the high layers lie behind it; the history keeps it, shaders/taau.wgsl), and
 // the depth the history is reprojected by is that of what shows through it.
-// Light (sunScatter, shaders/cloud.js, fitted to a Monte Carlo of the medium, tools/light/): all of
+// Light (sunScatter, shaders/cloud.js, fitted to a Monte Carlo of the medium, tools/light/; then scaled for whole
+// clouds, which it gives about half the light a path tracer does: CLOUD_SUN_GAIN, CLOUD_SKY_GAIN, chunks/cloud.wgsl): all of
 // it, the sky's too, taken as at a cloud's edge LIGHT_SKIN thick, whatever the outline's ramp (the
 // same at any resolution of the trace); lightPath marches 6 growing
 // steps toward the sun, the first with the view sample's detail (domes of metres shade

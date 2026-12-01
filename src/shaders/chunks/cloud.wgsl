@@ -309,6 +309,15 @@ fn sunScatter(lp: LightPath, far: vec2f, ph: vec4f, pw: f32, depthIn: f32) -> f3
 // the sky's light on cloud (bAmb holds irradiance / π; a thick cloud returns nearly all of it: as the
 // sky gives it, now that diffusion lights the shade; more made the shade milky and the lit side flat)
 const AMB_K = 1.0;
+// The whole cloud's light. What the light above gives a whole tower, fitted as it is to simple shapes (a slab, a ball:
+// tools/light/), is about half what a path tracer gives the same tower, in the same sea, sun, sky and air, from the same
+// camera (prototype/, step 4c, the like-for-like towers): the sun's light 0.55 of it on the sunlit faces and a quarter in
+// the shade, the sky's 0.55 to 0.75: the light a tower's body carries from its sunlit faces to the rest of it, and its
+// lobes and the sea give each other. Until that light is modelled, a cloud's light is scaled by these where it is summed
+// (the trace, the mist, the probe), not in the formulas, which tools/light/model.js holds to the simple shapes (there it is
+// then 1.5 to 2 times the Monte Carlo): the sunlit faces of whole towers as the path tracer's, the shade below it and cooler.
+const CLOUD_SUN_GAIN = 1.8;
+const CLOUD_SKY_GAIN = 1.4;
 
 // The light's path toward the sun from a point (a short march with growing steps, each sampled at
 // its middle), from the distance field: the optical depth through the cloud the point is in (own)

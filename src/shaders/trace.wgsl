@@ -265,7 +265,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // it (deep in a tower, the sun's light diffusing in outweighs it)
         let eSide = mix(skyAntiO + sea * 0.15, skySunS + sea * 0.4, saturate(0.5 + 0.5 * lp.nS));
         let eDir = select(mix(eSide, sea, -nUp), mix(eSide, ambUpO, nUp), nUp > 0.0);
-        let Lc = sunL + eDir * mix(0.5, 1.0, exp(-profileDepth(depth) / 55.0)) * (0.35 + 0.65 * openL) * graze;
+        let Lc = sunL * CLOUD_SUN_GAIN + eDir * (CLOUD_SKY_GAIN * mix(0.5, 1.0, exp(-profileDepth(depth) / 55.0)) * (0.35 + 0.65 * openL) * graze);
         let Sc = sigma * 0.985 * max(mix(vec3f(luma(Lc)), Lc, satO), vec3f(0.0));
         let st = exp(-sigma * dt);
         let th = airT(t, h0, dir.y, u.hazeK);
@@ -508,7 +508,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         if (DBG && (u.dbgMode == 5 || u.dbgMode == 6)) { amb *= 0.0; }
         // (the cloud's light with a colour film's saturation: golden-hour orange on the lit faces, the
         // sky's blue in the shade; the air's veil keeps the sky's own colour)
-        let Lc = sunL + amb;
+        let Lc = sunL * CLOUD_SUN_GAIN + amb * CLOUD_SKY_GAIN;
         Sn = vec4f(0.985 * max(mix(vec3f(luma(Lc)), Lc, CLOUD_SAT), vec3f(0.0)), dens * wl);
       }
     }

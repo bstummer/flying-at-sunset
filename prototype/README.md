@@ -106,12 +106,14 @@ first.
      dim frame, sky and all, so the towers stand at half the contrast against the sky. A trial gain
      (sun 1.8, sky 1.4: `screenshots/compare/s4a-exp14_vs_s4c-gain/`, reverted) brings the lit
      faces to the reference and keeps the meter at 14.
-   Left, in this order: the missing light itself, light that enters a tower's sunlit faces and
-   leaves anywhere (likely baked once along the sun's way, as the sun map is), held to these
-   frames, or as a first step a gain, the author's to choose with the exposure; the hour (the
-   photographs' gold tops over mauve bases come with a sun lower than 7 degrees: the tracer at
-   3 degrees would show it, its sky captured again at that height); `tools/light/model.js` held to
-   these frames; the far view against the sun with the towers round it.
+   The tracer's own scale is held to the light's Monte Carlo (`tools/mc-check.mjs`: within 1 to 2%
+   on sunlit balls). Taken into the piece (the author left the choices to the session, the sun to
+   stay at 7 degrees, 2026-12-01): the cloud's light scaled for whole clouds where the trace sums
+   it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN`), and a meter that lowers a bright frame as well as
+   lifting a dull one, fitted to 4a's review (PLAN.md). Left: the light a tower's body carries,
+   modelled in place of the gain (likely baked once along the sun's way, as the sun map is), held
+   to these frames; `tools/light/model.js` held to them; the far view against the sun with the
+   towers round it.
 5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`), each piece a change of
    its own with the survey before and after (`tools/survey.js`), the views, `tools/cost.js` and
    verify (CLAUDE.md §4), judged near (5 to 8 km) and far (30 to 45 km), the sea with the towers:
@@ -148,7 +150,8 @@ page/                 the WebGPU page render.mjs drives: the bake, the three ren
 lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the piece's light
                       (piece.mjs) and its post, copied (piece-post.mjs), the cheap light's fit, an EXR read (exr.mjs)
 tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
-                      the copied post to the piece, set an engine's frame and the tracer's side by side (like.mjs), cut a
+                      the copied post to the piece and the tracer in the piece's light to the light's Monte Carlo (mc-check.mjs),
+                      set an engine's frame and the tracer's side by side (like.mjs), cut a
                       crop and lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
 engine/               the piece's world for this bench: its towers as blobs, its sea as a height texture, a view of the
@@ -210,6 +213,9 @@ node prototype/engine/export-tower.mjs giant -41660,35995          # prints wher
 node prototype/engine/export-sea.mjs giant -41681.7,36160.6 --level 2000
 node prototype/render.mjs paths s4c-giant --light piece --cell 128 --samples 256 --strip 10000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=300 --blobs prototype/out/towers/giant-0.json --sea giant --views engine --camera prototype/out/engine/giant.json --size 480x270
 node prototype/tools/like.mjs prototype/out/engine/giant.json prototype/out/s4c-giant/giant-0-engine.f32
+
+# the tracer in the piece's light against the light's Monte Carlo on sunlit balls, its own terms (a minute)
+node prototype/tools/mc-check.mjs
 ```
 
 `render.mjs`'s header lists the views and options. A path-traced frame is kept as twelve plain numbers

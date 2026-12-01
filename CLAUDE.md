@@ -224,7 +224,9 @@ For every change that can affect pixels:
   it (a crease darker than an open top in both). The trace's light is `tools/light/model.js`, a
   copy of the shaders' (`sunScatter`, `lightPath`, the skin, the profile's depths, the sky light:
   `traceAmbient`): a change to those formulas changes it too, and `reference.js` says how far it
-  then is from a real cloud.
+  then is from a real cloud. On whole towers those formulas give about half the light a path tracer
+  gives the same tower (the prototype's step 4c, PLAN.md): the trace scales a cloud's light where it
+  sums it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN` in `chunks/cloud.wgsl`), outside what `model.js` copies.
 - The checks test the piece, and the tools themselves: the streaming check compares the streamed
   volumes with a fresh start's texel by texel, and the errors check proves the tools hear a WebGPU
   validation error and a lost device.
@@ -327,7 +329,7 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, lighting terms |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
 | `?sun=D` | the sun's height in degrees (default 7) |
-| `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
+| `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
 | `?cpuprof` | with `?test`: `window.__gpu` sums the per-pass GPU times over the run (timestamp queries; `--profile`) |
 
 ## 8. Conventions

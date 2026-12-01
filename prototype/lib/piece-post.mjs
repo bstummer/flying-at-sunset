@@ -27,6 +27,7 @@ const EXPOSURE = param('EXPOSURE', 'exp'), VEIL = param('VEIL', 'veil'), RAYS_K 
 const BLOOM_MIX = param('BLOOM_MIX', 'bloom'), BLOOM_CLAMP = param('BLOOM_CLAMP', 'bclamp'), BLOOM_UP_W = param('BLOOM_UP_W', 'bloomw');
 const BLOOM_NORM = (1 - Math.pow(BLOOM_UP_W, 7)) / (1 - BLOOM_UP_W);
 const HREF = constant('shaders/exposure.wgsl', 'HREF'), GAIN_Q = constant('shaders/exposure.wgsl', 'GAIN_Q');
+const GAIN_QDN = constant('shaders/exposure.wgsl', 'GAIN_QDN'), GAIN_MIN = constant('shaders/exposure.wgsl', 'GAIN_MIN');
 const GAIN_MAX = constant('shaders/exposure.wgsl', 'GAIN_MAX'), LO2 = constant('shaders/exposure.wgsl', 'LO2'), MEAN_MAX = constant('shaders/exposure.wgsl', 'MEAN_MAX');
 const BINS = 64;
 
@@ -81,7 +82,7 @@ function meter(L) {
   let above = 0, b = BINS, inBin = 0;
   while (b > 0 && above < tenth) { b--; inBin = hist[b]; above += inBin; }
   const high = (LO2 + (b + sat((above - tenth) / Math.max(inBin, 1))) * 0.25) * Math.LN2;
-  const asked = Math.min(Math.max(Math.exp(GAIN_Q * (HREF - high)), 1), GAIN_MAX);
+  const asked = Math.min(Math.max(Math.exp((high < HREF ? GAIN_Q : GAIN_QDN) * (HREF - high)), GAIN_MIN), GAIN_MAX);
   return { exposure: EXPOSURE * asked, asked, high, mean: mean.map((v) => v / n) };
 }
 // the sun's rays (frame.js, rays-mask.wgsl, rays-blur.wgsl) -> { rays (texture), strength }, or null where the sun is far
@@ -135,7 +136,7 @@ const ign = (x, y) => fract(52.9829189 * fract(x * 0.06711056 + y * 0.00583715))
 
 // The picture of a frame. scene: a texture of linear light, alpha the share of sky that shows (the sun's rays' mask), rows
 // from the bottom; o: { cam: { right, up, fwd, tanX, tanY }, sunDir, sunCol (the sun's colour at the camera), time (the
-// grain's), exposure (in place of the meter's) } -> { pixels (rgba8, rows from the top), exposure, asked, mean }
+// grain's), exposure (in place of the meter's) } -> { pixels (rgba8, rows from the top), exposure, asked, mean, high (the meter's: ln of where the brightest tenth starts) }
 export function piecePost(scene, o) {
   const { w, h } = scene, levels = [];
   let s = scene;
@@ -159,5 +160,5 @@ export function piecePost(scene, o) {
     for (let k = 0; k < 3; k++) px[p + k] = Math.round(sat(toSrgb(c[k] * vig) + n * (1.5 / 255)) * 255);
     px[p + 3] = 255;
   }
-  return { pixels: px, exposure, asked: metered.asked, mean: metered.mean };
+  return { pixels: px, exposure, asked: metered.asked, mean: metered.mean, high: metered.high };
 }

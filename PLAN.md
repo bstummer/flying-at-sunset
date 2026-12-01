@@ -1893,6 +1893,49 @@ What it showed:
       gold tops over mauve bases need (photographs 19 and 20; the reviewers' "one even peach from
       top to base" is what the physics gives at 7 degrees: the reference's shade is lit warm through
       the tower), the hour, not the light.
+    - **The tracer's own scale checked** (`prototype/tools/mc-check.mjs`): the piece-light tracer
+      with a white unit sun, no sky, air or sea, a ball of the engine's medium, against the light's
+      Monte Carlo (`screenshots/light/reference.json`): within 1 to 2% (tower-lit 0.99 and 1.00,
+      billow-lit 1.01 and 1.02). The towers traced again in the engine's own medium (σ 0.07, half
+      the density at the surface, all of it 40 m in, g 0.85; `out/s4c-em-*`) give the same within
+      3%, and the engine's sun visibility (`?dbg=2`) shows `giant`'s tower in the sun, no far
+      tower's shadow on it. So the halving is the engine's: binned by its own sun visibility, its
+      fully sunlit faces get 0.5 to 0.6 of the reference (after the air), half lit 0.4, its shade
+      0.2, where on the analytic face (`reference.js`) it gets 0.83 and on a lone ball 1.2: what a
+      whole tower adds over a simple shape it doesn't give.
+    - **The author's ruling** (2026-12-01): the decisions of step 4 are the session's, what it
+      recommends most; the sun stays at 7 degrees. Taken: (1) the light: a whole cloud's light
+      scaled where the trace sums it (`CLOUD_SUN_GAIN` 1.8, `CLOUD_SKY_GAIN` 1.4 in
+      `chunks/cloud.wgsl`, in the trace, the mist and the probe), not in the formulas
+      (`tools/light/model.js` and its tests still hold them to the simple shapes, where the piece's
+      light is now 1.5 to 2.2 times the Monte Carlo): the like-for-like towers' lit faces 0.95 to
+      1.10 of the reference, their shade 0.7 to 0.86 and cooler, the vision's luminous cool blue
+      kept below the reference's warm, milky shade (which the reviews of step 4a marked down). The
+      proper fix, the light a tower's body carries, baked along the sun's way, was not taken now:
+      it would lift and warm the shade, toward what the reviewers disliked. (2) the exposure: the
+      meter lowers a frame as well as lifting it (`exposure.wgsl`: HREF -3.1, up 0.7 of the way as
+      before, down 0.8 of it, to 0.6 of the base at most), fitted on the engine after (1) to the
+      picks of step 4a's review: the bright views from 14 to 8 to 10 (`start` 8.2, `away` 9.6,
+      `giant` 9.8, `far` 10.4, `gap`, `close` and `exit` 8.4), dull ones and fog lifted a little less than before
+      (`side` 26 to 21, `inside` 48 to 38, `under` 56 to 47), their light 1.4 to 1.8 times what it
+      was. The bench's copy of the post follows (`lib/piece-post.mjs`; `tools/post.mjs` 0.04 to
+      0.05 levels from the piece). Against the light at 60 degrees the reading still can't tell a
+      dark body under a bright sky from a dull frame: such frames keep about the base.
+      **Reviewed blind** (one opus reviewer, 14 views before and after under shuffled letters, the
+      changed one first in half of them, its checks written from the photographs first): the change
+      picked in 11, two ties (`inside`, `side`), one loss; real 5.4 against 5.0, beautiful 6.0
+      against 5.6. Toward the sun a defined sun disc and slate-blue clouds against a gold sky where
+      the old was washed in glare; with the sun behind, a deeper sky and shade the tops stand out
+      from. The loss, `close` (a tower's shadow filling the frame), sat at the meter's floor then
+      (half the base): olive creases and a shade near navy; the floor raised to 0.6, its shade
+      (51,56,81) to (59,65,93). It costs the GPU nothing (two multiplies where the light is summed).
+      The measurements: the dark share and the texture's contrast up in most views, as meant; the
+      grain (the flight against other jitter) about doubled where edges are lit against the light
+      (`high2` 1.5 to 3.1%, `far` 1.3 to 2.9%): the same places as before, with more contrast; no
+      limit crossed; still to see in motion. What still gives the frames away, by the reviewer: the
+      shapes (dough, pillows, popcorn, rock-like blocks up close), no brilliant highlights (sunlit
+      faces top out at cream), shade drifting to taupe, ochre or olive in places and to navy in deep
+      shade, the inside of a cloud an even card, and the bird in shade slate grey or a pale ghost.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from
@@ -3028,6 +3071,16 @@ fine-celled deck, not smooth mounds.
 
 ## Known issues and ideas
 
+- **A whole cloud's light is a gain** (2026-12-01, the prototype's step 4c): the trace's light,
+  fitted to simple shapes, gives a whole tower half a path tracer's light, and `CLOUD_SUN_GAIN` 1.8
+  and `CLOUD_SKY_GAIN` 1.4 make that up evenly, where the shortfall is not even (the sunlit faces
+  0.55 of the reference, half-lit ones 0.4, the shade 0.2). The light a tower's body carries from
+  its sunlit faces to the rest, modelled (likely baked once along the sun's way, as the sun map
+  is) and held to the prototype's like-for-like frames (`prototype/tools/like.mjs`), would replace
+  them. With them the meter now lowers bright frames (8 to 10 where it held 14): the bird's paper,
+  lit by its own light, reads greyer in shade; frames three-quarters against the sun keep about the
+  base where the review of exposures wanted them darker; grain at edges lit against the light shows
+  about twice as much (more contrast), to be judged in motion.
 - **Measured on few devices**: the NVIDIA laptop (60 fps, the clouds at their 0.75 ceiling at
   640×360), a desktop in Firefox (60 fps at 2173×1058, clouds 0.36), a mid-range Mali phone in Chrome
   (leg 12: 57–59 fps at 0.56–0.8 Mpx, the clouds at their floor, blurry; 4 hitches in the first

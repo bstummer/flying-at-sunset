@@ -7,14 +7,18 @@
 // lies in, not as a thousand times the sky), and the luminance its brightest tenth starts at (a
 // histogram of quarter stops, read between its bins). Where that lies under HREF, the gain over the
 // base exposure lifts it GAIN_Q of the way there: a frame of shade with a few sunlit tops is lifted
-// until the tops are bright, a frame with sunlit faces keeps the base, as does a frame toward the
-// sun (the gain never darkens), and fog, which has no highlights, is lifted most; never the whole
-// way, so shade stays darker than sunlight and a cloud in shadow darker than a sunlit one. Adapted
+// until the tops are bright, and fog, which has no highlights, is lifted most; never the whole
+// way, so shade stays darker than sunlight and a cloud in shadow darker than a sunlit one. Where
+// it lies over HREF the gain lowers it GAIN_QDN of the way, to GAIN_MIN: a frame of bright sunlit
+// faces is exposed for them, as a photographer exposes a sunset for its highlights (the sky deep,
+// the faces gold, the shade mauve: the prototype's blind review of exposures, step 4a, fitted). Adapted
 // to over time in stops, faster down than up, as eyes do. And the frame's mean light, for the
 // lens's veiling glare (shaders/final.wgsl). One workgroup: its threads share the reads into a
 // histogram and a sum.
-const HREF = -2.75;    // ln: where the brightest tenth is lifted toward (before the exposure)
-const GAIN_Q = 0.7;    // how much of the way
+const HREF = -3.1;    // ln: where the brightest tenth is brought toward (before the exposure)
+const GAIN_Q = 0.7;    // how much of the way up
+const GAIN_QDN = 0.8;  // ... and down
+const GAIN_MIN = 0.6;
 const GAIN_MAX = 4.0;
 const RATE_UP = 1.5;   // 1/s: brighter over a second or so
 const RATE_DOWN = 3.0; // 1/s: darker twice as fast (into the sun)
@@ -57,11 +61,11 @@ var<workgroup> acc: array<vec3f, 64>;
     above += inBin;
   }
   let hi = (LO2 + (f32(b) + saturate((above - tenth) / max(inBin, 1.0))) * 0.25) * LN2;
-  let g = clamp(exp(GAIN_Q * (HREF - hi)), 1.0, GAIN_MAX);
+  let g = clamp(exp(select(GAIN_QDN, GAIN_Q, hi < HREF) * (HREF - hi)), GAIN_MIN, GAIN_MAX);
   // (the first frame starts adapted; time stopped, it holds)
   let rate = select(RATE_UP, RATE_DOWN, g < bExpo.gain);
   let k = select(1.0 - exp(-u.dt * rate), 1.0, u.snap > 0.5);
-  let ga = exp(mix(log(max(bExpo.gain, 1.0)), log(g), k));
+  let ga = exp(mix(log(max(bExpo.gain, GAIN_MIN)), log(g), k));
   bExpo.high = hi;
   bExpo.asked = g;
   bExpo.gain = ga;

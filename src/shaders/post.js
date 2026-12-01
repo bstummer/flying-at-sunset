@@ -4,8 +4,9 @@
 // - Sun rays: an occlusion mask from the scene's alpha (how much sky shows past the clouds and the
 //   bird), two radial blurs at quarter resolution, only while the sun is near the view (?rays).
 // - Exposure: 14 (?exp), lifted where the frame is dull and holds no bright light, in cloud and
-//   out (shaders/exposure.wgsl: metered from a level of the bloom chain into bExpo, which the final
-//   pass reads, with the frame's mean colour for the veil).
+//   out, lowered where its sunlit faces are bright (exposed for the highlights) (shaders/exposure.wgsl:
+//   metered from a level of the bloom chain into bExpo, which the final pass reads, with the frame's
+//   mean colour for the veil).
 // - Veil: the lens's veiling glare, 0.05 of the frame's mean light over all of it (?veil): the shade
 //   lifted and warmed toward lavender by the frame's own light, as in a photograph.
 // - Final: the exposure, a filmic tone curve (hue kept in the mid-tones, highlights to cream) with
