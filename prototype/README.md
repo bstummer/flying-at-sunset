@@ -10,8 +10,9 @@ or meant for `main`. It lives on `improve-clouds`. It uses the repo's own tools 
 `png.js`, `image.js`, `wgsl.js`, `world/load.js`) and adds no dependency. Nothing is real time.
 
 This folder is the current state only. How it got here (the rounds of shapes, the blind
-reviews, what failed and why) is in [PLAN.md](../PLAN.md), "Next: a new representation"; the
-rounds' pictures are in `screenshots/prototype/` (git-ignored, on the author's machine).
+reviews, what failed and why) is in [PLAN.md](../PLAN.md), "Next: a new representation", in
+short; in full, round by round, in git (`git show 6da676f:PLAN.md`). The rounds' pictures are in
+`screenshots/prototype/` (git-ignored, on the author's machine).
 
 ## Where it stands
 
@@ -51,7 +52,7 @@ can be held, and in which a generated cloud and Disney's stand side by side at t
 distances. The generated cloud reads as a cloud from every side; what tells it from a real one is
 above.
 
-**Open, in this order** (reviewed with the author, 2026-11-30: PLAN.md, "The order, reviewed").
+**Open, in this order** (reviewed with the author, 2026-11-30: PLAN.md, "The order").
 The path tracer in the piece's light is the finished reference (the author, 2026-11-29: good
 enough as it is). Every gain made here has so far
 been lost in the engine (its cells, its towers' size, its light), so the engine's limits come
@@ -68,7 +69,7 @@ first.
 2. **The representation: decided** (the author agreed to the recommendation, 2026-11-30). The
    engine's stays (a distance field in clipmaps, the medium by depth under its
    surface, the finest detail at render time), its far level made 256 m.
-3. **Shape rounds: seven done** (2026-11-30; PLAN.md, "Step 3, the shape rounds"; pictures in
+3. **Shape rounds: seven done** (2026-11-30; PLAN.md, "Step 3, shape rounds in the tracer"; pictures in
    `out/r1` to `out/r7`), the best above. In the tracer at the engine's cells (`--cell 128` within
    12 km, `--cell 256` past; what is drawn at render time, the domes, is the engine's render-time
    detail too). Seeds 5 and 6, from 8 km off their face with the sun behind and beside, 17 km
