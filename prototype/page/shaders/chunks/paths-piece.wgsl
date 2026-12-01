@@ -2,7 +2,8 @@
 // paths.wgsl, but lit as the piece lights its clouds, in metres: its low sun (u.sun) in the colour it has at each height
 // (u.sunCol: src/render/sun.js, the shaders' sunCol), its sky (tSky: the piece's sky view, as a ray's direction sees it,
 // laid out by azimuth and polar angle), standing in a sea of cloud (u.deck: a shell of even cloud of the piece's extinction
-// round the planet, its horizon the planet's; under it nothing that sends light back), and seen through the piece's air (airT, chunks/atmo.wgsl: what gets through
+// round the planet, its horizon the planet's; under it nothing that sends light back; or the world's own sea, u.seaA.w over
+// 0: sea-world.wgsl), and seen through the piece's air (airT, chunks/atmo.wgsl: what gets through
 // from the first collision to the camera, the rest the horizon sky's colour, the cloud's light first given the film's
 // saturation the piece's trace gives it, CLOUD_SAT). The two media are crossed together: the first real collision of
 // either is that of both. Nothing else is approximated but the similar isotropic cloud after u.limits.w scatterings, in
@@ -29,6 +30,9 @@ struct U {
   rayS: vec4f,       // the molecules' scattering (1/m) and their scale height (m)
   mie: vec4f,        // x: the aerosols' extinction (1/m), y: their scale height (m), z: a height's rise with distance on the curved planet
   sunCol: array<vec4f, 16>,  // the sun's colour by height, 750 m apart
+  seaA: vec4f,       // the world's sea (sea-world.wgsl): its texture's corner (x, z), a texel (m), w 1 to draw it in place of the flat deck
+  seaB: vec4f,       // its median level, its highest top, its edge (m), the skin's largest cell (m; 0 none)
+  seaC: vec4f,       // the skin's sizes, their height against their cell, how young the sea is, how deep under its top light still comes back (m)
 }
 @group(0) @binding(0) var<uniform> u: U;
 @group(0) @binding(6) var tSky: texture_2d<f32>;
@@ -92,14 +96,19 @@ fn deckSpan(p: vec3f, d: vec3f) -> vec3f {
   if (lo.y > lo.x && lo.x > 0.0 && lo.x < top.y) { return vec3f(top.x, lo.x, 1.0); }
   return vec3f(top.x, top.y, 0.0);
 }
-// The share of the sun's light that reaches p unscattered: through the sea in closed form, through the cloud by ratio
-// tracking (paths.wgsl's toSun). sg: the cloud's extinction at density 1, sd: the sea's (the similar cloud's after a while).
+// The share of the sun's light that reaches p unscattered: through the flat sea in closed form (the world's by ratio
+// tracking, sea-world.wgsl), through the cloud by ratio tracking (paths.wgsl's toSun). sg: the cloud's extinction at
+// density 1, sd: the sea's (the similar cloud's after a while).
 fn toSun(p: vec3f, sg: f32, sd: f32) -> f32 {
   let s = u.sun.xyz;
   var T = 1.0;
-  let ds = deckSpan(p, s);
-  if (ds.z > 0.5) { return 0.0; }
-  if (ds.y > max(ds.x, 0.0)) { T = exp(-sd * (ds.y - max(ds.x, 0.0))); }
+  if (seaWorld()) {
+    T = seaToSun(p, s, sd);
+  } else {
+    let ds = deckSpan(p, s);
+    if (ds.z > 0.5) { return 0.0; }
+    if (ds.y > max(ds.x, 0.0)) { T = exp(-sd * (ds.y - max(ds.x, 0.0))); }
+  }
   if (T < 1e-6) { return 0.0; }
   let bs = boxSpan(p, s);
   if (bs.y <= max(bs.x, 0.0)) { return T; }
@@ -136,14 +145,19 @@ fn toSun(p: vec3f, sg: f32, sd: f32) -> f32 {
   var first = -1.0;          // how far the first collision lay (m)
   var inSea = 0.0;           // whether it lay in the sea
   var scattered = 0;
+  let world = seaWorld();
   for (var guard = 0; guard < 200000; guard++) {
-    // the next collision in the sea: its span along the ray, a distance drawn in it
-    let ds = deckSpan(p, rd);
-    let s0 = max(ds.x, 0.0);
+    // the next collision in the flat sea: its span along the ray, a distance drawn in it (the world's sea: after the cloud's)
+    var ds = vec3f(0.0, -1.0, 0.0);
+    var s0 = 0.0;
     var tSea = 1e30;
-    if (ds.y > s0) {
-      let t = s0 - log(1.0 - rnd()) / sd;
-      if (t < ds.y) { tSea = t; }
+    if (!world) {
+      ds = deckSpan(p, rd);
+      s0 = max(ds.x, 0.0);
+      if (ds.y > s0) {
+        let t = s0 - log(1.0 - rnd()) / sd;
+        if (t < ds.y) { tSea = t; }
+      }
     }
     // ... and in the cloud, by delta tracking up to the sea's (open air in the strides the medium allows)
     let bs = boxSpan(p, rd);
@@ -166,21 +180,30 @@ fn toSun(p: vec3f, sg: f32, sd: f32) -> f32 {
       }
       stopped = k == 400;
     }
+    // the world's sea: its next collision short of the cloud's (or of where the cloud's steps ran out)
+    if (world) {
+      tSea = seaHit(p, rd, sd, select(tCloud, t, stopped));
+      if (tSea < 1e30) { stopped = false; }
+    }
     if (stopped) { p += rd * t; continue; }
     let tHit = min(tCloud, tSea);
     if (tHit >= 1e30) {
       if (first < 0.0) { return Out(vec4f(0.0), vec4f(0.0), vec4f(0.0)); }     // (met nothing: the sky goes there afterwards)
       // out to the sky (past the sea's horizon too); out of the sea's bottom nothing sends light back
-      if (ds.z < 0.5 || ds.y < s0) { Lsky += sky(rd); }
+      if (world || ds.z < 0.5 || ds.y < s0) { Lsky += sky(rd); }
       break;
     }
     p += rd * tHit;
     if (first < 0.0) { first = distance(p, ro); inSea = select(0.0, 1.0, tSea < tCloud); }
+    // (deep in the world's sea, as under the flat deck's bottom, nothing comes back)
+    if (world && tSea < tCloud && p.y < seaTop(p.xz) - u.seaC.w) { break; }
     // the sun's light there
     Lsun += toSun(p, sg, sd) * hg(dot(rd, u.sun.xyz), g) * sunColAt(p.y);
     scattered++;
     if (scattered >= most) { break; }
-    if (scattered == similarAfter) { sg = u.sun.w * (1.0 - u.bsize.w); sd = u.deck.z * (1.0 - u.bsize.w); g = 0.0; }
+    // (in the world's sea from its SEA_SIMILAR th scattering on: on the flat deck the 4th in place of the 12th made it 0.9%
+    // brighter, and walks in the sea are most of the world's sea's cost)
+    if (scattered == similarAfter || (world && g > 0.0 && scattered >= SEA_SIMILAR && tSea < tCloud)) { sg = u.sun.w * (1.0 - u.bsize.w); sd = u.deck.z * (1.0 - u.bsize.w); g = 0.0; }
     rd = sampleHg(rd, g);
   }
   // through the air to the camera, as the piece's trace does: the cloud's light (with the film's saturation) as much as gets

@@ -4,7 +4,9 @@
 //   node prototype/engine/export-tower.mjs <name> x,z [x,z ...]      (metres; QS="seed=3" for another world, as tools/world/)
 //   -> prototype/out/towers/<name>-<n>.json, for render.mjs --blobs
 // A tower: every bubble within 6.5 km of the place, moved so that the tallest top within 3 km stands at (0, 0) and the sea
-// there at the bench's base; a blob's age is 1 - how lively the world says the bubble still is.
+// there at the bench's base; a blob's age is 1 - how lively the world says the bubble still is. The json keeps how it was
+// moved (from: the world's x, z that came to lie at 0, 0; lift: m), for the sea round it (export-sea.mjs at those x, z with
+// --level at the base) and the engine's camera (render.mjs --camera).
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,6 +30,6 @@ places.forEach((place, n) => {
   const lift = BASE - W.seaLevelAt(tallest.x, tallest.z);
   const blobs = near.map((b) => [b.x - tallest.x, b.y + lift, b.z - tallest.z, b.rh, b.ryU, b.ryD, b.an, b.ang, b.k, Math.min(Math.max(1 - b.act, 0), 1)].map((v) => +v.toFixed(3)));
   const top = tallest.y + tallest.ryU + lift, file = join(OUT, `${name}-${n}.json`);
-  writeFileSync(file, JSON.stringify({ blobs, top, base: BASE, turrets: [{ x: 0, z: 0, top: Math.round(top) }] }));
-  console.log(`${file}: the tower at ${(tallest.x / 1000).toFixed(1)}, ${(tallest.z / 1000).toFixed(1)} km, ${blobs.length} bubbles, its top at ${top.toFixed(0)} m here`);
+  writeFileSync(file, JSON.stringify({ blobs, top, base: BASE, turrets: [{ x: 0, z: 0, top: Math.round(top) }], from: [tallest.x, tallest.z], lift }));
+  console.log(`${file}: the tower at ${tallest.x.toFixed(1)},${tallest.z.toFixed(1)}, ${blobs.length} bubbles, lifted ${lift.toFixed(1)} m, its top at ${top.toFixed(0)} m here`);
 });

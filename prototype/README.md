@@ -80,38 +80,38 @@ first.
    below and on old flanks, and deeper creases without balls; for the massing, walls, boxes and
    pillars, and ragged old edges that are not blur; the rim and the pale body against the light
    wait for step 4.
-4. **The light: next.** What two unprimed reviews still find in the best cloud is mostly light:
-   shade that is milky fog without relief, a see-through veil between turrets, against the light
-   a body as pale as the sky under an even rim, and no sunset gradient with height (gold tops over
-   mauve lower parts: photographs 18 to 20). Three parts, cheapest first:
-   - **a. The exposure, nothing traced again.** Much of that may be exposure: the copied post
-     meters a frame up to 14 to 20, a photographer exposes a sunset for its highlights, and at 7
-     to 10 the golden-hour frames already had the photographs' dusk-blue sky, orange-gold faces
-     and mauve shade (PLAN.md, "What it shows"; `screenshots/prototype/bench/golden-exposure.png`).
-     Develop round 7's best frames again at, say, 8, 10 and 12 (`node prototype/tools/develop.mjs
-     out/r7-T-near/s5-0_2600_0.8.f32 out.png --exposure 10`; every frame of `out/r7-T-*` and
-     Disney's `out/r1-disney-*`), look at them beside the photographs, then one review by the
-     rules below. If the exposure is most of it, that is the piece's meter (`src/shaders/
-     exposure.wgsl`, `?exp`, CLAUDE.md §1: "exposed as a photographer would expose it"), and how
-     far to go is the author's choice.
-   - **b. The world's sea in the tracer** (the author agreed, 2026-11-30). Today an even
-     deck 800 m deep under a flat top at 2200 m, curved with the planet (`lib/piece.mjs`'s `deck`,
-     `page/shaders/chunks/paths-piece.wgsl`): a bright, even reflector that likely lights the shade
-     from below too strongly. Its top from the world instead: `seaTopAt(x, z)`
-     (`src/world/queries.js`, in Node through `tools/world/load.js`, as `engine/export-tower.mjs`
-     loads the world), baked into a height texture about 50 km square at 64 m around the cloud,
-     its billows the same dome tile at render time, the deck's density by depth under it; the
-     cloud set where the world's sea is typical (`tools/world/map.js`). Keep the flat deck as the
-     default so `check.mjs`'s frames hold. Then round 7's best and Disney's again: do the shade and
-     the backlit body change?
-   - **c. The engine's light held to the tracer, like for like**: one cloud in both. Export a
-     world tower (`engine/export-tower.mjs`), trace it here with the recipe's skin, and capture the
-     same tower in the engine (`npm run shot`, a view by pose); what differs beyond the skin is the
-     light's. Hold `tools/light/model.js` (the engine's light in JS) to the tracer's frames as
-     `tools/light/reference.js` holds it to the Monte Carlo on simple shapes. Named so far: the
-     light scattered many times baked once along the sun's way as the sun map is (sun and clouds
-     stand still); the backlit body; the shade's relief. If the engine has to draw the recipe's
-     skin first to be like for like, do step 5's skin before this.
+4. **The light: done** (2026-12-01; PLAN.md, "Step 4, the light"; pictures in `out/s4a-exposure/`,
+   `out/s4b-sea.png`, `out/s4c-light.png`). What two unprimed reviews found in the best cloud
+   (milky shade, against the light a body as pale as the sky under an even rim, no gold tops over
+   mauve lower parts) taken apart in three, cheapest first:
+   - **a. The exposure**: round 7's frames and Disney's developed again at 8, 10 and 12 and
+     reviewed blind: the darker ones win (10 best on average, 8 with the sun behind or against;
+     the meter's 14 to 18.5 last, about 0.8 points below on real), as a photographer exposes for
+     the highlights: the picked exposure times the frame's 98th percentile of luminance near 1
+     away from the light. The piece's meter never darkens a bright frame and lifts one against
+     the light. But at its best exposure the same faults remain, so the exposure is part of it,
+     not most of it. How far the piece goes (`?exp`, `src/shaders/exposure.wgsl`) is the author's
+     choice: `screenshots/compare/s4a-exp14_vs_s4a-exp10/`.
+   - **b. The world's sea**: `engine/export-sea.mjs` and `render.mjs --sea` trace the piece's own
+     sea of heaps (1 to 3 km over its level round a tower, partly in its own shade) in place of
+     the flat deck, which stays the default. The cloud's shade and its backlit body don't change
+     (within 4% over 4.5 km, within 3% against the light); only the cloud's foot darkens, and the
+     sea itself: the flat deck is not what makes them pale. For a frame's look the world's sea
+     matters a great deal (Disney's glaring plain turns into backlit heaps), at 4 to 8 times the
+     deck's cost.
+   - **c. The engine against the tracer**: one tower, its sea and the engine's camera in both
+     (`engine/capture.mjs`, `--views engine`, `tools/like.mjs`): **the engine's tower sends half
+     the light the reference does** (0.44 to 0.66 at every height; the sun's light in its shade a
+     quarter to a third, on its lit faces 0.55; the sky's 0.55 to 0.76), and the meter lifts the
+     dim frame, sky and all, so the towers stand at half the contrast against the sky. A trial gain
+     (sun 1.8, sky 1.4: `screenshots/compare/s4a-exp14_vs_s4c-gain/`, reverted) brings the lit
+     faces to the reference and keeps the meter at 14.
+   Left, in this order: the missing light itself, light that enters a tower's sunlit faces and
+   leaves anywhere (likely baked once along the sun's way, as the sun map is), held to these
+   frames, or as a first step a gain, the author's to choose with the exposure; the hour (the
+   photographs' gold tops over mauve bases come with a sun lower than 7 degrees: the tracer at
+   3 degrees would show it, its sky captured again at that height); `tools/light/model.js` held to
+   these frames; the far view against the sun with the towers round it.
 5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`), each piece a change of
    its own with the survey before and after (`tools/survey.js`), the views, `tools/cost.js` and
    verify (CLAUDE.md §4), judged near (5 to 8 km) and far (30 to 45 km), the sea with the towers:
@@ -148,9 +148,11 @@ page/                 the WebGPU page render.mjs drives: the bake, the three ren
 lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the piece's light
                       (piece.mjs) and its post, copied (piece-post.mjs), the cheap light's fit, an EXR read (exr.mjs)
 tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
-                      the copied post to the piece, cut a crop and lay pictures out on a sheet
+                      the copied post to the piece, set an engine's frame and the tracer's side by side (like.mjs), cut a
+                      crop and lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
-engine/               the piece's towers as blobs for this bench
+engine/               the piece's world for this bench: its towers as blobs, its sea as a height texture, a view of the
+                      piece with its camera and its frame of linear light (capture.mjs)
 data/, out/           the downloaded data and everything rendered (git-ignored)
 ```
 
@@ -194,6 +196,20 @@ node prototype/render.mjs paths best --light piece --seeds 5,6 --cell 128 --view
 
 # the copy of the piece's post against the piece's own frames (a minute; npm run build first)
 node prototype/tools/post.mjs --views away,tower,sun,giant
+
+# the world's sea round a place in place of the flat deck (step 4b): its heights exported (a minute), then a cloud traced
+# in it from a camera over its heaps (half size and 256 samples: 13 minutes a view with the skin on the sea, 4 times the
+# flat deck's time; --strip keeps each draw under the GPU's watchdog)
+node prototype/engine/export-sea.mjs t41 37663,17799 --lines 0:13600,300:13600
+node prototype/render.mjs paths s5-world --light piece --seeds 5 --cell 128 --views 0:3700:0.8 --fovx 74 --size 480x270 --samples 256 --strip 10000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=1500 --mass shelf=2.5 --sea t41
+
+# the engine's light against the tracer's, like for like (step 4c): a view of the piece, its tower and its sea, the same
+# from the same camera in the tracer, and the two compared (npm run build first)
+node prototype/engine/capture.mjs giant --tower -41660,35995
+node prototype/engine/export-tower.mjs giant -41660,35995          # prints where the tower's top lies: x,z for the sea
+node prototype/engine/export-sea.mjs giant -41681.7,36160.6 --level 2000
+node prototype/render.mjs paths s4c-giant --light piece --cell 128 --samples 256 --strip 10000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=300 --blobs prototype/out/towers/giant-0.json --sea giant --views engine --camera prototype/out/engine/giant.json --size 480x270
+node prototype/tools/like.mjs prototype/out/engine/giant.json prototype/out/s4c-giant/giant-0-engine.f32
 ```
 
 `render.mjs`'s header lists the views and options. A path-traced frame is kept as twelve plain numbers
@@ -211,7 +227,15 @@ belong to the GPU and browser named in `check.json`.
 
 To compare the engine's towers with a generated cloud like with like (one renderer, one camera, one
 light): `node prototype/engine/export-tower.mjs world x,z` writes a tower of the piece's world as
-blobs, and `render.mjs --blobs` draws it.
+blobs, and `render.mjs --blobs` draws it. `engine/export-sea.mjs` writes the world's sea round a
+place as heights (the heaps on the sea's level, no towers), which `render.mjs --sea` traces in
+place of the flat deck, with the generated cloud's skin of domes on it at render time
+(`page/shaders/chunks/sea-world.wgsl`; `--seaskin 0` without). `engine/capture.mjs` takes a view
+of the built piece as the tracer can stand beside it: its frame of linear light before the post,
+its exposure and its camera, which `render.mjs --views engine --camera` takes over, moved as
+export-tower moved the tower; `tools/like.mjs` develops both at the piece's exposure and compares
+their light over the tower and the sea (or two tracer frames of one camera: the flat deck and the
+world's sea).
 
 ## The Disney data
 
@@ -240,7 +264,7 @@ bench reads the PNG. The downloaded files are data: keep scripts out of `data/`.
   from each band of elevation, a tone curve), march the scene file's and its own display. Only
   paths with `--light piece` has the piece's (`lib/piece.mjs`): its sun 7 degrees up toward -z in
   the colour it has at each height, its sky, a sea of even cloud to stand in (flat: a stand-in
-  for the piece's billowy one), its air, its sun's disk, and its post (`lib/piece-post.mjs`): the
+  for the piece's billowy one, which `--sea` traces instead: step 4b), its air, its sun's disk, and its post (`lib/piece-post.mjs`): the
   same picture of a frame as the piece makes, within 0.05 levels (`tools/post.mjs`). Not its high
   cirrus and thin layers. Its numbers are read from the piece's sources, so it follows them; its
   sky from `screenshots/light/sky.json` (`tools/light/sky.js`), captured again when the atmosphere

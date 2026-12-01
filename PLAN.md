@@ -1804,6 +1804,95 @@ What it showed:
         light pale where the photographs' are dark; shadow between turrets a see-through veil;
         small satellites as stacked columns; long straight lines (a slab shelf, a box, walls,
         organ-pipe grooves); every edge equally crisp; with the sun behind the form goes flat.
+  - **Step 4, the light** (2026-12-01; the author: do step 4, its description guidance only).
+    - **4a, the exposure.** Round 7's best (seeds 5 and 6: beside, behind, three-quarters against,
+      30 km) and Disney's cloud (the same four), developed again at 8, 10 and 12 beside the
+      meter's 14 to 18.5, nothing traced again (`prototype/out/s4a-exposure/`). One opus reviewer,
+      its checks written from the twenty photographs first, each view's four under shuffled
+      letters (the key kept out of its folder), whole frames at the piece's size, no list of
+      faults. **The darker developments win: ours 5.7 real and 6.0 beautiful at 10, 5.6 and 5.9
+      at 8, 5.4 and 5.6 at 12, 4.9 and 5.4 metered** (Disney's 5.4, 5.1, 5.1, 4.4 real); picked
+      6 times at 8, 3 at 10, twice at 12, once the meter's. The reviewer's rule, in its words
+      "exposed for the sunlit cloud: its brightest face just reaches white". In numbers, away from
+      the light the picked exposure times the frame's 98th percentile of luminance comes to 0.9
+      to 1.1 in 8 of 9 frames: a meter for the highlights. With the sun beside, the meter's 15.6
+      or 12 won (8 went muddy: brown-grey shade under a navy sky); with the sun behind, 8 where the
+      meter held 14; three-quarters against, 8 to 10 where the meter had lifted to 17 to 18.5 (only
+      darker does the body sit under the sky by the sun, as in photographs 15 and 18). So the
+      meter is wrong both ways: it never darkens a frame of bright sunlit faces, and it lifts a
+      frame against the light. **But the exposure is not most of it.** At its best exposure what
+      the reviewer still finds, in order: one even peach from top to base with almost no cool
+      shade in the creases and lower body (front light: "glowing lamps"; photographs 19 and 20:
+      orange only on the upper turrets, the rest mauve-grey); against the light a body too bright
+      and flat under an even outline; then the flat sea ("sand", "gravel", in 10 of 12 views);
+      then the shapes (popcorn, an egg, a haystack, a block); the tracer's grain. In the engine
+      (`screenshots/compare/s4a-exp14_vs_s4a-exp10/`, `?exp=10` against 14, the meter as it is)
+      the faces turn a richer gold, the sky a deeper blue, the shade a darker slate (never navy),
+      and toward the sun the frames turn moodier: a choice of taste, the author's.
+    - **4b, the world's sea in the tracer** (`engine/export-sea.mjs`, `render.mjs --sea`,
+      `page/shaders/chunks/sea-world.wgsl`). The world's sea round a place (`cloudTopAt`: its level
+      and the heaps on it, no towers) as heights, 2048 x 2048 texels of 64 m (131 km), lifted so
+      that its level at the place lies at 2100 m, melting into its median over its last 8 km; the
+      generated cloud's skin of domes on it at render time; the density by depth under it, the
+      deck's extinction; open air crossed by a pyramid of the highest top over blocks. The place:
+      a tower's (37.7, 17.8 km in seed 7, its sea typical: heaps a median 860 m over the level).
+      **The piece's sea is no deck**: over 131 km half its top lies 1.1 km over its level, a
+      twentieth 3.4 km; along round 7's lines of sight the heaps rise 0.9 to 1.7 km over the level, so
+      the cameras rose from 2600 m to just over them (3400 to 4200 m), the flat deck traced again
+      from there for the pair. It costs: 4 times the deck's time without the skin, 8 with
+      (half size, 256 samples: 13 to 21 minutes a view; draws of 10,000 pixels, else the GPU's
+      watchdog). **Seed 5 beside, behind and three-quarters against**, flat against world at
+      exposure 10 (`tools/like.mjs` on two frames: only where both met the cloud):
+      the cloud over 4.5 km within 2 to 4% in all three, its shade too; from 3 to 4.5 km 2 to 7%
+      darker in the world's sea; its foot (1.5 to 3 km) two to two and a half times darker, the
+      heaps shading it from below; against the light the body unchanged within 3% at every height
+      and percentile, the rims the same. The sea itself 1.3 to 2.3 times darker and its shaded
+      part bluer: at 7 degrees the heaps lie mostly in each other's shade, pinkish grey where the
+      deck was all lit. And the heaps hide the cloud's lower third from a camera just over them,
+      as in the piece. **So the flat deck is not what makes the shade milky or the backlit body
+      pale**: what the reviewers find there is the light's or the shape's (4c); the deck only
+      overlit the foot and itself. Disney's cloud three-quarters against the same: its body within
+      2%, while the glaring plain in front of it (the reviewer's "flat, glaring sea") turns into a
+      sea of backlit heaps with silver rims, 1.5 to 7 times darker: for the look of a frame the
+      world's sea matters a great deal, for the cloud's light very little. Seed 6 against and the
+      far view were dropped once these agreed (`prototype/out/s4b-sea.png`).
+    - **4c, the engine's light held to the tracer, like for like** (`engine/capture.mjs`: a view of
+      the built piece, its frame of linear light before the post, its exposure and camera;
+      `export-tower.mjs` and `export-sea.mjs` the tower in view and the sea round it, moved alike;
+      `render.mjs --views engine --camera`; `tools/like.mjs`: both developed at the piece's
+      exposure, compared over the tracer's classes as distributions, and with `--sky` (the view
+      again with `?dbg=7`, the clouds lit by the sky alone) parted into the sun's light and the
+      sky's after the air, the tracer's parts rebuilding its frame within 0.1%). The same tower,
+      sea, sun, sky, air, post and camera; what differs is the skin (the bench's domes, the
+      engine's billows), the other towers (the engine's alone) and the light. `giant` (the 12.4 km
+      tower from 22 km, the sun beside) and `tower` (the 11 km one from 10 km, the sun behind and
+      aside), half size, 256 samples (`prototype/out/s4c-light.png`). **The engine's tower sends
+      half the light the reference does**: its luminance 0.44 to 0.66 of the reference's at every
+      percentile and every height; the sun's part 0.22 to 0.33 in its shade (the 10th percentile)
+      and 0.53 to 0.60 on its lit faces (the 90th), the sky's part 0.55 to 0.76. Not a
+      neighbour's shadow (the ratio holds at every height and over the whole tower). On the simple
+      shapes of `tools/light/reference.js` the trace's lit faces are 0.83 to 0.87 of the Monte
+      Carlo: what a whole tower adds is the light that enters its sunlit faces, wanders through its
+      body and leaves anywhere, which a local light can't give (the shade's sun part a quarter to a
+      third of the reference's: README's "the light scattered many times baked once along the sun's
+      way"). The meter then lifts the dim frame (17.2 and 17.5 where the tracer meters 14), sky and
+      all: the sunlit faces stand at 2.0 to 3.7 times the sky's median in the engine, 4.7 to 6.8 in
+      the reference. The engine's shade is bluer (b/g 1.26 to 1.28 against 0.95 to 1.01), its lit
+      faces a little less orange. **A trial** (reverted, `screenshots/compare/s4a-exp14_vs_s4c-gain/`):
+      the cloud's sun light times 1.8 and sky light times 1.4 in `trace.wgsl` (both `Lc`): lit faces
+      0.95 to 1.07 of the reference, shade 0.71 to 0.86 and still cooler; the meter stays at 14, so
+      the sky stays deep and the towers stand out luminous against it (`giant`, `away`, `tower`);
+      toward the sun the clouds turn brighter and creamier, the shade lighter. A change of the
+      piece's look as plain as the exposure's, the author's to take; the right way is likely not a
+      gain but the missing light itself, the many-times scattered light baked along the sun's way
+      (the sun map's), with the reference to hold it to. `far` (58 km against the sun) is
+      confounded: in the engine other towers stand in front and round the tower, and their shadows
+      lie on its sea; the reference's backlit sea glows gold where the engine's is blue-grey with
+      bright rims. Not done: `tools/light/model.js` held to these frames (the engine itself was
+      compared instead), and the sun lower than 7 degrees in the tracer: what the photographs'
+      gold tops over mauve bases need (photographs 19 and 20; the reviewers' "one even peach from
+      top to base" is what the physics gives at 7 degrees: the reference's shade is lit warm through
+      the tower), the hour, not the light.
   - **Where the bench stood before that**: `src/bench` (its test still passes after each addition to the
     bake and the trace); the anchor is round 2's towers (plumes apart, no scraps) with its
     four passes. The best whole cloud is review 47's K (stacked billows with turrets from

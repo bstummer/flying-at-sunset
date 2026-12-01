@@ -18,7 +18,13 @@
 //   A:H:D          from A degrees round the mass's middle (0: from +x, the sun's side for march and paths), H m high, D times 17 km off;
 //                  for a volume, round its density's middle, H in its own units, D times as far as Disney's camera (670)
 //   scene          Disney's own camera (a volume's default)
-// --size WxH, --samples N (frames summed), --par name=value,... (surface: page/surface.js's SKIN; march: scene.mjs's CHEAP,
+//   engine         the camera of an engine's frame (--camera out/engine/<view>.json: engine/capture.mjs), moved as the --blobs
+//                  were moved out of the world (their json's from and lift)
+// --sea name (paths --light piece): the world's sea (engine/export-sea.mjs's out/seas/<name>) in place of the flat deck, the
+// cloud standing at the place it was exported round; --seaskin cell:sizes:height (default the best cloud's 440:4:0.85; 0: none),
+// the skin of packed domes on it, at render time.
+// --strip P (paths): pixels a draw (default 90000; fewer where a path is long, as in the world's sea, so that no draw outlasts
+// the GPU's watchdog). --size WxH, --samples N (frames summed), --par name=value,... (surface: page/surface.js's SKIN; march: scene.mjs's CHEAP,
 // its light's numbers by their own names; paths: scene.mjs's PATHS, bounces and similarAfter), --exposure X (surface, march).
 // --cell C: the generated cloud baked in cells of C m (default recipe.mjs's 56) over the same box, as an engine's bake at that
 // cell would hold it; --medium name=value,...: the field's medium changed (recipe.mjs's MEDIUM, a pair as noise1=150:2600;
@@ -97,6 +103,37 @@ function bricks(d, [nx, ny, nz]) {
 }
 
 const piece = lightName === 'piece' ? await pieceLight() : null;
+// the world's sea: its heights, and the highest over blocks of 4 texels (with the texel round them that a block's bilinear
+// look-ups read), then over blocks each twice as wide
+const seaName = opt('sea', '');
+let sea = null;
+if (seaName) {
+  if (!piece) throw new Error('--sea is for paths --light piece');
+  const base = join(HERE, 'out', 'seas', seaName), info = JSON.parse(readFileSync(base + '.json', 'utf8')), raw = readFileSync(base + '.f32');
+  const n = info.n, h = new Float32Array(raw.buffer, raw.byteOffset, n * n), levels = [];
+  // (the texture: the height, its slope along x and along z, by central differences)
+  const hs = new Float32Array(n * n * 4), at = (x, y) => h[Math.min(Math.max(y, 0), n - 1) * n + Math.min(Math.max(x, 0), n - 1)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const o = (y * n + x) * 4;
+    hs[o] = h[y * n + x]; hs[o + 1] = (at(x + 1, y) - at(x - 1, y)) / (2 * info.texel); hs[o + 2] = (at(x, y + 1) - at(x, y - 1)) / (2 * info.texel);
+  }
+  let m = n / 4, top = new Float32Array(m * m);
+  for (let by = 0; by < m; by++) for (let bx = 0; bx < m; bx++) {
+    let v = -1e9;
+    for (let y = Math.max(by * 4 - 1, 0); y <= Math.min(by * 4 + 4, n - 1); y++) for (let x = Math.max(bx * 4 - 1, 0); x <= Math.min(bx * 4 + 4, n - 1); x++) v = Math.max(v, h[y * n + x]);
+    top[by * m + bx] = v;
+  }
+  levels.push(top);
+  while (m > 4) {
+    const k = m / 2, up = new Float32Array(k * k), was = levels.at(-1);
+    for (let y = 0; y < k; y++) for (let x = 0; x < k; x++) up[y * k + x] = Math.max(was[2 * y * m + 2 * x], was[2 * y * m + 2 * x + 1], was[(2 * y + 1) * m + 2 * x], was[(2 * y + 1) * m + 2 * x + 1]);
+    levels.push(up);
+    m = k;
+  }
+  const [cell, sizes, height] = opt('seaskin', '440:4:0.85').split(':').map(Number);
+  sea = { name: seaName, info, h: hs, levels, uniforms: [info.origin[0], info.origin[1], info.texel, 1, info.median, levels.at(-1).reduce((a, b) => Math.max(a, b)), 30, cell || 0, sizes || 0, height || 0, 0.5, 800] };
+  piece.uniforms.sea = sea.uniforms;
+}
 
 // ---- the cameras
 const ORBIT = 17000, AIM = 5600, FOVX = DISNEY.camera.fovx, VOLUME_ORBIT = 670;
@@ -104,6 +141,11 @@ const ORBIT = 17000, AIM = 5600, FOVX = DISNEY.camera.fovx, VOLUME_ORBIT = 670;
 // 0.27 a metre, thicker than a real cumulus's 0.05 to 0.12, as the cloud was drawn), and how deep its foot stands in the sea
 const PIECE_SCALE = 15, PIECE_FOOT = 150;
 function cameraOf(view, cloud) {
+  if (view === 'engine') {
+    const e = JSON.parse(readFileSync(opt('camera', ''), 'utf8')).cam, [fx, fz] = cloud.from ?? [0, 0], lift = cloud.lift ?? 0;
+    const cam = [e.pos[0] - fx, e.pos[1] + lift, e.pos[2] - fz];
+    return { name: 'engine', cam, look: cam.map((v, i) => v + e.fwd[i] * 1000), up: e.up, fovx: e.fovx };
+  }
   if (cloud.volume) {
     if (view === 'scene' && !piece) return { name: view, ...DISNEY.camera };
     const [az, height, far] = view.split(':').map(Number);
@@ -140,6 +182,13 @@ for (let i = 0; i < 65536; i++) { const e = (i >> 10) & 31, m = i & 1023, v = e 
 const shots = [];
 try {
   if (piece) await page.evaluate((o) => window.bench.setSky(o), piece.sky);
+  if (sea) {
+    await page.exposeFunction('__seaSlab', (level, y0, rows) => {
+      const a = level < 0 ? sea.h : sea.levels[level], w = level < 0 ? sea.info.n : sea.info.n / 4 >> level, k = level < 0 ? 4 : 1;
+      return Buffer.from(a.buffer, a.byteOffset + y0 * w * 4 * k, rows * w * 4 * k).toString('base64');
+    });
+    await page.evaluate((o) => window.bench.setSea(o), { n: sea.info.n, levels: sea.levels.length });
+  }
   const sun = piece ? piece.sun : DISNEY.sun;
   for (const cloud of clouds) {
     let medium;
@@ -187,11 +236,11 @@ try {
         const CH = 12, sum = new Float32Array(W * H * CH), limits = { ...PATHS, ...par };
         for (let done = 0; done < samples; done += 8) {
           const b = bytes(await page.evaluate((o) => window.bench.paths(o), { medium, cam: view.cam, look: view.look, up: view.up, fovx: fovx(view), w: W, h: H,
-            samples: Math.min(8, samples - done), first: done, sun, ...limits, piece: piece?.uniforms }));
+            samples: Math.min(8, samples - done), first: done, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000) }));
           const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * CH);
           for (let t = 0; t < CH / 4; t++) for (let p = 0; p < W * H; p++) for (let c = 0; c < 4; c++) { const v = half[bits[(t * W * H + p) * 4 + c]]; if (Number.isFinite(v)) sum[p * CH + t * 4 + c] += v; }
         }
-        const frame = { w: W, h: H, channels: CH, samples, view: { ...view, fovx: fovx(view) }, medium, sun, ...limits, light: lightName, ...(piece ? { piece: piece.uniforms } : {}) };
+        const frame = { w: W, h: H, channels: CH, samples, view: { ...view, fovx: fovx(view) }, medium, sun, ...limits, light: lightName, ...(piece ? { piece: piece.uniforms } : {}), ...(sea ? { sea: { name: sea.name, place: sea.info.place, skin: opt('seaskin', '440:4:0.85') } } : {}) };
         writeFileSync(join(out, name + '.f32'), new Uint8Array(sum.buffer));
         writeFileSync(join(out, name + '.json'), JSON.stringify(frame));
         if (piece) {

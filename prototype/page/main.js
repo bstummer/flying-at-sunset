@@ -4,6 +4,7 @@
 //   march(options)    a medium under the cheap light (march.js) -> pixels
 //   paths(options)    a medium path traced (paths.js) -> the sums, raw
 //   setSky(sky)       the piece's sky, for paths in its light
+//   setSea(sea)       the world's sea for paths in its light, in place of the flat deck (null: the deck again)
 // Pixels come back as base64 text.
 
 import { init } from './gpu.js';
@@ -11,12 +12,12 @@ import { makeCommon } from './common.js';
 import { bake } from './bake.js';
 import { surface } from './surface.js';
 import { march } from './march.js';
-import { paths, setSky } from './paths.js';
+import { paths, setSky, setSea } from './paths.js';
 
 try {
   await init();
   await makeCommon();
-  window.bench = { bake, surface, march, paths, setSky };
+  window.bench = { bake, surface, march, paths, setSky, setSea };
   window.__ready = true;
 } catch (e) {
   console.error('the page did not start: ' + e.message);
