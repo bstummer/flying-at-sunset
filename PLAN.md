@@ -3071,6 +3071,20 @@ fine-celled deck, not smooth mounds.
 
 ## Known issues and ideas
 
+- **Use more of the device** (the author, 2026-12-01: GPU memory may be spent generously, scaled
+  by what the device has). Today: ~141 MB of volumes and tables plus ~55 bytes a canvas pixel of
+  targets (~250 MB at 1080p), one world worker, core WebGPU's limits, one optional feature
+  (timestamps). WebGPU hides how much memory there is: pick a tier (phone, integrated, discrete)
+  from the adapter's info and limits, the core count, `navigator.deviceMemory` (Chrome, capped at
+  8 GB) and a short speed test, the out-of-memory fallback stepping down (past real memory a
+  browser may page and slow rather than fail). What it buys: the far levels finer and farther (the
+  256 m level first, +28 MB), a baked light volume (the whole cloud's light), a finer sun map and
+  shadow volume; not finer near shapes (step 1) and not frame time. For the port (step 5): memory
+  by tier; a pool of world workers by `navigator.hardwareConcurrency` (the prototype's clouds have
+  ~1,700 blobs, a world tower ~100 bubbles); more textures a shader where the adapter allows them
+  (16 in core, 32 to 48 on most desktops), the core layout as the fallback. Apart: `shader-f16`
+  where present, to speed the trace on integrated GPUs. Not worth it: RAM (not a limit), capping
+  120 Hz screens at 60, keeping the world between visits.
 - **A whole cloud's light is a gain** (2026-12-01, the prototype's step 4c): the trace's light,
   fitted to simple shapes, gives a whole tower half a path tracer's light, and `CLOUD_SUN_GAIN` 1.8
   and `CLOUD_SKY_GAIN` 1.4 make that up evenly, where the shortfall is not even (the sunlit faces
