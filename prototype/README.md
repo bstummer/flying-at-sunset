@@ -146,6 +146,7 @@ author's eye on a sheet outranks a score. `tools/crop.mjs` cuts the same place o
 render.mjs            the command: a cloud, a renderer, cameras -> pictures in out/<label>/
 check.mjs, check.json the bench against itself: every renderer must give the bytes it gave before
 scene.mjs             Disney's scene (camera, sun, medium), its picture's sky, the fitted light, the cheap light's numbers
+research.md           the survey of the sources before the prototype (2026-11-27): background, its recommendation overtaken
 cloud/                a generated cloud, in Node: its mass (mass.mjs), its bake and its medium (recipe.mjs)
 page/                 the WebGPU page render.mjs drives: the bake, the three renderers, their shaders
 lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the piece's light

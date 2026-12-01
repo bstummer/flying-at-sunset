@@ -22,7 +22,7 @@ primitives under noise read as the primitive (an egg, a thumb, a drum) or as the
 (popcorn), and three sessions of rules only moved the fault. So: work the cloud out outside the
 engine, before blind reviewers; nothing goes into the engine before the prototype is clearly ahead.
 
-**The research** (2026-11-27, `screenshots/prototype/research.md`): Nubis³ (Guerrilla, 2023) is
+**The research** (2026-11-27, [prototype/research.md](prototype/research.md)): Nubis³ (Guerrilla, 2023) is
 the one real-time fly-through with nested billows, its shapes offline fluid simulations an artist
 composites (a kit of shapes: against the rules). No public source shows turrets of different
 heights out of a procedural generator in real time. Houdini's chain (spheres, spheres on them,
