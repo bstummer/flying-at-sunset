@@ -50,11 +50,11 @@ self.onmessage = ({ data: m }) => {
     warm(p.x || 0, p.z || 0);
   }
 };
-// the cells every level's window around (x, z) asks for (half 128 cells, the bird a few off its
+// the cells every level's window around (x, z) asks for (half its columns, the bird a few off its
 // centre, and the bubbles' pad), the coarsest level's first (across its 524 km they take seconds)
 function warm(x, z) {
   for (let l = CLIP_LEVELS.length - 1; l >= 0; l--) {
-    const L = CLIP_LEVELS[l], h = 132 * L.cell + L.maxD + 300;
+    const L = CLIP_LEVELS[l], h = (L.n / 2 + 4) * L.cell + L.maxD + 300;
     forEachSys(x - h, z - h, x + h, z + h, () => {}, l === CLIP_LEVELS.length - 1);
   }
 }

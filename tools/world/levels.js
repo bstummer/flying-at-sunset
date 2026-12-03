@@ -3,7 +3,7 @@
 // the sea and the bubbles united as shaders/bake.wgsl unites them), read
 // as the trace reads them (trilinear), and compared column by column at the finer level's cells: the
 // top surface's height, the cloud's thickness above the sea level, the towers' peaks, the domes each
-// level takes. The trace dithers between two levels over a handover (7–10 and 40–55 km): where they
+// level takes. The trace dithers between two levels over a handover (10–13 and 34–44 km): where they
 // disagree, a lattice; a tower one level lacks pops in there.
 //
 //   node tools/world/levels.js [x,z ...] [--pairs 01,12] [--half01 m] [--half12 m]

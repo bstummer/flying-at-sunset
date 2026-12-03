@@ -49,7 +49,8 @@ const JOBS = {
       return s / (n * n);
     };
     let coarse = 0, finer = 0;
-    for (const [bi, bj] of [[-16, -16], [0, -16], [-16, 0], [16, -32]]) { coarse += mean(2, bi, bj, 16); finer += mean(1, 4 * bi, 4 * bj, 64); }
+    const r = W.CLIP_LEVELS[2].cell / W.CLIP_LEVELS[1].cell;
+    for (const [bi, bj] of [[-16, -16], [0, -16], [-16, 0], [16, -32]]) { coarse += mean(2, bi, bj, 16); finer += mean(1, r * bi, r * bj, 16 * r); }
     return { coarse, finer };
   },
   // the towers within 120 km; the spawn draw's verdict, and the living towers over 8.5 km within

@@ -56,7 +56,7 @@ export function fingerprint(W) {
   for (const [l, L] of W.CLIP_LEVELS.entries()) {
     const chunk = CHUNK[l];
     const cols = [], bubs = [];
-    const blocks = L.lod === 0 ? [[-32, -32], [0, -64], [112, -192], [176, -224]] : L.lod === 1 ? [[-32, -32], [0, -32], [32, -64], [64, -32]] : [[-16, -16], [0, 0], [16, -32]];
+    const blocks = L.lod === 0 ? [[-32, -32], [0, -64], [112, -192], [176, -224]] : L.lod === 1 ? [[-64, -64], [0, -64], [64, -128], [128, -64]] : [[-16, -16], [0, 0], [16, -32]];
     for (const [gi, gj] of blocks) {
       const out = new Float32Array(chunk * chunk * 4);
       W.fillColumns(L.cell, L.lod, gi, gj, chunk, chunk, out);

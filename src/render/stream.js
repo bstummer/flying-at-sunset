@@ -1,9 +1,9 @@
 // The streamed world volumes: clipmaps around the camera
 //
-// LEVELS: three levels (cells of 128 m, 512 m and 2 km, reaching ±16, ±65 and ±262 km), each a
-// 256×256×nz distance volume of the large shapes, one of their billows (how big and how lively
-// those of the nearest bubble are) and a 256×256 map of column data, centred on the
-// camera and addressed toroidally: once the camera is more than `step` cells off its centre the
+// LEVELS: three levels (cells of 128 m, 256 m and 2 km, 256, 384 and 256 across: reaching ±16, ±49
+// and ±262 km), each an n×n×nz distance volume of the large shapes, one of their billows (how big
+// and how lively those of the nearest bubble are) and an n×n map of column data, centred on the
+// camera and addressed toroidally (texels wrap modulo n; the shaders' sampler repeats): once the camera is more than `step` cells off its centre the
 // window shifts, and only the blocks that entered it are made. TSVL, the shadow volume (the optical depth toward the
 // sun, through the cloud a texel sits in and through the clouds beyond it: the light takes the first past the light
 // march's reach, the second past the sun map's window, render/sunmap.js), is marched through the coarser levels and
@@ -30,21 +30,22 @@ import { NOUT, TSV_ROW } from '../shaders/volumes.js';
 import { worldGC } from '../world/cells.js';
 import { P, T } from './setup.js';
 
-// Each level: a 3D distance volume of the large shapes and a 2D map of column data, 256 cells
+// Each level: a 3D distance volume of the large shapes and a 2D map of column data, n cells
 // across, addressed toroidally: when the camera has moved a few cells, the window shifts and only
 // the cells that entered it are generated and baked. Until a shift is baked the level is valid
 // only where the old and new windows overlap (the shaders fall back to a coarser level).
 // Render space = world minus an origin snapped to ORIGIN_Q (keeps float precision on endless flights).
-const CLIP_N = 256, CLIP_M = CLIP_N - 1;
-// (the grids: constants.js; step: how far the camera may wander off the centre, chunk: a block)
-export const LEVELS = CLIP_LEVELS.map((L, k) => ({ ...L, step: [16, 8, 4][k], chunk: [32, 32, 16][k] }));
-export const TSVL = { cell: 768, cellV: 360, nz: 40, step: 8, chunk: 32, tsv: true };
+// (the grids: constants.js; step: how far the camera may wander off the centre, 2 to 8 km; chunk: a
+// block, which divides n)
+export const LEVELS = CLIP_LEVELS.map((L, k) => ({ ...L, step: [16, 16, 4][k], chunk: [32, 32, 16][k] }));
+export const TSVL = { cell: 768, cellV: 360, nz: 40, n: 256, step: 8, chunk: 32, tsv: true };
+const wrap = (i, n) => ((i % n) + n) % n;
 const TU = GPUTextureUsage;
 for (const L of [...LEVELS, TSVL]) {
-  L.vol = texture(CLIP_N, CLIP_N, L.tsv ? 'rg16float' : 'r16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | (L.tsv ? TU.COPY_DST : TU.RENDER_ATTACHMENT) });
+  L.vol = texture(L.n, L.n, L.tsv ? 'rg16float' : 'r16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | (L.tsv ? TU.COPY_DST : TU.RENDER_ATTACHMENT) });
   if (!L.tsv) {
-    L.bs = texture(CLIP_N, CLIP_N, 'rg16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | TU.RENDER_ATTACHMENT });
-    L.col = texture(CLIP_N, CLIP_N, 'rgba16float', { usage: TU.TEXTURE_BINDING | TU.COPY_DST | TU.COPY_SRC });
+    L.bs = texture(L.n, L.n, 'rg16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | TU.RENDER_ATTACHMENT });
+    L.col = texture(L.n, L.n, 'rgba16float', { usage: TU.TEXTURE_BINDING | TU.COPY_DST | TU.COPY_SRC });
   }
   L.gi = null; L.gj = 0; L.valid = null; L.pending = 0;
 }
@@ -87,27 +88,27 @@ function queueBatch(L, blocks) {
 // keep a level's window centred on the camera (within +-step cells), queueing what enters it
 function shiftLevel(L, cx, cz) {
   if (L.pending) return;
-  const h = CLIP_N / 2, ci = Math.floor(cx / L.cell), cj = Math.floor(cz / L.cell);
+  const N = L.n, h = N / 2, ci = Math.floor(cx / L.cell), cj = Math.floor(cz / L.cell);
   if (L.gi !== null && Math.abs(ci - (L.gi + h)) <= L.step && Math.abs(cj - (L.gj + h)) <= L.step) return;
   const ti = Math.round((ci - h) / L.step) * L.step, tj = Math.round((cj - h) / L.step) * L.step;
   const blocks = [];
-  if (L.gi === null || Math.abs(ti - L.gi) >= CLIP_N || Math.abs(tj - L.gj) >= CLIP_N) {
+  if (L.gi === null || Math.abs(ti - L.gi) >= N || Math.abs(tj - L.gj) >= N) {
     L.valid = null;
-    rectBlocks(L, ti, tj, ti + CLIP_N, tj + CLIP_N, blocks);
+    rectBlocks(L, ti, tj, ti + N, tj + N, blocks);
   } else {
     const oi = L.gi, oj = L.gj, e = L.tsv ? 0 : 1;
     // the columns that entered, then the rows that entered (within the columns kept); each with
     // the old edge beside it (e), baked when its neighbours were the far side's
-    if (ti > oi) rectBlocks(L, oi + CLIP_N - e, tj, ti + CLIP_N, tj + CLIP_N, blocks);
-    else if (ti < oi) rectBlocks(L, ti, tj, oi + e, tj + CLIP_N, blocks);
-    const ki0 = Math.max(oi, ti), ki1 = Math.min(oi, ti) + CLIP_N;
-    if (tj > oj) rectBlocks(L, ki0, oj + CLIP_N - e, ki1, tj + CLIP_N, blocks);
+    if (ti > oi) rectBlocks(L, oi + N - e, tj, ti + N, tj + N, blocks);
+    else if (ti < oi) rectBlocks(L, ti, tj, oi + e, tj + N, blocks);
+    const ki0 = Math.max(oi, ti), ki1 = Math.min(oi, ti) + N;
+    if (tj > oj) rectBlocks(L, ki0, oj + N - e, ki1, tj + N, blocks);
     else if (tj < oj) rectBlocks(L, ki0, tj, ki1, oj + e, blocks);
-    if (L.valid) L.valid = [Math.max(L.valid[0], ti), Math.max(L.valid[1], tj), Math.min(L.valid[2], ti + CLIP_N), Math.min(L.valid[3], tj + CLIP_N)];
+    if (L.valid) L.valid = [Math.max(L.valid[0], ti), Math.max(L.valid[1], tj), Math.min(L.valid[2], ti + N), Math.min(L.valid[3], tj + N)];
   }
   L.gi = ti; L.gj = tj;
   L.pending = queueBatch(L, blocks);
-  if (!L.pending) L.valid = [ti, tj, ti + CLIP_N, tj + CLIP_N];
+  if (!L.pending) L.valid = [ti, tj, ti + N, tj + N];
 }
 // What a job's GPU work costs, estimated (ms one NVIDIA laptop's GPU took; BAKES scales them to
 // this one's): a bake pass (NOUT slices of a block) loops over the block's bubbles in every
@@ -121,7 +122,7 @@ function bakeCost(job) {
 }
 // run a job, or `passes` more passes of a block's bake (0: all of it); true once it is done
 function runJob(job, O, passes = 0) {
-  const L = job.L, tx = job.gi & CLIP_M, ty = job.gj & CLIP_M;
+  const L = job.L, tx = wrap(job.gi, L.n), ty = wrap(job.gj, L.n);
   if (job.fill) {
     // column data of the block
     device.queue.writeTexture({ texture: L.col.tex, origin: [tx, ty] }, job.req.reply.col, { bytesPerRow: job.ni * 8 }, [job.ni, job.nj]);
@@ -143,14 +144,14 @@ function runJob(job, O, passes = 0) {
     const b0 = bubUsed;
     if (nb) device.queue.writeBuffer(T.bub.buf, b0 * 48, bub);
     bubUsed += nb;
-    const vals = { tCol: L.col, bBub: T.bub, nb, b0, tex0: [tx, ty], cellH: L.cell, cellV: L.cellV, maxD: L.maxD, mask: CLIP_M, z0: 0 };
+    const vals = { tCol: L.col, bBub: T.bub, nb, b0, tex0: [tx, ty], cellH: L.cell, cellV: L.cellV, maxD: L.maxD, n: L.n, z0: 0 };
     const viewport = [tx, ty, job.ni, job.nj], z1 = passes ? Math.min(L.nz, (job.z ?? 0) + passes * NOUT) : L.nz;
     for (let z = job.z ?? 0; z < z1; z += NOUT) { vals.z0 = z; pass(P.bake, [...slices(L.vol, z, NOUT), ...slices(L.bs, z, NOUT)], vals, { viewport }); }
     job.z = z1;
     if (z1 < L.nz) return false;
   }
   worldStats.jobs++;
-  if (--L.pending === 0) L.valid = [L.gi, L.gj, L.gi + CLIP_N, L.gj + CLIP_N];
+  if (--L.pending === 0) L.valid = [L.gi, L.gj, L.gi + L.n, L.gj + L.n];
   return true;
 }
 // Once a frame, after the camera moved (main.js): shift the windows (coarse levels first; the
@@ -199,7 +200,7 @@ export function streamWorld(O, all) {
 const _lvA = new Float32Array(12), _lvV = new Float32Array(12);
 export function worldUniforms(O) {
   const map = (L, k, A, V) => {
-    const ext = CLIP_N * L.cell, fx = O[0] / ext, fz = O[2] / ext;
+    const ext = L.n * L.cell, fx = O[0] / ext, fz = O[2] / ext;
     A[k * 4] = 1 / ext; A[k * 4 + 1] = fx - Math.floor(fx); A[k * 4 + 2] = fz - Math.floor(fz); A[k * 4 + 3] = 1 / (L.nz * L.cellV);
     const v = L.valid, m = 2;   // keep two cells clear of the window edge (interpolation)
     if (v) { V[k * 4] = (v[0] + m) * L.cell - O[0]; V[k * 4 + 1] = (v[1] + m) * L.cell - O[2]; V[k * 4 + 2] = (v[2] - m) * L.cell - O[0]; V[k * 4 + 3] = (v[3] - m) * L.cell - O[2]; }

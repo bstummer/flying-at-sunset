@@ -928,7 +928,7 @@ fine-celled deck, not smooth mounds.
 ## Known issues and ideas
 
 - **Use more of the device** (the author, 2026-12-01: GPU memory may be spent generously, scaled
-  by what the device has). Today: ~141 MB of volumes and tables plus ~55 bytes a canvas pixel of
+  by what the device has). Today: ~169 MB of volumes and tables plus ~55 bytes a canvas pixel of
   targets (~250 MB at 1080p), one world worker, core WebGPU's limits, one optional feature
   (timestamps). WebGPU hides how much memory there is: pick a tier (phone, integrated, discrete)
   from the adapter's info and limits, the core count, `navigator.deviceMemory` (Chrome, capped at
@@ -973,11 +973,12 @@ fine-celled deck, not smooth mounds.
   dominate profiles). The patch of domes keeps ahead at top speed with ~25× to spare on the laptop;
   on a far slower CPU the page would grow the cells under the bird itself: a stall. The worker
   carries its own copy of the world's code (the page ≈ 19 KB larger).
-- **GPU memory** (counted from the formats): 141 MB made at the start that never shrinks, and 55
+- **GPU memory** (counted from the formats): 169 MB made at the start that never shrinks (141 before
+  the middle level's 256 m cells, 2026-12-03), and 55
   bytes a canvas pixel of targets (114 MB at 1920×1080, ~130 MB at the 2.3 Mpx cap). If the first
   runs out the page says so; the targets retry smaller. A third of the targets' is the bird's 4×
   multisampled box (a third of the canvas). What a small device could go without, largest first
-  (not done until a device's numbers ask for it): the billow volumes (L0 29 MB, L1 15, L2 8,
+  (not done until a device's numbers ask for it): the billow volumes (L0 29 MB, L1 33, L2 8,
   rg16float: as rg8unorm half, the streaming check's tolerance with it), the shape noise (17 MB,
   rgba16float: its signed distances would terrace in 8 bits), the sun map's fine level (14 MB), the
   shadow volume (10 MB), the bird's box (2× multisampling, or a smaller box), its shadow map (4 MB),
@@ -1022,8 +1023,8 @@ fine-celled deck, not smooth mounds.
     burnt to flat white; a haze band cuts every tower off the sea, so its broad foot is not seen.
   - *The build's*: every tower is one closed hull, seen whole from afar an egg, a dome or a
     thumb (the author, 2026-11-27; the view `mound`, whose towers stand 50 to 70 km off: beyond
-    ~12 km the middle level's 512 m cells hold no turret under ~1 km, and the far level's 2 km
-    cells hold smooth bodies), where the photographs (above) have turrets of clearly different
+    ~12 km the middle level's cells, 512 m until 2026-12-03 and 256 m since, out to 44 km, hold no
+    turret under ~1 km, and the far level's 2 km cells hold smooth bodies), where the photographs (above) have turrets of clearly different
     heights with deep, dark clefts or sky between them, three or four generations deep. The
     sea's great heaps are one dome under one size of lump (`mound`). **Nothing is ragged**: no
     hooks, scraps, tongues or dissolving flanks; three attempts failed (decisions), and it
@@ -1034,8 +1035,11 @@ fine-celled deck, not smooth mounds.
   - *To fly under* (the vision asks for it; the reviewers call every overhang a fault): only under
     a turret of a tower leaning in strongly sheared air; `under` picks the roomiest such place,
     600–850 m of clear air.
-  - *The far level* (beyond 40–55 km) takes a tower's body and its turrets of 1.4 km or more: its
-    cloud over the sea +4% against the middle level (−5% before), towers 3–6% lower there.
+  - *The far level* (beyond 34–44 km since the middle level's 256 m cells, 40–55 km before) takes a
+    tower's body and its turrets of 1.4 km or more: its cloud over the sea +11–16% against the
+    middle level's, at 256 m cells as at 512, towers 1–3% lower there (`tools/world/levels.js`). Between 44 and 55 km it now
+    stands where 512 m cells stood: the middle level at 512 columns (±65 km, +66 MB in place of
+    +28) would keep 256 m cells to 55 km, if those distances ask for it.
   - *Loading*: the first frame 0.4 s later on the laptop (3.9 s; the heaps take the worker
     longer to grow); a phone's is unmeasured.
   - *Unmeasured*: the phone (`?bench`), and motion: the towers were judged in stills.
@@ -1109,10 +1113,11 @@ fine-celled deck, not smooth mounds.
   the world is calm air with only the sea and its heaps. Since leg 14 every seed 1–20 starts with its
   first tower ahead (`tests/world.test.js`), in 50–165 ms of the worker's time. The author: other
   seeds' starts don't matter (2026-11-24).
-- **A lattice at the level handovers** (~10–13 and ~40–55 km: `away`'s middle distance, the retired `anvil`'s
+- **A lattice at the level handovers** (~10–13 and ~34–44 km: `away`'s middle distance, the retired `anvil`'s
   far sea): pixels dither between two levels; the history averages it at rest, 12-frame captures
-  show it. At 40–55 km it is L2's 2 km columns; at 10–13 km L1's billows, sized from 512 m cells,
-  rounder and larger than L0's. Levers: blending (+12–18%, decisions), L1's billow sizes nearer L0's
+  show it. At 34–44 km it is L2's 2 km columns; at 10–13 km L1's billows, rounder and larger than
+  L0's (since L1's 256 m cells the two levels' tops differ by 21–31 m at the 90th percentile, 68–73
+  m with 512 m cells: `tools/world/levels.js`). Levers: blending (+12–18%, decisions), L1's billow sizes nearer L0's
   (untried). The same dither showed as a checkerboard on thin far cloud in the first frames, before
   the history averaged it: the canvas fades in from the 10th frame since leg 14.
 - **The grain** in flight (tools/measure.js): 0.06–0.72% of a frame over the motion strip, 0.54 and

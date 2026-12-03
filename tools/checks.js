@@ -473,7 +473,7 @@ async function checkOutOfMemory(browser, { fail, note, problems }) {
 // Per clipmap level (and the shadow volume): its window, whether it has settled, and per texel
 // column (all slices) the column map's hash and the volume's mean, for comparing two pages.
 const readLevels = async () => {
-  const D = window.__debug, N = 256;
+  const D = window.__debug;
   const base64 = (array) => {
     const bytes = new Uint8Array(array.buffer);
     let s = '';
@@ -485,6 +485,7 @@ const readLevels = async () => {
   // (a clipmap's billows, their scale and liveliness, are a volume of their own)
   for (const [name, L] of [...levels]) if (L.bs) levels.push([name + ' billows', { ...L, vol: L.bs, col: null, second: ' lively' }]);
   for (const [name, L] of levels) {
+    const N = L.n;
     const vol = await D.readTexture(L.vol, 0, L.nz); // slice after slice, rows packed, the channels of a texel together
     // (a channel each: the shadow volume's through the cloud a texel is in, and through those beyond;
     // the billows' scale and liveliness)
@@ -497,7 +498,7 @@ const readLevels = async () => {
       for (let k = 0; k < bits.length; k++) col[k >> 2] = Math.imul(col[k >> 2] ^ bits[k], 16777619);
     }
     means.forEach((mean, c) => {
-      out[name + (c ? L.second ?? ' beyond' : '')] = { gi: L.gi, gj: L.gj, step: L.step, pending: L.pending, valid: L.valid, mean: base64(mean), col: col && base64(col) };
+      out[name + (c ? L.second ?? ' beyond' : '')] = { n: N, gi: L.gi, gj: L.gj, step: L.step, pending: L.pending, valid: L.valid, mean: base64(mean), col: col && base64(col) };
     });
   }
   // (the sun map's levels: each one's window, and per texel column along the sun's way and across
@@ -518,7 +519,7 @@ const readLevels = async () => {
 // marched through them as they were when it was baked (its channels: through the cloud a texel is
 // in, up to 30, and through the clouds beyond, up to 14). The first flips where the edge of L1's
 // window crosses a texel's march (L1 and L2 disagree there whether the march is still in its cloud):
-// up to ~11 at texels by that edge, 65 km out.
+// up to ~11 at texels by that edge, 49 km out.
 const VOLUME_TOLERANCE = { L0: 0.5, L1: 0.5, L2: 0.5, 'L0 billows': 2, 'L1 billows': 2, 'L2 billows': 2, 'L0 billows lively': 0.01, 'L1 billows lively': 0.01, 'L2 billows lively': 0.01, shadow: 15, 'shadow beyond': 10 };
 
 async function checkStreaming(browser, { fail, note, problems, outDir }) {
@@ -606,12 +607,13 @@ export function compareLevels(a, b) {
   const decode = (s, Type) => (s ? new Type(Uint8Array.from(Buffer.from(s, 'base64')).buffer) : null);
   const [ca, cb] = [a.col, b.col].map((s) => decode(s, Uint32Array));
   const [ma, mb] = [a.mean, b.mean].map((s) => decode(s, Float64Array));
-  const i0 = Math.max(a.gi, b.gi) + 1, i1 = Math.min(a.gi, b.gi) + 255;
-  const j0 = Math.max(a.gj, b.gj) + 1, j1 = Math.min(a.gj, b.gj) + 255;
+  const N = a.n ?? 256, wrap = (i) => ((i % N) + N) % N;
+  const i0 = Math.max(a.gi, b.gi) + 1, i1 = Math.min(a.gi, b.gi) + N - 1;
+  const j0 = Math.max(a.gj, b.gj) + 1, j1 = Math.min(a.gj, b.gj) + N - 1;
   let compared = 0, columnsDiffer = 0, volumeMax = 0, worst = null;
   for (let j = j0; j < j1; j++) {
     for (let i = i0; i < i1; i++) {
-      const p = (j & 255) * 256 + (i & 255);
+      const p = wrap(j) * N + wrap(i);
       compared++;
       if (ca && ca[p] !== cb[p]) columnsDiffer++;
       const d = Math.abs(ma[p] - mb[p]);
@@ -693,7 +695,7 @@ async function checkVolumes(browser, { fail, note, problems }) {
     await page.goto(pageUrl({ test: '', frames: '2', w: '160', h: '90' }));
     await until(page, () => window.__done || window.__error);
     const res = await page.evaluate(async (root) => {
-      const D = window.__debug, N = 256, out = {};
+      const D = window.__debug, out = {};
       for (const [name, L] of [['L0', D.LEVELS[0]], ['L1', D.LEVELS[1]], ['L2', D.LEVELS[2]], ['shadow', D.TSVL]]) {
         const v = await D.readTexture(L.vol, 0, L.nz); // the channels of each texel, slice after slice
         const top = (L.nz - 1) * (v.length / L.nz);
@@ -718,7 +720,7 @@ async function checkVolumes(browser, { fail, note, problems }) {
       for (const [name, L] of [['L0', D.LEVELS[0]], ['L1', D.LEVELS[1]], ['L2', D.LEVELS[2]]]) {
         const c = await D.readTexture(L.col);
         let bad = 0, sunk = 0, lowest = Infinity;
-        for (let p = 0; p < N * N; p++) {
+        for (let p = 0; p < L.n * L.n; p++) {
           for (let k = 0; k < 4; k++) if (!Number.isFinite(c[p * 4 + k])) bad++;
           if (c[p * 4] < c[p * 4 + 3] - 1) sunk++; // (half floats)
           lowest = Math.min(lowest, c[p * 4]);

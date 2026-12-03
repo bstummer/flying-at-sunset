@@ -49,12 +49,15 @@ export const CIRRUS_H = 9800, CIRRUS_TILE = 32000, LAYER_H0 = 6300, LAYER_H1 = 7
 // the light in it)
 export const SIGMA = 0.07, CLOUD_EDGE0 = 0.5, CLOUD_EDGE_W = 40;
 // The clipmap levels' grids (render/stream.js; tools/world/levels.js bakes them on the CPU): cells
-// (m) across and up, layers, the distance the bake clamps to, the smallest bubble each takes, and
-// the lod its column data is filled at (world/columns.js)
+// (m) across and up, layers, columns across (each level's window: ±16, ±49 and ±262 km), the
+// distance the bake clamps to, the smallest bubble each takes, and the lod its column data is
+// filled at (world/columns.js). (A field holds lobes four to five times its cell: the middle
+// level's 256 m keep a tower's 1 km lobes out to 45 km, its 512 m before lost them even from 30;
+// the prototype's step 1, PLAN.md)
 export const CLIP_LEVELS = [
-  { cell: 128, cellV: 128, nz: 112, maxD: 1200, minBR: 0, lod: 0 },
-  { cell: 512, cellV: 256, nz: 56, maxD: 4000, minBR: 200, lod: 1 },
-  { cell: 2048, cellV: 512, nz: 32, maxD: 12000, minBR: 900, lod: 2 },
+  { cell: 128, cellV: 128, nz: 112, n: 256, maxD: 1200, minBR: 0, lod: 0 },
+  { cell: 256, cellV: 256, nz: 56, n: 384, maxD: 4000, minBR: 200, lod: 1 },
+  { cell: 2048, cellV: 512, nz: 32, n: 256, maxD: 12000, minBR: 900, lod: 2 },
 ];
 // The sun map's grids (render/sunmap.js), a fine level and a coarse one around it: texels `da` m
 // across the sun's way, `dv` m apart in height along its rays and `dw` m along them; SM_NA, `nv`,

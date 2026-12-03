@@ -143,13 +143,17 @@ first.
    dark pits and smoky voids, near cloud like snow or rock. For c: part of the recipe's win may be
    its light, which shades a lobe softly where the engine gives each ball its own hard terminator.
    Then, in this order:
-   - **a. The far level at 256 m** (session 1, with the target and b): the middle level's cells
-     from 512 to 256 m, 384 x 384 columns (`CLIP_LEVELS`, `src/render/stream.js`: ±49 km, +28 MB),
-     its handover to the 2 km level within 45 km. First, because it changes every far view, and the
-     later pieces can only be judged far in a level that holds 1 km lobes. Nothing in it is taste:
-     `tools/world/levels.js`, the streaming and top-speed checks, the first frame's time, the bakes
-     against their estimate, memory. Memory by device tier and a pool of world workers only if
-     those numbers ask for them.
+   - **a. The far level at 256 m: done** (2026-12-03): the middle level's cells from 512 to 256 m,
+     384 x 384 columns (`CLIP_LEVELS`, `src/render/stream.js`: ±49 km, +28 MB, 169 MB to start),
+     its handover to the 2 km level at 34 to 44 km (40 to 55 before). First, because it changes
+     every far view, and the later pieces can only be judged far in a level that holds 1 km lobes.
+     The two near levels' tops now differ by 21 to 31 m at the 90th percentile at the 10 to 13 km
+     handover (68 to 73 m before: `tools/world/levels.js`); the trace costs the same (0 to +1%),
+     the first frame's bakes about 25 ms more on the laptop; verify passes (the streaming check's
+     middle level within 0.02 of a fresh start's). In the views little shows yet (`far`'s sea under
+     a tower's shadow where it was lit, the middle sea's heaps a little more defined): the gain is
+     for the skin's 1 km billows (c.1). Between 44 and 55 km the 2 km level now stands where 512 m
+     cells stood (PLAN.md, known issues). No memory tiers or worker pool: nothing asked for them.
    - **b. The shelf, measured: done** (2026-12-03, [tools/shelf.mjs](tools/shelf.mjs)): how much
      of a ring round a tower is cloud at each height, the engine's towers with their sea against
      `mass.mjs`. **The world's towers already stand on the broad body**: 1 to 2.5 km over a tower's

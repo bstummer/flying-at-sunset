@@ -73,6 +73,6 @@ export const NOUT = 4;
 // world/columns.js), from the b0th on. (A tower's largest lobes are the world's turrets,
 // world/thermals.js: grown here from noise, clipped to a shell, they were shelves on its flanks.)
 export const U_BAKE = {
-  nb: 'i32', b0: 'i32', z0: 'i32', mask: 'i32', tex0: 'vec2i', cellH: 'f32', cellV: 'f32', maxD: 'f32',
+  nb: 'i32', b0: 'i32', z0: 'i32', n: 'i32', tex0: 'vec2i', cellH: 'f32', cellV: 'f32', maxD: 'f32',
 };
 export { default as FS_BAKE } from './bake.wgsl';
