@@ -328,6 +328,7 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?view=1..5` | cloud transmittance, raw cloud light, depth, sun rays, bloom |
 | `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, lighting terms |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
+| `?nobird` | the world without the bird: the prototype's frames of the piece, set beside its path tracer's (`prototype/engine/capture.mjs`) |
 | `?sun=D` | the sun's height in degrees (default 7) |
 | `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
 | `?cpuprof` | with `?test`: `window.__gpu` sums the per-pass GPU times over the run (timestamp queries; `--profile`) |

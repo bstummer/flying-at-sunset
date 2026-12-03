@@ -130,7 +130,7 @@ export function render(time, dtFrame) {
 
   // --- bird
   tBegin('bird');
-  renderBird(time, curVP, birdRel);
+  if (!NO_BIRD) renderBird(time, curVP, birdRel);
   tEnd();
 
   // --- bloom
@@ -199,6 +199,7 @@ const TONEMAP = params.tm ?? 1, CONTRAST = params.con ?? 1.0;
 const VIEW = params.view ?? 0, DBG_MODE = params.dbg ?? 0;   // what goes into the final image (1..5), the cloud debug views (1..7)
 const JIT = params.jit ?? 0;   // (the test mode: the frame the jitter sequences start at)
 const RAW = params.raw;        // each frame's own trace, upsampled without the history: what the trace alone gives a frame
+const NO_BIRD = params.nobird; // the world without the bird (the prototype's frames, set beside its path tracer's)
 const HAZE_K = params.haze ?? 2.6e-5;
 const RAYS_K = params.rays ?? 0.18;
 const VEIL = params.veil ?? 0.05;   // the lens's veiling glare: the share of the frame's mean light spread over all of it

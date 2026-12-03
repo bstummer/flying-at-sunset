@@ -117,6 +117,13 @@ three or four sessions): the target traced on the world's own towers first, then
 256 m, the skin (the bench's large billows baked, its packed domes at render time), the shelf, the
 edge; each judged near (5 to 8 km) and far (30 to 45 km), the survey before and after. Memory by
 device tier and a worker pool only where its numbers ask (Known issues: use more of the device).
+**The target** (2026-12-03, `prototype/out/target/`): the recipe traced on the survey's first tall
+tower of seeds 7 and 3, near and far, from the engine's cameras with the towers round them, beat
+the engine's own frames in all four, blind (real 5.5 against 3.5, beautiful 5.75 against 5.25), on
+shape alone too; the engine kept the light (its cool shade, contrast and cast shadows against the
+tracer's peach and beige). The port goes ahead: the recipe's shapes into the engine's light. **The
+shelf, measured** (`prototype/tools/shelf.mjs`): the world's towers already stand on a body as
+broad as the bench's shelf made, so none is added (d waits on the target's frames).
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;

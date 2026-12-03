@@ -1,9 +1,11 @@
 // A tower of the piece's world as blobs for the bench, so the engine's mass and a generated one can be drawn by one renderer
 // from one camera in one light (like with like: a prototype judged at 10 m a pixel in daylight says little about the
 // engine's towers 30 km off under a 7 degree sun). The world's bubble and the bench's blob are the same ellipsoid.
-//   node prototype/engine/export-tower.mjs <name> x,z [x,z ...]      (metres; QS="seed=3" for another world, as tools/world/)
+//   node prototype/engine/export-tower.mjs <name> x,z [x,z ...] [--reach m]      (metres; QS="seed=3" for another world, as
+//   tools/world/)
 //   -> prototype/out/towers/<name>-<n>.json, for render.mjs --blobs
-// A tower: every bubble within 6.5 km of the place, moved so that the tallest top within 3 km stands at (0, 0) and the sea
+// A tower: every bubble within 6.5 km of the place (--reach: that far, for the towers round it as well; render.mjs --box to
+// hold them), moved so that the tallest top within 3 km stands at (0, 0) and the sea
 // there at the bench's base; a blob's age is 1 - how lively the world says the bubble still is. The json keeps how it was
 // moved (from: the world's x, z that came to lie at 0, 0; lift: m), for the sea round it (export-sea.mjs at those x, z with
 // --level at the base) and the engine's camera (render.mjs --camera).
@@ -14,12 +16,12 @@ import { fileURLToPath } from 'node:url';
 import { loadWorld } from '../../tools/world/load.js';
 import { BASE } from '../cloud/mass.mjs';
 
-const [name, ...places] = process.argv.slice(2);
-if (!name || !places.length) throw new Error('usage: node prototype/engine/export-tower.mjs <name> x,z [x,z ...]');
+const [name, ...rest] = process.argv.slice(2);
+const at = rest.indexOf('--reach'), REACH = at < 0 ? 6500 : +rest[at + 1], places = at < 0 ? rest : rest.filter((_, i) => i !== at && i !== at + 1);
+if (!name || !places.length || !(REACH > 0)) throw new Error('usage: node prototype/engine/export-tower.mjs <name> x,z [x,z ...] [--reach m]');
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'out', 'towers');
 mkdirSync(OUT, { recursive: true });
 const W = await loadWorld();
-const REACH = 6500;
 places.forEach((place, n) => {
   const [px, pz] = place.split(',').map(Number);
   const near = [];

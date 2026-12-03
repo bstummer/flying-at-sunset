@@ -27,7 +27,8 @@
 // the GPU's watchdog). --size WxH, --samples N (frames summed), --par name=value,... (surface: page/surface.js's SKIN; march: scene.mjs's CHEAP,
 // its light's numbers by their own names; paths: scene.mjs's PATHS, bounces and similarAfter), --exposure X (surface, march).
 // --cell C: the generated cloud baked in cells of C m (default recipe.mjs's 56) over the same box, as an engine's bake at that
-// cell would hold it; --medium name=value,...: the field's medium changed (recipe.mjs's MEDIUM, a pair as noise1=150:2600;
+// cell would hold it; --box W: the box W m to each side of the middle instead, and up to 14.4 km (for --blobs from
+// export-tower.mjs --reach: the towers round a place); --medium name=value,...: the field's medium changed (recipe.mjs's MEDIUM, a pair as noise1=150:2600;
 // edge0 the engine's profile, medium.js); --mass name=value,...: the generated cloud's massing changed (cloud/mass.mjs's
 // options: shelf, spread); --fovx F: an orbit's (A:H:D) horizontal field of view in degrees (the piece's angle a pixel: 74 over 960 px).
 // march --fit picture.png: the cheap light's numbers searched for the frame nearest a picture of the same view (lib/fit-cheap.mjs).
@@ -53,7 +54,11 @@ const [W, H] = opt('size', renderer === 'surface' ? '960x768' : '1332x720').spli
 const samples = +opt('samples', { surface: 24, march: 16, paths: 256 }[renderer]);
 const par = Object.fromEntries(opt('par', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, v.includes(':') ? v.split(':').map(Number) : +v]; }));
 const cell = +opt('cell', FIELD.cell);
-const bakeField = { ...FIELD, cell, dims: FIELD.dims.map((n) => Math.ceil(n * FIELD.cell / cell)) };
+// (--box W: a box W m to each side of the origin and up to 14.4 km, for a mass wider or taller than a generated cloud: the
+// engine's towers round a place, export-tower.mjs --reach)
+const box = +opt('box', 0);
+const bakeField = box ? { ...FIELD, cell, origin: [-box, FIELD.origin[1], -box], dims: [2 * box, 14400 - FIELD.origin[1], 2 * box].map((n) => Math.ceil(n / cell)) }
+  : { ...FIELD, cell, dims: FIELD.dims.map((n) => Math.ceil(n * FIELD.cell / cell)) };
 const fieldMedium = { ...MEDIUM, ...Object.fromEntries(opt('medium', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, v.includes(':') ? v.split(':').map(Number) : +v]; })) };
 const lightName = opt('light', 'disney');
 if (!['disney', 'piece'].includes(lightName) || (lightName === 'piece' && renderer !== 'paths')) throw new Error('--light: disney, or piece (paths only)');

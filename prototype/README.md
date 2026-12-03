@@ -126,7 +126,23 @@ first.
    best recipe from the engine's cameras (`engine/capture.mjs`, `--views engine`), with the shelf
    and without, beside the engine's own frames in a blind review. If the recipe doesn't beat the
    engine on the world's own towers, stop and rethink before porting; if it does, these are the
-   frames each piece is held to (`tools/like.mjs`, crops). Then, in this order:
+   frames each piece is held to (`tools/like.mjs`, crops).
+   **The target: done** (2026-12-03; `out/target/`: the sheet, the review and its key; how to make
+   it again under Commands). The nearest tall tower of the survey of seeds 7 and 3 (rising 9 and
+   11.3 km), from 10 to 12 km off its axis (6.5 to 7 km off its face) and from 40 to 41 km, the sun
+   behind and beside; the engine's frames without the bird (`?nobird`), the tracer's with every
+   tower within 25 km (`export-tower.mjs --reach`, `render.mjs --box`) and the world's sea, at 128 m
+   cells near and 256 m far, no shelf (b). **The recipe wins**: all four on the picture (one sure,
+   three leaning) and on the shape alone, real 5.5 against 3.5, beautiful 5.75 against 5.25. **The
+   engine keeps the light**: its cool blue-violet shade, its contrast and the towers' shadows on the
+   sea read as golden hour, the tracer's peach and beige shade does not (three of four, one a coin
+   toss). So the port brings the recipe's shapes into the engine's light, and the light a tower's
+   body carries (after the port) must not take the tracer's warm shade with it. What the recipe
+   still shows: towers with one fine scale of billows and few creases, interiors washed to haze up
+   close (where neither works), a sea of even puffs; the engine: towers of same-size balls with
+   dark pits and smoky voids, near cloud like snow or rock. For c: part of the recipe's win may be
+   its light, which shades a lobe softly where the engine gives each ball its own hard terminator.
+   Then, in this order:
    - **a. The far level at 256 m** (session 1, with the target and b): the middle level's cells
      from 512 to 256 m, 384 x 384 columns (`CLIP_LEVELS`, `src/render/stream.js`: ±49 km, +28 MB),
      its handover to the 2 km level within 45 km. First, because it changes every far view, and the
@@ -134,9 +150,13 @@ first.
      `tools/world/levels.js`, the streaming and top-speed checks, the first frame's time, the bakes
      against their estimate, memory. Memory by device tier and a pool of world workers only if
      those numbers ask for them.
-   - **b. The shelf, measured** (Node, minutes): how much of a ring round a tower is cloud at
-     each height, the engine's towers with their sea against `mass.mjs` at `shelf=2.5`. Either the
-     world's heaps round a tower already make the broad body, or this says what d must add.
+   - **b. The shelf, measured: done** (2026-12-03, [tools/shelf.mjs](tools/shelf.mjs)): how much
+     of a ring round a tower is cloud at each height, the engine's towers with their sea against
+     `mass.mjs`. **The world's towers already stand on the broad body**: 1 to 2.5 km over a tower's
+     foot, the ring 3 to 6 km from its axis is 45 to 99% cloud (the survey's towers rising 6 km or
+     more, seeds 7 and 3), where the bench's cloud has 32 to 98% at `shelf=2.5`, 14 to 67%
+     without it, and the open sea 0 to 9%. So the target traces the world's own mass, with no
+     shelf added, and d waits on what the target shows.
    - **c. The skin** (sessions 2 and 3, the largest change), in two steps, reviewed once both are
      in (the first alone is checked for faults and cost):
      1. the bench's two passes of large billows (`cloud/recipe.mjs`'s `PASSES`, 2.5 and 1 km)
@@ -155,11 +175,12 @@ first.
      Everything that reads `cloudSDF` sees the skin: the trace's skipping bound (the domes now
      move the surface in as well as out), the light march and the sky's taps, the sun map, the
      probe and the flight. If the trace goes over its budget, the finest size gives way first.
-   - **d. The shelf** (session 4), judged under the new skin, as the bench judged it: the broad
-     body a tall pulse's turrets rise from, 2.5 times taller, in `heap`
-     (`src/world/thermals.js`). It comes from a cause, not a part: the lowest stage, where most of
-     a column's thermals stop and their old cloud spreads. The world's tests hold (top-heavy,
-     leaning, the first tower ahead of the start), and the fingerprint is written again.
+   - **d. The shelf**: likely not needed (b; the target won without it). If the ported skin wants
+     it after all (session 4), judged under it as the bench judged it: the broad body a tall
+     pulse's turrets rise from, 2.5 times taller, in `heap` (`src/world/thermals.js`). It comes
+     from a cause, not a part: the lowest stage, where most of a column's thermals stop and their
+     old cloud spreads. The world's tests hold (top-heavy, leaning, the first tower ahead of the
+     start), and the fingerprint is written again.
    - **e. The edge**: the engine's profile stays (step 1); over the domes, the light's reference
      (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`).
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
@@ -188,8 +209,8 @@ lib/                  the page in headless Chromium (page.mjs), a path-traced fr
                       (piece.mjs) and its post, copied (piece-post.mjs), the cheap light's fit, an EXR read (exr.mjs)
 tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
                       the copied post to the piece and the tracer in the piece's light to the light's Monte Carlo (mc-check.mjs),
-                      set an engine's frame and the tracer's side by side (like.mjs), cut a
-                      crop and lay pictures out on a sheet
+                      set an engine's frame and the tracer's side by side (like.mjs), measure how broad a
+                      body a tower stands on (shelf.mjs), cut a crop and lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
 engine/               the piece's world for this bench: its towers as blobs, its sea as a height texture, a view of the
                       piece with its camera and its frame of linear light (capture.mjs)
@@ -250,6 +271,21 @@ node prototype/engine/export-tower.mjs giant -41660,35995          # prints wher
 node prototype/engine/export-sea.mjs giant -41681.7,36160.6 --level 2000
 node prototype/render.mjs paths s4c-giant --light piece --cell 128 --samples 256 --strip 10000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=300 --blobs prototype/out/towers/giant-0.json --sea giant --views engine --camera prototype/out/engine/giant.json --size 480x270
 node prototype/tools/like.mjs prototype/out/engine/giant.json prototype/out/s4c-giant/giant-0-engine.f32
+
+# the port's target (step 5): a view of the piece without the bird from a pose of its own (the weather: the survey's
+# poses.json), the tower and every one within 25 km as blobs, the sea round the tallest top export-tower names, and the
+# recipe traced from the engine's camera over a box that holds them (49 minutes at 256 samples near, at --cell 256 far 22;
+# --strip 40000 takes half the time of 10000). The target's four: t7near pose 16686,3066,-13815,-2.042,0.266,0 and
+# t7far 44759,4413,-28104,-2.042,0.043,0 round 7862,-9324 (seed 7); t3near 20231,3556,-14045,-2.042,0.292,0 and t3far
+# 39066,5256,-37001,-2.342,0.056,0 round 10142,-8910 (seed=3, QS="seed=3" for the exports)
+node prototype/engine/capture.mjs t7near --tower 7862,-9324 --query "nobird&freeze&weather=<the survey's>&pose=16686,3066,-13815,-2.042,0.266,0"
+node prototype/engine/export-tower.mjs t7 7862,-9324 --reach 25000
+node prototype/engine/export-sea.mjs t7 9800.8,-10436.1 --level 2000
+node prototype/render.mjs paths tgt-t7near --light piece --cell 128 --box 32000 --samples 256 --strip 40000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=300 --blobs prototype/out/towers/t7-0.json --sea t7 --views engine --camera prototype/out/engine/t7near.json --size 960x540
+node prototype/tools/like.mjs prototype/out/engine/t7near.json prototype/out/tgt-t7near/t7-0-engine.f32
+
+# how broad a body the world's towers stand on, against the bench's cloud with and without the shelf (a minute a seed)
+node prototype/tools/shelf.mjs --seed 3
 
 # the tracer in the piece's light against the light's Monte Carlo on sunlit balls, its own terms (a minute)
 node prototype/tools/mc-check.mjs

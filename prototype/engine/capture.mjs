@@ -1,8 +1,9 @@
 // A view of the built piece as the bench can set the path tracer beside it, like for like (README.md, step 4c): the frame of
 // linear light its post starts from (T.scene), its exposure, its camera, and the tower it looks at.
 //   node prototype/engine/capture.mjs <view> [--tower x,z] [--size 960x540] [--query dbg=7 --as name]
-//   (a view of tools/views.js; npm run build first; --query: more URL parameters, as ?dbg=7, the clouds lit by the sky alone;
-//   --as: the name to write under, else the view's)
+//   (a view of tools/views.js, or a name of your own with its place in --query, as pose=x,y,z,yaw,pitch,bank&seed=3&weather=...
+//   (a survey's poses.json has them); npm run build first; --query: more URL parameters, as ?dbg=7, the clouds lit by the sky
+//   alone, or nobird&freeze; --as: the name to write under, else the view's)
 //   -> prototype/out/engine/<name>.f32 (four floats a pixel, rows from the bottom), <name>.json, <name>.png (the piece's picture)
 // The tower: --tower's (the big tower nearest that place), else the nearest big tower (over 6 km) whose side comes within a
 // tenth of its distance of the line of sight. Then:
@@ -19,10 +20,10 @@ import { loadWorld } from '../../tools/world/load.js';
 
 const [name, ...args] = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; };
-const view = VIEWS.find((v) => v.name === name);
-if (!view) throw new Error(`no view ${name} in tools/views.js`);
 const [w, h] = opt('size', '960x540').split('x');
 const extra = Object.fromEntries(new URLSearchParams(opt('query', '')));
+const view = VIEWS.find((v) => v.name === name) ?? (extra.pose && { name, params: {} });
+if (!view) throw new Error(`no view ${name} in tools/views.js, and no pose in --query`);
 const as = opt('as', name);
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'out', 'engine');
 mkdirSync(OUT, { recursive: true });
@@ -67,7 +68,7 @@ try {
 }
 const { cam, expo } = r.read;
 // the tower in view: the big tower nearest the line of sight
-const W = await loadWorld({ query: new URLSearchParams(Object.entries(view.params).filter(([k]) => ['seed', 'towers', 'weather'].includes(k))).toString() });
+const W = await loadWorld({ query: new URLSearchParams(Object.entries({ ...view.params, ...extra }).filter(([k]) => ['seed', 'towers', 'weather'].includes(k))).toString() });
 let best = null;
 const asked = opt('tower', '') && opt('tower', '').split(',').map(Number);
 for (const t of W.towersNear(cam.pos[0], cam.pos[2], 90000)) {
