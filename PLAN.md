@@ -67,7 +67,8 @@ where the prototype started.
   light (a 7-degree sun shades a close group of slender turrets; the bench's stood at 38), and
   skin (the engine's 128 and 512 m cells under its own billows). The engine with its distance
   limits off (review 52) and with fewer small billows far off (review 53) each won a little and
-  lost elsewhere. The world's builder stays HEAD's (decisions, the world).
+  lost elsewhere. The world's builder stayed HEAD's (decisions, the world), until the author's
+  ruling of 2026-12-03 (Next) reopened it.
 
 **The bench as a renderer** (2026-11-29 to 30):
 - The hard surface with domes read as plaster beside the photographs. Disney's cloud data drawn
@@ -124,6 +125,13 @@ shape alone too; the engine kept the light (its cool shade, contrast and cast sh
 tracer's peach and beige). The port goes ahead: the recipe's shapes into the engine's light. **The
 shelf, measured** (`prototype/tools/shelf.mjs`): the world's towers already stand on a body as
 broad as the bench's shelf made, so none is added (d waits on the target's frames).
+**The author's ruling** (2026-12-03, CLAUDE.md §2): the weather decides where clouds rise, how
+tall, how old; how a tower is built may follow rules read from real cumulus, so the bench's
+builder (`prototype/cloud/mass.mjs`) may take `heap`'s place, fed by the weather. Its cuts of
+2026-11-29 lost in an engine that could not yet show them (512 m cells, its own billows, half the
+light; decisions). First a test of the mass alone in the bench, as the target was made: the
+bench's clouds in the world's sea from the target's cameras, against the world's towers under the
+same skin and light.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;

@@ -80,9 +80,14 @@ What the author keeps coming back to (what the result should be; how to get ther
 - **No runtime dependencies.** The renderer, the shaders and the maths are the project's own. The build
   fails on any module from outside `src/`, and `npm run check` lints that `src/` imports only its own
   files. Ask the user before adding any dependency, runtime or dev.
-- **The clouds are generated, never placed by hand**, and there is no kit of set shapes. If something
-  appears too often, too rarely or looks wrong, change a natural cause (the air, the thermals, time),
-  never add a special-case feature.
+- **The clouds are generated, never placed by hand**, and there is no kit of set shapes. The weather
+  decides where clouds rise, how tall, how old and how they lean (the air, the convective cells,
+  the thermals, time). How a cloud is built from that may follow the rules real cumulus show (the
+  author's reference photographs: turrets of different heights, billows stacked under a head, a
+  broad old body), as rules of the generator drawn from the seed, not only what a simulation of
+  rising air yields (the author, 2026-12-03). If something appears too often, too rarely or looks
+  wrong, change the weather or the generator's rules, never add a special-case feature for one
+  place or one cloud.
 - **The world is a function of position and the seed** (`?seed`), endless and never repeating. No
   `Math.random` or `Date` anywhere in `src/`, and no clock in `src/world/` (`npm run check` lints for
   them); the world never depends on the order it is asked for (`npm test`).
