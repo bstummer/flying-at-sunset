@@ -116,7 +116,7 @@ first.
    to these frames; `tools/light/model.js` held to them; the far view against the sun with the
    towers round it.
 5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`): planned 2026-12-03,
-   three or four sessions. Each piece is a change of its own, committed once verify passes and
+   three or four sessions, five or six if the bench's builder joins (the mass test). Each piece is a change of its own, committed once verify passes and
    marked here when it lands. Each is judged near (5 to 8 km) and far (30 to 45 km), the sea with
    the towers: the survey before and after (`tools/survey.js`, seeds 7 and 3), the views,
    `tools/cost.js`, `tools/flights.js` where the surface the probe meets moves, verify (CLAUDE.md
@@ -161,6 +161,24 @@ first.
      more, seeds 7 and 3), where the bench's cloud has 32 to 98% at `shelf=2.5`, 14 to 67%
      without it, and the open sea 0 to 9%. So the target traces the world's own mass, with no
      shelf added, and d waits on what the target shows.
+   - **The mass, tested** (next, before c; an afternoon of the tracer and one review): whether the
+     bench's builder should take the world's place (`heap`), now that the rule allows it (the
+     author, 2026-12-03, CLAUDE.md §2). Its cuts of 2026-11-29 lost in an engine that could not
+     show them (512 m cells, its own billows, half the light); here all of that is held equal and
+     only the mass changes. The target's four cameras and frames stay as they are, the anchor: the
+     world's towers under the recipe's skin, in the tracer's light, at the target's cells, in the
+     world's sea, with the towers round them. In each, the target tower's own convective cell is
+     taken out (`export-tower.mjs`, a new option: the bubbles of the cell whose towers include it)
+     and a bench cloud stands in its place, its foot on the world's sea level there and its top at
+     the world tower's (a `mass.mjs` option for the top, its draw kept, so its turrets are sized
+     by that height and not stretched): `shelf=2.5`, its best, seeds 7 and 8 (never in a round),
+     turned as their own draw turns them. A seed whose cloud would reach within 2 km of a camera
+     gives way to the next, a rule, not a pick by eye. Four traces as the target's (about 2.5
+     hours), then one blind review as the target's: the photographs first, whole frames before
+     crops, real and beautiful, the better picture and the better-built clouds (the light and the
+     skin are the same in both), how sure, what gives each away. **If the bench's mass wins**,
+     the builder joins the port as d. **If it loses or ties**, the world's builder stays, and what
+     the review says it lacks steers rounds on it.
    - **c. The skin** (sessions 2 and 3, the largest change), in two steps, reviewed once both are
      in (the first alone is checked for faults and cost):
      1. the bench's two passes of large billows (`cloud/recipe.mjs`'s `PASSES`, 2.5 and 1 km)
@@ -179,12 +197,19 @@ first.
      Everything that reads `cloudSDF` sees the skin: the trace's skipping bound (the domes now
      move the surface in as well as out), the light march and the sky's taps, the sun map, the
      probe and the flight. If the trace goes over its budget, the finest size gives way first.
-   - **d. The shelf**: likely not needed (b; the target won without it). If the ported skin wants
-     it after all (session 4), judged under it as the bench judged it: the broad body a tall
-     pulse's turrets rise from, 2.5 times taller, in `heap` (`src/world/thermals.js`). It comes
-     from a cause, not a part: the lowest stage, where most of a column's thermals stop and their
-     old cloud spreads. The world's tests hold (top-heavy, leaning, the first tower ahead of the
-     start), and the fingerprint is written again.
+   - **d. The builder** (if the mass test wins; sessions 4 and 5, after c, so it is judged under
+     the skin it was made with): `mass.mjs`'s rules in place of `heap`'s (`src/world/thermals.js`;
+     both give the same ellipsoids), fed by the weather. A tower's top from its pulse (the
+     equilibrium level, the ceiling), its girth from its cell's strength, its age from its life, its
+     lean and turn from the wind's shear, its seed from its place. The size is designed then: a
+     bench cloud is a ridge up to 19 km across of groups of turrets, a world tower one body 6 to
+     10 km wide, so either a convective cell becomes a ridge or a tower a group. The world's tests
+     hold (top-heavy, leaning, the first tower ahead of the start), the rising air and the towers'
+     summaries (`towersNear`: the presets, the survey, the spawn draw) follow it, and the
+     fingerprint is written again; the survey before and after, a blind review against the
+     target. If the mass test loses, d is the shelf, likely not needed (b): the broad body a tall
+     pulse's turrets rise from, 2.5 times taller, in `heap`, from the lowest stage where most of a
+     column's thermals stop and their old cloud spreads.
    - **e. The edge**: the engine's profile stays (step 1); over the domes, the light's reference
      (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`).
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
