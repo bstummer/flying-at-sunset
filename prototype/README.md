@@ -115,20 +115,55 @@ first.
    modelled in place of the gain (likely baked once along the sun's way, as the sun map is), held
    to these frames; `tools/light/model.js` held to them; the far view against the sun with the
    towers round it.
-5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`), each piece a change of
-   its own with the survey before and after (`tools/survey.js`), the views, `tools/cost.js` and
-   verify (CLAUDE.md §4), judged near (5 to 8 km) and far (30 to 45 km), the sea with the towers:
-   - **the shelf**, the largest step in the blind ranking: the broad body a tall pulse's turrets
-     rise from, 2.5 times taller (the world builds a tower in `heap`, `src/world/thermals.js`, called
-     from `cells.js`; `cloud/mass.mjs`'s `shelf` is the bench's version);
-   - **the skin**: the packed domes from 440 m in four sizes at 0.85 of their cell, each size
-     drawn in by its mean, in place of the engine's billows (`src/shaders/chunks/cloud.wgsl`'s
-     `cloudSDF`: its lattices, its domes at 320 and 160 m, the detail volume), the tile a texture
-     like `tShape`, fading with the pixel's footprint as the engine's billows do; the trace binds 16
-     textures, core WebGPU's limit, so the tile replaces one, not adds one;
-   - **the far level at 256 m** (`src/render/stream.js`'s levels: 384 x 384 columns, +28 MB);
-   - **the edge**: the engine's profile stays (step 1); check the light's skin still holds over
-     the domes.
+5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`): planned 2026-12-03,
+   three or four sessions. Each piece is a change of its own, committed once verify passes and
+   marked here when it lands. Each is judged near (5 to 8 km) and far (30 to 45 km), the sea with
+   the towers: the survey before and after (`tools/survey.js`, seeds 7 and 3), the views,
+   `tools/cost.js`, `tools/flights.js` where the surface the probe meets moves, verify (CLAUDE.md
+   §4), and between variants a blind review against the photographs (How to judge, below).
+   Every gain so far was lost on its way into the engine, so first **the target**: two of the
+   survey's towers, each from near and far, exported (`engine/export-tower.mjs`) and traced with the
+   best recipe from the engine's cameras (`engine/capture.mjs`, `--views engine`), with the shelf
+   and without, beside the engine's own frames in a blind review. If the recipe doesn't beat the
+   engine on the world's own towers, stop and rethink before porting; if it does, these are the
+   frames each piece is held to (`tools/like.mjs`, crops). Then, in this order:
+   - **a. The far level at 256 m** (session 1, with the target and b): the middle level's cells
+     from 512 to 256 m, 384 x 384 columns (`CLIP_LEVELS`, `src/render/stream.js`: ±49 km, +28 MB),
+     its handover to the 2 km level within 45 km. First, because it changes every far view, and the
+     later pieces can only be judged far in a level that holds 1 km lobes. Nothing in it is taste:
+     `tools/world/levels.js`, the streaming and top-speed checks, the first frame's time, the bakes
+     against their estimate, memory. Memory by device tier and a pool of world workers only if
+     those numbers ask for them.
+   - **b. The shelf, measured** (Node, minutes): how much of a ring round a tower is cloud at
+     each height, the engine's towers with their sea against `mass.mjs` at `shelf=2.5`. Either the
+     world's heaps round a tower already make the broad body, or this says what d must add.
+   - **c. The skin** (sessions 2 and 3, the largest change), in two steps, reviewed once both are
+     in (the first alone is checked for faults and cost):
+     1. the bench's two passes of large billows (`cloud/recipe.mjs`'s `PASSES`, 2.5 and 1 km)
+        baked into the near and middle levels (`src/shaders/bake.wgsl`, a second pass over each
+        block with a margin, as the sea's slope has; the bake is free, the frame is not), in place
+        of `cloudSDF`'s 1280 and 640 m lattices;
+     2. the packed domes at render time (`page/shaders/chunks/medium-field.wgsl`'s `domeLift`:
+        from 440 m in four sizes at 0.85 of their cell, drawn in by their mean, the smaller on
+        young crowns, youth the engine's liveliness `sh.z`), in place of the 320 and 160 m domes and
+        the detail volume's 128 to 32 m ones. Each size fades toward its mean with the pixel's
+        footprint, and the largest follows the nearest bubble's billows (`sh.y`), so the sea's small
+        heaps carry no domes bigger than themselves. They are read from a tile (`dome-tile.wgsl`),
+        turned as the detail volume is, in place of `tShape`, which step 1 leaves idle (the trace
+        stays at 16 textures). The detail volume stays for the fray and, near the camera, the
+        domes under 36 m.
+     Everything that reads `cloudSDF` sees the skin: the trace's skipping bound (the domes now
+     move the surface in as well as out), the light march and the sky's taps, the sun map, the
+     probe and the flight. If the trace goes over its budget, the finest size gives way first.
+   - **d. The shelf** (session 4), judged under the new skin, as the bench judged it: the broad
+     body a tall pulse's turrets rise from, 2.5 times taller, in `heap`
+     (`src/world/thermals.js`). It comes from a cause, not a part: the lowest stage, where most of
+     a column's thermals stop and their old cloud spreads. The world's tests hold (top-heavy,
+     leaning, the first tower ahead of the start), and the fingerprint is written again.
+   - **e. The edge**: the engine's profile stays (step 1); over the domes, the light's reference
+     (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`).
+   - **f. Against the target**: the same towers like for like, to see how much of the gain the
+     port kept. After it: the light a tower's body carries (step 4's left).
    Left for after the port or for rounds here: billows too round and alike on broad shoulders
    (grapes); walls, boxes and satellites of stacked columns; nothing old or frayed.
 

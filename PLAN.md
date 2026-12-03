@@ -112,10 +112,12 @@ where the prototype started.
     ties, one loss (mended by raising the meter's floor); real 5.4 against 5.0, beautiful 6.0
     against 5.6; no frame cost. What it leaves: Known issues.
 
-**Next: step 5, the port** ([prototype/README.md](prototype/README.md)): the shelf, the skin of
-packed domes, the far level at 256 m with memory by device tier (Known issues: use more of the
-device), the edge checked under the light; each judged near (5 to 8 km) and far (30 to 45 km),
-the survey before and after. Then the light a tower's body carries, in place of the gain. Open
+**Next: step 5, the port**, planned in [prototype/README.md](prototype/README.md) (2026-12-03,
+three or four sessions): the target traced on the world's own towers first, then the far level at
+256 m, the skin (the bench's large billows baked, its packed domes at render time), the shelf, the
+edge; each judged near (5 to 8 km) and far (30 to 45 km), the survey before and after. Memory by
+device tier and a worker pool only where its numbers ask (Known issues: use more of the device).
+Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
 motion; old cloud frayed.
@@ -926,8 +928,8 @@ fine-celled deck, not smooth mounds.
   8 GB) and a short speed test, the out-of-memory fallback stepping down (past real memory a
   browser may page and slow rather than fail). What it buys: the far levels finer and farther (the
   256 m level first, +28 MB), a baked light volume (the whole cloud's light), a finer sun map and
-  shadow volume; not finer near shapes (step 1) and not frame time. For the port (step 5): memory
-  by tier; a pool of world workers by `navigator.hardwareConcurrency` (the prototype's clouds have
+  shadow volume; not finer near shapes (step 1) and not frame time. With the port (step 5), where
+  its numbers ask: memory by tier; a pool of world workers by `navigator.hardwareConcurrency` (the prototype's clouds have
   ~1,700 blobs, a world tower ~100 bubbles); more textures a shader where the adapter allows them
   (16 in core, 32 to 48 on most desktops), the core layout as the fallback. Apart: `shader-f16`
   where present, to speed the trace on integrated GPUs. Not worth it: RAM (not a limit), capping
