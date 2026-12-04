@@ -114,7 +114,7 @@ where the prototype started.
     against 5.6; no frame cost. What it leaves: Known issues.
 
 **Next: step 5, the port**, planned in [prototype/README.md](prototype/README.md) (2026-12-03,
-three or four sessions): the target traced on the world's own towers first, then the far level at
+five or six sessions): the target traced on the world's own towers first, then the far level at
 256 m, the skin (the bench's large billows baked, its packed domes at render time), the shelf, the
 edge; each judged near (5 to 8 km) and far (30 to 45 km), the survey before and after. Memory by
 device tier and a worker pool only where its numbers ask (Known issues: use more of the device).
@@ -129,9 +129,16 @@ broad as the bench's shelf made, so none is added (d waits on the target's frame
 tall, how old; how a tower is built may follow rules read from real cumulus, so the bench's
 builder (`prototype/cloud/mass.mjs`) may take `heap`'s place, fed by the weather. Its cuts of
 2026-11-29 lost in an engine that could not yet show them (512 m cells, its own billows, half the
-light; decisions). First a test of the mass alone in the bench, as the target was made: the
-bench's clouds in the world's sea from the target's cameras, against the world's towers under the
-same skin and light.
+light; decisions). **The mass test** (2026-12-04, `prototype/out/masstest/`): the target's tower
+taken out of the target's frames and the bench's cloud traced in its place, all else held equal
+(skin, light, sea, cameras, the towers round it); two ways, the bench's whole ridge (19 km: the
+near cameras stood in its field) and a bench group at each of the tower's cells (the weather
+placing the bench's way of building). Blind against the world's towers: **the groups won**, first
+on the picture in all four scenes (two far ones a coin toss), on shape in three; real 6.5 against
+5.4, beautiful 6.9 against 5.9; the ridge lost near. So the port takes the bench's builder as d, a
+group for each cell (prototype/README.md); its faults to mend there: a tall turret too slender for
+its height, heads of near one height. Every frame's first giveaway was the skin (one fine size of
+bumps, a sea of one-size domes): c's work.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;

@@ -65,7 +65,11 @@ function body() {
 // -> { blobs, top (m), base (m), turrets: [{ x, z, top }] (where each stands and how high, for aiming cameras) }
 // o, for trying the massing (the defaults are the reviewed clouds): shelf, how many times taller the broad body under each
 // group stands (and a fifth of that broader); spread, how far apart a group's turrets are in height and girth (0: a turret's
-// girth follows its height, every turret the same proportions)
+// girth follows its height, every turret the same proportions); top, the leading turret's top (m) in place of the drawn one
+// (the draw kept, so the rest of the cloud is the seed's; its turrets sized by that height, not stretched); groups,
+// [{ x, z, top, old }]: groups where something else put them (the world's weather: engine/swap.mjs), each its leading
+// turret's top (m) and how old (0 .. 0.7, as the drawn groups), in place of the line and with no weak thermals, neighbour or
+// crowd (the world's sea and its other cells stand for those)
 export function mass(seed, o = {}) {
   const shelf = o.shelf ?? 1, spread = o.spread ?? 0;
   // ---- where the turrets stand and how high
@@ -73,7 +77,8 @@ export function mass(seed, o = {}) {
   // (A seed's draws stay in the order the reviewed clouds were made in, so seeds 1 to 9 still name the clouds PLAN.md speaks of.
   // `spent` passes over draws that once steered something the recipe has dropped.)
   const spent = (n) => { for (let i = 0; i < n; i++) R(); };
-  const top = lerp(8600, 10800, R()), H = top - BASE;
+  const given = o.groups, drawn = lerp(8600, 10800, R());
+  const top = given ? Math.max(...given.map((g) => g.top)) : o.top ?? drawn, H = top - BASE;
   const wind = R() * TAU, lean = lerp(0.03, 0.16, R());      // the whole cloud leans downwind, by this much a metre of height
   spent(1 + 8 * (3 + Math.floor(R() * 3.99)));
   const turrets = [], feet = [];
@@ -82,9 +87,9 @@ export function mass(seed, o = {}) {
   const half = lerp(5600, 6800, R()), bend = lerp(-1400, 1400, R());
   const onLine = (t, side) => { const a = t * half, b = side + bend * (1 - t * t); return [a * ca - b * sa, a * sa + b * ca]; };
   // one group leads, a second reaches 0.78 to 0.95 of it, the rest 0.5 to 0.9; which stands where along the line is drawn
-  const groups = 5 + Math.floor(R() * 2.99);
-  const strength = Array.from({ length: groups }, (_, i) => i === 0 ? 1 : i === 1 ? lerp(0.78, 0.95, R()) : lerp(0.5, 0.9, R()));
-  for (let i = groups - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [strength[i], strength[j]] = [strength[j], strength[i]]; }
+  const groups = given ? given.length : 5 + Math.floor(R() * 2.99);
+  const strength = given ? given.map((g) => (g.top - BASE) / H) : Array.from({ length: groups }, (_, i) => i === 0 ? 1 : i === 1 ? lerp(0.78, 0.95, R()) : lerp(0.5, 0.9, R()));
+  if (!given) for (let i = groups - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [strength[i], strength[j]] = [strength[j], strength[i]]; }
   // a turret: where it stands, how high it reaches above the base, its thermal's radius, its age at the head; it leans its own way too
   const put = (x, z, h, R0, age0) => {
     spent(1);
@@ -92,10 +97,10 @@ export function mass(seed, o = {}) {
     turrets.push({ x, z, h, R0, age0, out: [Math.cos(t) * lerp(0.02, 0.12, R()), Math.sin(t) * lerp(0.02, 0.12, R())] });
   };
   for (let g = 0; g < groups; g++) {
-    const t = lerp(-1, 1, (g + lerp(0.2, 0.8, R())) / groups), side = lerp(-1500, 1500, R());
-    const [gx, gz] = onLine(t, side), n = 5 + Math.floor(R() * 4.99);
+    const [gx, gz] = given ? [given[g].x, given[g].z] : onLine(lerp(-1, 1, (g + lerp(0.2, 0.8, R())) / groups), lerp(-1500, 1500, R()));
+    const n = 5 + Math.floor(R() * 4.99);
     feet.push([gx, gz]);
-    const old = R() < 0.3 ? lerp(0.35, 0.7, R()) : lerp(0, 0.2, R());      // three groups in ten are old
+    const old = given ? given[g].old : R() < 0.3 ? lerp(0.35, 0.7, R()) : lerp(0, 0.2, R());      // three groups in ten are old
     for (let i = 0; i < n; i++) {
       // the first in the group's middle at its full height, the others 900 to 3000 m off at 0.25 to 0.92 of it
       const a = R() * TAU, d = i ? lerp(900, 3000, R()) : 0;
@@ -105,16 +110,18 @@ export function mass(seed, o = {}) {
     }
   }
   // weak thermals along the line, between the groups and in front of them
-  for (let i = 0, n = 12 + Math.floor(R() * 6); i < n; i++) {
+  for (let i = 0, n = given ? 0 : 12 + Math.floor(R() * 6); i < n; i++) {
     const [x, z] = onLine(lerp(-1.1, 1.1, R()), lerp(-3200, 3200, R())), h = H * lerp(0.1, 0.34, Math.pow(R(), 1.4));
     put(x, z, h, radiusOf(h, 1500) * lerp(0.8, 1.2, R()), lerp(0, 0.5, R()));
   }
   // a loose neighbour off the line, and its companion
-  const [nx, nz] = onLine(lerp(-0.7, 0.7, R()), (R() < 0.5 ? -1 : 1) * lerp(4200, 5400, R())), nh = H * lerp(0.4, 0.75, R());
-  put(nx, nz, nh, radiusOf(nh, 2400), lerp(0, 0.2, R()));
-  put(nx + lerp(-1500, 1500, R()), nz + lerp(-1500, 1500, R()), nh * lerp(0.45, 0.8, R()), lerp(800, 1500, R()), lerp(0, 0.4, R()));
+  if (!given) {
+    const [nx, nz] = onLine(lerp(-0.7, 0.7, R()), (R() < 0.5 ? -1 : 1) * lerp(4200, 5400, R())), nh = H * lerp(0.4, 0.75, R());
+    put(nx, nz, nh, radiusOf(nh, 2400), lerp(0, 0.2, R()));
+    put(nx + lerp(-1500, 1500, R()), nz + lerp(-1500, 1500, R()), nh * lerp(0.45, 0.8, R()), lerp(800, 1500, R()), lerp(0, 0.4, R()));
+  }
   // the crowd: low heaps over the whole field
-  for (let i = 0, n = 16 + Math.floor(R() * 8); i < n; i++) {
+  for (let i = 0, n = given ? 0 : 16 + Math.floor(R() * 8); i < n; i++) {
     const a = R() * TAU, d = FIELD * Math.sqrt(R()), h = H * lerp(0.07, 0.2, R());
     turrets.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, h, R0: lerp(650, 1100, R()), age0: lerp(0, 0.5, R()), out: [0, 0] });
   }

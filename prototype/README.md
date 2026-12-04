@@ -116,7 +116,7 @@ first.
    to these frames; `tools/light/model.js` held to them; the far view against the sun with the
    towers round it.
 5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`): planned 2026-12-03,
-   three or four sessions, five or six if the bench's builder joins (the mass test). Each piece is a change of its own, committed once verify passes and
+   five or six sessions (the bench's builder joins: the mass test, 2026-12-04). Each piece is a change of its own, committed once verify passes and
    marked here when it lands. Each is judged near (5 to 8 km) and far (30 to 45 km), the sea with
    the towers: the survey before and after (`tools/survey.js`, seeds 7 and 3), the views,
    `tools/cost.js`, `tools/flights.js` where the surface the probe meets moves, verify (CLAUDE.md
@@ -161,7 +161,7 @@ first.
      more, seeds 7 and 3), where the bench's cloud has 32 to 98% at `shelf=2.5`, 14 to 67%
      without it, and the open sea 0 to 9%. So the target traces the world's own mass, with no
      shelf added, and d waits on what the target shows.
-   - **The mass, tested** (next, before c; an afternoon of the tracer and one review): whether the
+   - **The mass, tested: done** (2026-12-04; `out/masstest/`: the sheet, the review and its key): whether the
      bench's builder should take the world's place (`heap`), now that the rule allows it (the
      author, 2026-12-03, CLAUDE.md §2). Its cuts of 2026-11-29 lost in an engine that could not
      show them (512 m cells, its own billows, half the light); here all of that is held equal and
@@ -179,6 +179,35 @@ first.
      skin are the same in both), how sure, what gives each away. **If the bench's mass wins**,
      the builder joins the port as d. **If it loses or ties**, the world's builder stays, and what
      the review says it lacks steers rounds on it.
+     As run (2026-12-03, `out/masstest/`): the t7 tower is two cells grown into one (the second
+     2.2 km off, old, rising 8.4 km), so `--drop-own` takes out every cell with a bubble over the
+     tallest top's place (two at t7, one at t3), and the json says where they stood. Seeds 7 to 10
+     came within 2 km of t7near's camera, so t7 has seed 11 and t3 seed 12. Previews at 16 samples
+     showed the plan's ridge (19 km) puts the near cameras inside its field, 2.5 km from its low
+     heaps, looking at a wall: size, not building. And under the rule as changed, the weather places
+     the clouds, so d would build each of the world's cells as one of the bench's groups, not each
+     as a ridge. So two variants are traced (`engine/swap.mjs`): **the ridge**, the whole cloud as
+     planned, and **the groups**, a bench group at each of the tower's cells, at its middle, its top
+     the cell's, as old as the cell is far through its life (`mass.mjs`'s `groups`: no line, weak
+     thermals, neighbour or crowd; the world's sea and its other cells stand for them). At t3 the
+     group's leading turret rises 11.4 km, where the bench's girth reaches its cap (2.4 km) for the
+     first time: a narrower turret than the bench's clouds (6.6 to 8.8 km) ever had. The review
+     ranked three per scene: the world's tower, the groups, the ridge (eight traces, 5.5 hours;
+     the ridge at t3near hung the GPU at `--strip 40000` and ran at 20000).
+     **The groups win**: first on the picture in all four scenes (t7near sure, t3near leaning, both
+     far a coin toss), first on shape in three (behind the ridge in t7far); real 6.5 against the
+     world's 5.4 and the ridge's 5.25, beautiful 6.9 against 5.9 and 5.4. The world's towers came
+     last on shape in both far scenes (a drum or block under a skin of bumps, two egg heads of a
+     size), second near (a flat shade with lumps stuck on, a straight wall). The ridge lost both
+     near scenes, sure (the frame filled by an even haze with lit blobs on it), and was second or
+     first far (a fence of turrets of one height, a thumb). The groups' faults: a tall turret too
+     slender for its height, a stack of balls (t3, at the girth's cap), a cliff of lumps of a
+     size on a sky-side edge, two joined heads near equal; praised for billows of mixed size,
+     turrets of clearly different heights and the most varied skyline. In all twelve the same
+     fine, even skin of bumps on every tower and a near sea of one-size domes gave the picture
+     away first: the skin's work (c), not the mass's. So **the bench's builder joins the port as
+     d, a group for each of the world's cells**; one reviewer and four scenes, two of the firsts
+     coin tosses, so d is judged again in the world (the survey before and after).
    - **c. The skin** (sessions 2 and 3, the largest change), in two steps, reviewed once both are
      in (the first alone is checked for faults and cost):
      1. the bench's two passes of large billows (`cloud/recipe.mjs`'s `PASSES`, 2.5 and 1 km)
@@ -197,19 +226,21 @@ first.
      Everything that reads `cloudSDF` sees the skin: the trace's skipping bound (the domes now
      move the surface in as well as out), the light march and the sky's taps, the sun map, the
      probe and the flight. If the trace goes over its budget, the finest size gives way first.
-   - **d. The builder** (if the mass test wins; sessions 4 and 5, after c, so it is judged under
-     the skin it was made with): `mass.mjs`'s rules in place of `heap`'s (`src/world/thermals.js`;
-     both give the same ellipsoids), fed by the weather. A tower's top from its pulse (the
-     equilibrium level, the ceiling), its girth from its cell's strength, its age from its life, its
-     lean and turn from the wind's shear, its seed from its place. The size is designed then: a
-     bench cloud is a ridge up to 19 km across of groups of turrets, a world tower one body 6 to
-     10 km wide, so either a convective cell becomes a ridge or a tower a group. The world's tests
-     hold (top-heavy, leaning, the first tower ahead of the start), the rising air and the towers'
-     summaries (`towersNear`: the presets, the survey, the spawn draw) follow it, and the
-     fingerprint is written again; the survey before and after, a blind review against the
-     target. If the mass test loses, d is the shelf, likely not needed (b): the broad body a tall
-     pulse's turrets rise from, 2.5 times taller, in `heap`, from the lowest stage where most of a
-     column's thermals stop and their old cloud spreads.
+   - **d. The builder** (the mass test won; sessions 4 and 5, after c, so it is judged under the
+     skin it was made with): a group of `mass.mjs` for each convective cell, in place of `heap`'s
+     tower (`src/world/thermals.js`; both give the same ellipsoids), as `swap.mjs --groups` built
+     them: at the cell's middle, its leading turret's top the cell's (its pulse: the equilibrium
+     level, the ceiling), its age from the cell's life, the group's five to nine turrets, their
+     shoulders, billows and lobes, the broad body under it (`shelf=2.5`) and its rim. The weather
+     places the groups, so the bench's line, weak thermals, loose neighbour and crowd stay out
+     (the cells the outflow sets off and the sea's heaps stand for them). What d designs: the lean
+     and turn from the wind's shear (the bench draws them), the girth from the cell's strength
+     (the bench's cap of 2.4 km made t3's 11 km turret a stack of balls: broader feet and necks
+     under tall turrets, the reviewer's fix), the tops' spread within a group (two heads near equal
+     at t7), the seed from the place. The world's tests hold (top-heavy, leaning, the first tower
+     ahead of the start), the rising air and the towers' summaries (`towersNear`: the presets, the
+     survey, the spawn draw) follow it, and the fingerprint is written again; the survey before
+     and after, a blind review against the target and the mass test's frames.
    - **e. The edge**: the engine's profile stays (step 1); over the domes, the light's reference
      (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`).
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
@@ -242,7 +273,8 @@ tools/                develop a frame again, measure a render against a referenc
                       body a tower stands on (shelf.mjs), cut a crop and lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
 engine/               the piece's world for this bench: its towers as blobs, its sea as a height texture, a view of the
-                      piece with its camera and its frame of linear light (capture.mjs)
+                      piece with its camera and its frame of linear light (capture.mjs), a tower taken out and a
+                      generated cloud in its place (swap.mjs: the mass test)
 data/, out/           the downloaded data and everything rendered (git-ignored)
 ```
 
@@ -312,6 +344,14 @@ node prototype/engine/export-tower.mjs t7 7862,-9324 --reach 25000
 node prototype/engine/export-sea.mjs t7 9800.8,-10436.1 --level 2000
 node prototype/render.mjs paths tgt-t7near --light piece --cell 128 --box 32000 --samples 256 --strip 40000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=300 --blobs prototype/out/towers/t7-0.json --sea t7 --views engine --camera prototype/out/engine/t7near.json --size 960x540
 node prototype/tools/like.mjs prototype/out/engine/t7near.json prototype/out/tgt-t7near/t7-0-engine.f32
+
+# the mass test (step 5): the target's tower taken out (its cells: --drop-own), a generated cloud in its place, the first of
+# the seeds given whose cloud clears the place's cameras by 2 km: the whole ridge, or a group at each cell (--groups); then
+# traced as the target (labels mt-r-<view>, mt-g-<view>)
+node prototype/engine/export-tower.mjs t7x 7862,-9324 --reach 25000 --drop-own
+node prototype/engine/swap.mjs m7 prototype/out/towers/t7x-0.json 7,8,9,10,11,12 prototype/out/engine/t7near.json,prototype/out/engine/t7far.json
+node prototype/engine/swap.mjs g7 prototype/out/towers/t7x-0.json 11,12,13 prototype/out/engine/t7near.json,prototype/out/engine/t7far.json --groups
+node prototype/render.mjs paths mt-g-t7near --light piece --cell 128 --box 32000 --samples 256 --strip 40000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=300 --blobs prototype/out/towers/g7.json --sea t7 --views engine --camera prototype/out/engine/t7near.json --size 960x540
 
 # how broad a body the world's towers stand on, against the bench's cloud with and without the shelf (a minute a seed)
 node prototype/tools/shelf.mjs --seed 3
