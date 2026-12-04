@@ -234,6 +234,14 @@ for it), their shapes (17, Done), the light on both (18). Then in cloud (19), th
 ice (21), loose ends and the review again (22).
 
 - A leg's first step is its cheapest experiment.
+- **A long computation keeps its whole output** (the author, 2026-12-04), so that when it fails
+  the reason can be read without running it again. A run of more than a few minutes (a trace,
+  verify, `tools/cost.js`, a chain of them in the background) writes everything it prints, the
+  error and its stack included, to a log beside its results, with its command, when it started and
+  ended and its exit code. A chain goes on past a failed step and says which one failed. Never
+  keep only the last lines (`| tail`). The mass test's eight traces (2026-12-03) ran behind
+  `| tail -3`: the one that failed after an hour left only Node's last line, and had to run another
+  hour to show the GPU's watchdog (`DXGI_ERROR_DEVICE_HUNG`).
 - What a cloud leg costs the trace is measured (`node tools/cost.js`) and said; where it is too
   much, the finest detail gives way first (CLAUDE.md §9).
 - **Devices with each cloud leg (16 to 20), not at the end.** The views a leg touches are judged at
