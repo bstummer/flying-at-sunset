@@ -56,7 +56,7 @@ const TEXEL_BYTES = { rgba16float: 8, rg16float: 4, r16float: 2, rgba8unorm: 4, 
 // a texture and its view; `id` keys the cached bind groups
 export function texture(w, h, format, { depth = 1, dim = '2d', mips = 1, samples = 1, usage = RENDER } = {}) {
   const tex = device.createTexture({ size: [w, h, depth], format, dimension: dim, mipLevelCount: mips, sampleCount: samples, usage });
-  for (let k = 0; k < mips; k++) bytes += Math.max(1, w >> k) * Math.max(1, h >> k) * depth * samples * (TEXEL_BYTES[format] || 4);
+  for (let k = 0; k < mips; k++) bytes += Math.max(1, w >> k) * Math.max(1, h >> k) * (dim === '3d' ? Math.max(1, depth >> k) : depth) * samples * (TEXEL_BYTES[format] || 4);
   return { tex, view: tex.createView(), w, h, d: depth, format, id: ++nextId };
 }
 // one mip level of a texture: to draw into, or to read while drawing the next
@@ -96,11 +96,11 @@ const SAMPLER_NAMES = Object.keys(SAMPLERS);
 // filtered) or 'depth'; and every storage texture a compute shader writes (oX: its format). A
 // pipeline binds those its shaders mention.
 const TEXTURES = {
-  tTrans: '2d', tMS: '2d', tSky: '2d', tShape: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d', tLit: '2d',
+  tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d', tLit: '2d',
   tVol0: '3d', tVol1: '3d', tVol2: '3d', tBs0: '3d', tBs1: '3d', tBs2: '3d', tCol0: '2d', tCol1: '2d', tCol2: '2d', tCol: '2d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistFog: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
   tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth',
-  oShape: 'rgba16float', oDetail: 'rgba8unorm',
+  oDome: 'rgba8unorm', oDetail: 'rgba8unorm',
 };
 const TEX_KINDS = {
   '2d': ['texture_2d<f32>', { sampleType: 'float' }],

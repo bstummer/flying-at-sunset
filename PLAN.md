@@ -144,7 +144,14 @@ near and middle levels in place of `cloudSDF`'s 1280 and 640 m lattices, which n
 2 km level (past 34–44 km); the probe's floor moves the sea by the same passes. No seams or broken
 shapes; towers heaps of large smooth billows and the near sea broad smooth swells, as the bench's
 cloud is without its domes (c.2 brings them); the trace −21 to −37%, the first frame's bakes about
-twice. In full: prototype/README.md, step 5c.
+twice. **c.2** (2026-12-07): the bench's packed domes at render time on every level's large shapes
+(`cloudSkin`, three sizes from 440 m, the fourth gave way to the cost), from its tile in place of
+the shape volume, the 2 km level's large billows from the same tile; the trace 8 to 24% under the
+trace before the port. **Reviewed with c.1, the skin lost** (2026-12-07): the engine before c.1
+won 19 of 20 scenes blind, real 5.5 against 3.3, beautiful 5.9 against 5.1: round domes of one
+size everywhere, each lit alike with a crisp terminator (popcorn, marshmallows, a cobbled sea), where
+the old skin nests billows at several sizes. d waits on the author. In full: prototype/README.md,
+step 5c.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
@@ -619,6 +626,15 @@ until the author says otherwise.
 
 ### The billows and the edge
 
+- **The prototype's skin in the engine** (the port's c.1 and c.2, 2026-12-07; prototype/README.md,
+  step 5c): its two passes of large billows baked, its packed domes at render time (three sizes from
+  440 m, 0.85 of their cell high, drawn in by their mean). Lost a blind review 19 of 20 scenes to the
+  engine before it (real 3.3 against 5.5): domes of one size everywhere, nothing nested, each lit
+  alike with a crisp terminator. In the bench the same domes passed, in a soft 30 m edge and path
+  traced light. On the way: looked up on the surface (as the bench) a dome is a cap on a fluted
+  upright wall; from 4 to 2 pixels they were grain in flight; read at full detail they doubled the
+  trace; the sky light's openness tap and the sun map can't read them (another slice of the domes
+  out there; a level's dome shadows kept in a slab).
 - **Billows of spheres** (before the legs, the author: "a 3D render of foam and clay"): four sphere
   lattices made every bulge a ball with its own highlight; detail only on the 640 m lobes' caps left
   the near sea smooth dough. Near the camera (80 and 40 m) a sphere clipped to its shell is a flat
@@ -1019,9 +1035,10 @@ fine-celled deck, not smooth mounds.
   light march's first ~90 m. The review: plaster where lit, rock in shade (legs 16, 18). Since the
   port's c.1 broad smooth swells lit at a grazing angle show it as dark specks a few pixels wide
   (`skim`).
-- **The build's size** (2026-12-07): 255.9 KB of its 256 KB budget after the port's c.1 (247.6
-  before). The shaders ship with their comments, ~58 KB of them: stripping them in the build
-  (tools/wgsl.js) would make room for c.2 without thinning the sources.
+- **The build's size** (2026-12-07): 256.0 KB of its 256 KB budget after the port's c.2 (255.9
+  after c.1, 247.6 before), the new shaders' comments cut to fit. The shaders ship with their
+  comments, ~58 KB of them: stripping them in the build (tools/wgsl.js) would make room without
+  thinning the sources.
 - **Views placed by pose beside a near cloud** lost it to the port's c.1, the large shapes having
   moved: `past` and `gap` look over open sea, `entry` and `exit` are no longer in a billow's
   edge. New poses (P in flight) once the port's builder (d) has placed the towers again.
@@ -1030,7 +1047,9 @@ fine-celled deck, not smooth mounds.
   soft floor by the CPU's sea top (60 m under it, `flight/flight.js`) holds a dive over the deepest
   troughs. The scripted `skim`, which the lattices' raised sea lifted within a second, now dives
   ~450 m in 15 s, ten of them through a heap piled 300 m over the floor's sea (by design flown
-  into). How it feels is for the author.
+  into). Since c.2 the floor lays the domes on the sea too (the skim keeps 49 m over them), and
+  takes its exact distance within the lift's reach: the dive from the start gains +54 m/s (+28
+  with c.1's bound). How it feels is for the author.
 - **Past the sun map's fine level** (8 km across the sun's way, 8 km away from it, 12 km toward it)
   far towers' lobes are not shaded by the lobes beside them toward the sun (the coarse level's
   texels sit inside the tower's body). A reference with the fine level everywhere (230 MB) gives far
@@ -1159,15 +1178,16 @@ fine-celled deck, not smooth mounds.
 - **A lattice at the level handovers** (~10–13 and ~34–44 km: `away`'s middle distance, the retired `anvil`'s
   far sea): pixels dither between two levels; the history averages it at rest, 12-frame captures
   show it. At 34–44 km it is L2's 2 km columns, and since the port's c.1 (2026-12-07) its billows
-  too: L1 holds the bench's large billows baked, L2 the lattices' lobes drawn by `cloudSDF`, so a
-  far tower past the handover is beads beside smooth near ones (`side`, `giant`; c.2's domes will
-  cover both). At 10–13 km L1's billows, rounder and larger than
+  too: L1 holds the bench's large billows baked, L2 since c.2 the same passes drawn from the dome
+  tile, another noise: in the survey's 640×360 frames the handover shows as a diamond mesh on far
+  towers (the third tower of seeds 7 and 3), plainer than before. At 10–13 km L1's billows, rounder and larger than
   L0's (since L1's 256 m cells the two levels' tops differ by 21–31 m at the 90th percentile, 68–73
   m with 512 m cells: `tools/world/levels.js`; with the large billows baked into each level, read
   back from the GPU, 32–44 m, against 26–39 m before over the same columns). Levers: blending (+12–18%, decisions), L1's billow sizes nearer L0's
   (untried). The same dither showed as a checkerboard on thin far cloud in the first frames, before
   the history averaged it: the canvas fades in from the 10th frame since leg 14.
-- **The grain** in flight (tools/measure.js): 0.06–0.72% of a frame over the motion strip, 0.54 and
+- **The grain** in flight (tools/measure.js; since the port's c.2 its domes add to it: `down` 3.0%,
+  `high2` 1.7%, `giant` 1.3%, about 1.5 times the old skin's): 0.06–0.72% of a frame over the motion strip, 0.54 and
   1.18% past near clouds (`past`, `gap`). The march has no jitter; what differs is the trace's pixel
   where clouds move past: a very near cloud's thin outline stepping at it (samples of the distance
   alone would cure it, for half the trace again there: decisions; leg 16's fray with its steps

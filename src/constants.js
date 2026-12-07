@@ -21,13 +21,20 @@ export const SUN_DIR = norm([Math.sin(SUN_AZIM) * Math.cos(SUN_ELEV), Math.sin(S
 export const SUN_LIGHT_MU = Math.sin(Math.min(SUN_ELEV, 5.0 * DEG));
 export const WIND = [3.2, 0, 1.4];    // m/s: the high layers drift with it (render/frame.js); the clouds hold still
 export const WIND_ANG = Math.atan2(WIND[2], WIND[0]);
-export const SHAPE_N = 128, DETAIL_N = 64;
-export const SHAPE_TILE = 5120, DETAIL_TILE = 512;   // m: the noise volumes tile over these
+export const DETAIL_N = 64, DETAIL_TILE = 512;   // the detail volume: texels a side, and m it tiles over
 // The detail volume is looked up turned in 3D (row-major: the tile's coordinates of a point), tilted
 // 14°: a surface, level or upright, cuts its tile obliquely, so its domes don't repeat every 512 m.
 // A copy of a level stretch's pattern lies ≥ 26 m above or below it within 1.5 km, ≥ 12 m within
 // 3 km (tests/constants.test.js).
 export const DETAIL_ROT = rotation(norm([0.5248, 0.8512, -0.0102]), 0.4684);
+// The skin's packed domes (chunks/cloud.wgsl): a tile of 8 cells, DOME_N texels a side and DOME_MIPS
+// levels, the domes of a seed in each channel (shaders/noise-dome.wgsl), looked up turned as the detail
+// volume is, at these cells (m): DOME_SIZES sizes 2.3 apart from 440 m (the prototype's best cloud has
+// a fourth, 36 m, which gave way to the trace's cost), then the large billows' two (chunks/billows.wgsl's
+// passes, which the 2 km level draws from the tile)
+export const DOME_N = 128, DOME_MIPS = 5, DOME_SIZES = 3;
+export const BILLOW_SIZE1 = 2500, BILLOW_SIZE2 = 1050;
+export const DOME_CELLS = Array.from({ length: DOME_SIZES }, (_, k) => 440 / 2.3 ** k).concat(BILLOW_SIZE1, BILLOW_SIZE2);
 export const ORIGIN_Q = 81920;        // m: the render origin snaps to multiples of this (every noise tile divides it)
 // The atmosphere (km, 1/km; Hillaire 2020's, the aerosols ×2.2: a hazier evening than his clear day):
 // the planet's and the atmosphere's radii, Rayleigh scattering and its scale height, aerosol
@@ -75,6 +82,6 @@ export const SM_GRIDS = [
 ];
 // what the shaders get from here: render/gpu.js declares these in front of each
 export const FOR_SHADERS = {
-  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, SHAPE_TILE, DETAIL_TILE, DETAIL_ROT, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
+  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, DETAIL_ROT, DOME_MIPS, DOME_SIZES, BILLOW_SIZE1, BILLOW_SIZE2, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
   SM_NA, SM_NW, SM_PIECES, SM_ROOT, SUN_COL_N, SUN_COL_DH, CIRRUS_H, CIRRUS_TILE, LAYER_H0, LAYER_H1, LAYER_TILE,
 };

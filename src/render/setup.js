@@ -4,11 +4,11 @@
 // their own to T (render/stream.js, render/targets.js, render/bird.js).
 
 import { params } from '../core/params.js';
-import { DETAIL_N, LAYER_H0, LAYER_H1, SHAPE_N } from '../constants.js';
+import { DETAIL_N, DOME_MIPS, DOME_N, LAYER_H0, LAYER_H1 } from '../constants.js';
 import { buffer, CANVAS_FORMAT, compute, dispatch, flush, mipLevel, pass, pipeline, texture, RENDER } from './gpu.js';
 import { sunColorAt } from './sun.js';
 import { CS_AMBIENT, FS_MULTISCAT, FS_SKYVIEW, FS_TRANSMITTANCE, U_AMBIENT, U_SKYVIEW } from '../shaders/sky.js';
-import { CS_DETAIL, CS_SHAPE, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
+import { CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
 import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FS_BAKE, FS_BILLOWS, FS_BILLOWS_OUT, FS_LITMAP, NOUT, U_BAKE, U_BILLOWS, U_LITMAP, U_SUNMAP, U_SUNSCAN, U_TSV } from '../shaders/volumes.js';
 import { FS_TRACE, U_TRACE } from '../shaders/trace.js';
 import { FS_TAAU, U_TAAU } from '../shaders/taau.js';
@@ -30,7 +30,8 @@ export const P = {
   ms: pipeline('multiscatter', { fs: FS_MULTISCAT, targets: [F16] }),
   sky: pipeline('skyview', { fs: FS_SKYVIEW, uniforms: U_SKYVIEW, targets: [F16] }),
   amb: compute('ambient', { cs: CS_AMBIENT, uniforms: U_AMBIENT, writes: ['bAmb'] }),
-  shape: compute('noise shape', { cs: CS_SHAPE, uniforms: U_NOISE3D }),
+  dome: compute('noise dome', { cs: CS_DOME, uniforms: U_SIZE }),
+  domeMip: compute('dome mips', { cs: CS_MIP3D, uniforms: U_SIZE }),
   detail: compute('noise detail', { cs: CS_DETAIL, uniforms: U_NOISE3D }),
   cirrus: pipeline('cirrus', { fs: FS_CIRRUS, uniforms: U_SIZE, targets: ['rgba8unorm'] }),
   layers: pipeline('layers', { fs: FS_LAYERS, uniforms: U_SIZE, targets: ['rgba8unorm'] }),
@@ -71,7 +72,7 @@ const VOLUME = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING
 T.trans = texture(256, 64, F16);
 T.ms = texture(32, 32, F16);
 T.sky = texture(192, 108, F16, { usage: RENDER | GPUTextureUsage.COPY_SRC });   // (the light's reference reads it: tools/light/sky.js)
-T.shape = texture(SHAPE_N, SHAPE_N, F16, { depth: SHAPE_N, dim: '3d', usage: VOLUME });
+T.dome = texture(DOME_N, DOME_N, 'rgba8unorm', { depth: DOME_N, dim: '3d', mips: DOME_MIPS, usage: VOLUME });
 T.detail = texture(DETAIL_N, DETAIL_N, 'rgba8unorm', { depth: DETAIL_N, dim: '3d', usage: VOLUME });
 T.cirrus = texture(512, 512, 'rgba8unorm');
 T.layers = texture(1024, 1024, 'rgba8unorm', { mips: 11 });   // seen at grazing angles far away: mipmaps
@@ -84,7 +85,9 @@ export const layerColUniform = new Float32Array([...sunColorAt(LAYER_H0), ...sun
 // one-off generation of all static GPU data (once the pipelines are compiled)
 export function generateStatic() {
   // noise volumes
-  dispatch(P.shape, { oShape: T.shape, size: SHAPE_N, cells: [4, 8, 16, 32] }, [SHAPE_N / 4, SHAPE_N / 4, SHAPE_N / 4]);
+  const dm = Array.from({ length: DOME_MIPS }, (_, k) => mipLevel(T.dome, k));
+  dispatch(P.dome, { oDome: dm[0], size: DOME_N }, [DOME_N / 4, DOME_N / 4, DOME_N / 4]);
+  for (let k = 1; k < DOME_MIPS; k++) { const n = DOME_N >> k; dispatch(P.domeMip, { oDome: dm[k], tSrc3: dm[k - 1], size: n }, [Math.ceil(n / 4), Math.ceil(n / 4), Math.ceil(n / 4)]); }
   dispatch(P.detail, { oDetail: T.detail, size: DETAIL_N, cells: [4, 8, 16, 24] }, [DETAIL_N / 4, DETAIL_N / 4, DETAIL_N / 4]);
   pass(P.cirrus, [T.cirrus], { size: 512 });
   // the high layers and their mip levels

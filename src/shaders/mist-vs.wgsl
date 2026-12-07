@@ -15,7 +15,7 @@ const CELL = 180.0;
   let h = wp.y;
   let C = colAt(wp.xz, 0);
   let sh = shapeAt(vec3f(wp.x, h, wp.z), 0);
-  var d = sh.x - shellOf(C.y, 0) - lvMargin(0);
+  var d = sh.x - shellOf(C.y, 0, 0.0) - lvMargin(0);
   var dens = 0.0;
   let R = edgeReach(wp, sh.z);
   if (d <= 0.0) { d = cloudSDF(wp, h, sh, C, 0.0); dens = densityFromSDF(d, wp, 1.0, 32.0, 1.0, R, 1.0); }

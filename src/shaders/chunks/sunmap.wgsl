@@ -3,8 +3,9 @@
 // The sun map's bakes (shaders/volumes.js): what they share. A slab's rays toward the sun: ray j of
 // its column i, from the window's first texel along the sun's way; the cloud as the level holds it.
 // the billows a level holds: its texels' footprint over 52 m, as the trace's lod (1.2 for the fine
-// level's 64 m)
-fn smLod() -> f32 { return 1.2 * u.grid.x / 64.0; }
+// level's 64 m), none of the domes (2: in a slab baked from the middle level their shadows were
+// twice as unlike the near level's)
+fn smLod() -> f32 { return max(1.2 * u.grid.x / 64.0, 2.0); }
 // (the clouds' edge, blurred over this much: wider, a ray passing over a heap's top, as at a low sun
 // it does for hundreds of metres, took a shadow from the air above it)
 const SM_EDGE = 10.0;
@@ -17,11 +18,12 @@ fn sdfAt(p: vec3f) -> f32 {
   if (l == 0 && !inLv(p.xz, 0)) { l = 1; }
   if (l == 1 && !inLv(p.xz, 1)) { l = 2; }
   let dm = macroAt(p, l);
-  if (dm < -200.0) { return dm; }
-  // (the billows rise at most shellOf(1.4, 2) above the large shapes)
-  if (dm > 800.0 + lvMargin(l)) { return dm - 720.0 - lvMargin(l); }
+  // (deep in the large shapes no dome reaches out; the skin rises at most shellOf(1.45, l) above them)
+  if (dm < -520.0) { return dm; }
+  let top = shellOf(1.45, l, smLod()) + lvMargin(l);
+  if (dm > top + 80.0) { return dm - top; }
   let C = colAt(p.xz, l);
-  let b = dm - shellOf(C.y, l) - lvMargin(l);
+  let b = dm - shellOf(C.y, l, smLod()) - lvMargin(l);
   if (b > 80.0) { return b; }
   return cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), C, smLod());
 }

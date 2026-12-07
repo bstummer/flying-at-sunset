@@ -16,7 +16,7 @@
 
 import { params, TEST } from '../core/params.js';
 import { dot, fmod, halton, mat3Apply, mat4Mul, perspective, PI, scl, smoothstep, sub, viewFromBasis } from '../math.js';
-import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, LAYER_TILE, SUN_DIR, WIND } from '../constants.js';
+import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, LAYER_TILE, SUN_DIR, WIND } from '../constants.js';
 import { clearPass, context, dispatch, flush, pass } from './gpu.js';
 import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
@@ -59,14 +59,18 @@ export function render(time, dtFrame) {
   // the detail volume is looked up turned (DETAIL_ROT): the render origin is turned too and wraps in
   // the turned frame (unturned, an origin snap would make it jump). (Nothing in the clouds drifts:
   // the sun map holds their billows, baked once where it lies, render/sunmap.js.)
-  const detailOff = mat3Apply(DETAIL_ROT, O).map(c => fmod(c, DETAIL_TILE));
+  const turned = mat3Apply(DETAIL_ROT, O);
+  const detailOff = turned.map(c => fmod(c, DETAIL_TILE));
+  // the skin's dome tile the same way, at each size's cells (8 to the tile; the sizes set apart as the
+  // prototype's are)
+  const domeOff = DOME_CELLS.flatMap((c, k) => [...turned.map((v, a) => fmod(v / c + [7.3, 1.7, 4.1][a] * (k + 1), 8)), c]);
   // the sunlit sea of clouds below as a Lambertian deck lit by the low sun: its radiance per unit of
   // sunlight (albedo · sin of the sun's height / π), the light from below on the clouds' bellies and the bird's alike where
   // the sea is in the sun (the lit map's share, chunks/sealit.wgsl)
   const ambSea = scl(sunColorAt(1500), SEA_ALBEDO * SUN_DIR[1] / PI);
   const common = Object.assign(worldUniforms(O), sunMapUniforms(O), {
-    tShape: T.shape, tDetail: T.detail, tTsv: T.tsv,
-    detailOff, sunDir: SUN_DIR, sunCol: sunColTable,
+    tDome: T.dome, tDetail: T.detail, tTsv: T.tsv,
+    detailOff, domeOff, sunDir: SUN_DIR, sunCol: sunColTable,
   });
   // (the lookups take its window as it is after)
   tBegin('sunmap');

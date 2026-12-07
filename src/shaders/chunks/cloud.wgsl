@@ -1,6 +1,6 @@
 #include "atmo.wgsl"
 #include "clip.wgsl"
-#include "lobes.wgsl"
+#include "billows.wgsl"
 
 // The clouds' shape, density and light toward the sun (shaders/cloud.js)
 fn sunColorAt(h: f32) -> vec3f {
@@ -9,124 +9,153 @@ fn sunColorAt(h: f32) -> vec3f {
   return mix(u.sunCol[i], u.sunCol[i + 1], f - f32(i));
 }
 
-// the billows on the large shapes nearest p in level l: how big (m), how lively (0..1), whether
-// cloudSDF draws the largest (1: the 2 km level; the finer have them baked in, chunks/billows.wgsl).
-// A volume of its own, read only where the billows are built (the empty-space skipping reads the distance)
+// the billows on the large shapes nearest p in level l: how big (m), how lively (0..1); and the level
+// (cloudSkin draws the large billows only in the 2 km level, whose cells can't hold them: the finer
+// have them baked in, chunks/billows.wgsl). A volume of its own, read only where the billows are built
+// (the empty-space skipping reads the distance)
 fn billowAt(p: vec3f, l: i32) -> vec3f {
   let a = u.lvA[l];
   let uvw = vec3f(p.x * a.x + a.y, p.z * a.x + a.z, p.y * a.w);
   if (l == 0) { return vec3f(textureSampleLevel(tBs0, sVol, uvw, 0.0).rg, 0.0); }
-  if (l == 1) { return vec3f(textureSampleLevel(tBs1, sVol, uvw, 0.0).rg, 0.0); }
-  if (!inLv(p.xz, 2)) { return vec3f(SEA_BS, 1.0, 1.0); }
-  return vec3f(textureSampleLevel(tBs2, sVol, uvw, 0.0).rg, 1.0);
+  if (l == 1) { return vec3f(textureSampleLevel(tBs1, sVol, uvw, 0.0).rg, 1.0); }
+  if (!inLv(p.xz, 2)) { return vec3f(SEA_BS, 1.0, 2.0); }
+  return vec3f(textureSampleLevel(tBs2, sVol, uvw, 0.0).rg, 2.0);
 }
 // the large shapes in level l: the distance to them, and their billows
 fn shapeAt(p: vec3f, l: i32) -> vec4f { return vec4f(macroAt(p, l), billowAt(p, l)); }
-
-// how high cloudSDF's billows rise over level l's large shapes (a: C.y): the largest too where it
-// draws them; else its finer octave and domes (80a + 176), and 60 m as the baked billows leave the
-// field a looser bound than a distance
-fn shellOf(a: f32, l: i32) -> f32 { return select(80.0 * a + 240.0, 400.0 * a + 160.0, l == 2); }
-// how much of a finer octave grows where the sphere distance of the lobes is n: all of it on the
-// lobes (n < 0), none in the creases and the plain between them (n > w). Cauliflower: small
-// billows heaped on the caps of bigger ones, the folds between those deep and smooth.
-fn onCap(n: f32, w: f32) -> f32 { return 1.0 - smoothstep(-0.3 * w, w, n); }
+// their gradient at p, dm their distance there: one texel along each axis (as the prototype takes it)
+fn macroGrad(p: vec3f, l: i32, dm: f32) -> vec3f {
+  let a = u.lvA[l];
+  let uvw = vec3f(p.x * a.x + a.y, p.z * a.x + a.z, p.y * a.w);
+  var n: vec3f;
+  var f: vec3f;
+  if (l == 0) {
+    n = vec3f(textureDimensions(tVol0));
+    f = vec3f(textureSampleLevel(tVol0, sVol, uvw + vec3f(1.0 / n.x, 0.0, 0.0), 0.0).r, textureSampleLevel(tVol0, sVol, uvw + vec3f(0.0, 1.0 / n.y, 0.0), 0.0).r,
+              textureSampleLevel(tVol0, sVol, uvw + vec3f(0.0, 0.0, 1.0 / n.z), 0.0).r);
+  } else if (l == 1) {
+    n = vec3f(textureDimensions(tVol1));
+    f = vec3f(textureSampleLevel(tVol1, sVol, uvw + vec3f(1.0 / n.x, 0.0, 0.0), 0.0).r, textureSampleLevel(tVol1, sVol, uvw + vec3f(0.0, 1.0 / n.y, 0.0), 0.0).r,
+              textureSampleLevel(tVol1, sVol, uvw + vec3f(0.0, 0.0, 1.0 / n.z), 0.0).r);
+  } else {
+    n = vec3f(textureDimensions(tVol2));
+    f = vec3f(textureSampleLevel(tVol2, sVol, uvw + vec3f(1.0 / n.x, 0.0, 0.0), 0.0).r, textureSampleLevel(tVol2, sVol, uvw + vec3f(0.0, 1.0 / n.y, 0.0), 0.0).r,
+              textureSampleLevel(tVol2, sVol, uvw + vec3f(0.0, 0.0, 1.0 / n.z), 0.0).r);
+  }
+  // (the texture's x and y are the world's x and z, its z the height)
+  return ((f - dm) * n * vec3f(a.x, a.x, a.w)).xzy;
+}
 
 // where a point (render space) looks up the detail volume: turned in 3D (DETAIL_ROT, constants.js), so
 // no surface cuts its 512 m tile along the lattice and repeats
 fn detailAt(p: vec3f) -> vec3f { return DETAIL_ROT * p + u.detailOff; }
 
-// where the domes of a field b (0..1) are highest: the next finer ones heap up there
-fn onDome(b: f32) -> f32 { return 0.4 + 0.6 * smoothstep(0.05, 0.5, b); }
-// an octave's ceiling over a field of domes b (0..1, about 0.35 on average), by how much of it is a
-// tower's (t): there ±20% of its shell, so a sphere it cuts is a cluster of domes on top, not a
-// flagstone (±37% dissolved the lobes into gravel); flat on the sea, whose heaps it changed under
-// the moments the views keep
-fn ceilOver(b: f32, t: f32) -> f32 { return 1.0 + t * (0.45 * (b - 0.35) - 0.08); }
-// a field of domes moving the surface ds out by a (in where a < 0), less the farther out it already
-// is (none past k): domes swell out of the surface, none floats above it
-fn dome(ds: f32, a: f32, k: f32) -> f32 { return ds - a * (1.0 - smoothstep(0.0, k, ds)); }
+// The skin: the prototype's packed domes (prototype/page/shaders/chunks/medium-field.wgsl's
+// domeLift), DOME_SIZES sizes from 440 m (constants.js: its fourth gave way to the trace's cost), each
+// DOME_H of its cell high, drawn in by its mean: they move the surface in as well as out. Looked up
+// halfway to the nearest point of the large shapes' surface: whole domes that round under (on the
+// surface, as the prototype's, each was a cap on an upright wall the tile's interpolation fluted; at
+// the point, slices of 3D noise), turned as the detail volume is (domeAt). The smaller sit on the
+// crowns of the larger, out of their creases (DOME_ON); on young faces that look up all of them,
+// elsewhere the largest DOME_KEPT sizes DOME_OFF_CROWN of their height, each size below DOME_STEP of
+// the one above. Each fades to its mean as its cells shrink to a few pixels (domeFade; the
+// prototype's tracer averaged them), the largest also where the nearest bubble's billows are small (sh.y).
+const DOME_H = 0.85;
+const DOME_MEAN = 0.44;
+const DOME_ON = 0.6;
+const DOME_STEP = 0.4;
+const DOME_OFF_CROWN = 0.85;
+const DOME_KEPT = 2.0;
+// the domes of the tile's entry k (domeOff: where the render origin falls in it, and its cell) at a
+// turned point rp (m): the highest there, 0 to 1 (the 4 channels: 4 seeds); at the mip level nearest
+// the pixel's footprint lod (16 texels a cell: read finer, the reads scattered over the tile and the
+// trace cost twice as much; between two levels, a fifth more)
+fn domeAt(rp: vec3f, k: i32, lod: f32) -> f32 {
+  let o = u.domeOff[k];
+  let lv = clamp(log2(max(lod * 832.0 / o.w, 1.0)), 0.0, DOME_MIPS - 1.0);
+  return textureSampleLevel(tDome, sRep, (rp / o.w + o.xyz) * 0.125, lv)[k % 4] * (1.0 / 0.94);
+}
+// a size of cells c (m) drawn at a pixel's footprint lod (over 52 m): 1 whole, 0 at its mean, fading
+// as its cells shrink from 2 DOME_PX pixels to DOME_PX (from 4 to 2, as flatter domes did, these were
+// grain in flight, 3 to 4 times the old; from 6 to 3, 2 to 3 times)
+const DOME_PX = 5.0;
+fn domeFade(c: f32, lod: f32) -> f32 { return 1.0 - smoothstep(c / (104.0 * DOME_PX), c / (52.0 * DOME_PX), lod); }
+// How far the skin moves level l's large shapes out at most (a: C.y): the domes still drawn (each 0.6
+// of its height over its mean; the finest 13 m), in the 2 km level the large billows (farBillows)
+fn skinOut(a: f32, l: i32, lod: f32) -> f32 {
+  var s = select(0.0, 13.0, lod < 0.3) + select(0.0, 260.0 * a, l == 2);
+  for (var i = 0; i < i32(DOME_SIZES); i++) { let c = u.domeOff[i].w; s += select(0.0, 0.51 * c, lod < c / (52.0 * DOME_PX)); }
+  return s;
+}
+// the empty-space skipping's shell: that, and as much again as the stored shapes leave a looser
+// bound than a distance (the baked billows' field: 60 m; the 2 km level's billows from the tile, 40)
+fn shellOf(a: f32, l: i32, lod: f32) -> f32 { return skinOut(a, l, lod) + select(60.0, 40.0, l == 2); }
 
-// Signed distance (m) to the cloud surface: the large shapes (sh.x, from a clipmap), lobes of bent
-// spheres heaped on them where the level doesn't hold its large billows (sh.w: the 2 km level), and
-// domes on those, down to metres; the lobes and turrets only where the billows of the nearest
-// bubble are big enough (sh.y, m), and on a tower's bubbles big enough for the lobes the turrets as
-// big as the lobes, carrying turrets half their size on their caps, each clipped there under a
-// ceiling the next finer domes billow; all of them lower where those have lost their life (sh.z:
-// old parts and wakes soften). C: column data. lod: the pixel's footprint over 52 m (0 = full
-// detail): each octave fades as its cells shrink from about 4 pixels to 2.
+// The large billows where the level can't hold them (the 2 km level): the bake's two passes
+// (chunks/billows.wgsl) on the large shapes at d0 (gradient g; rp the point turned), their noise from
+// the dome tile (the entries after the domes'), mapped to the alligator noise's spread and mean (0.275:
+// the surface lies where the finer levels' does at the handover), fading to that mean
+fn farBillows(d0: f32, g: vec3f, rp: vec3f, sh: vec4f, C: vec4f, lod: f32) -> f32 {
+  let s = C.y / 1.45;
+  let rg = (DETAIL_ROT * g) / max(dot(g, g), 0.05);
+  var d = d0;
+  let a1 = billowH(sh.z, s, sh.y, BILLOWS1);
+  let N1 = mix(0.94 * pow(domeAt(rp - rg * (d * BILLOWS1.toSurface), i32(DOME_SIZES), lod), 1.8), 0.275, 1.0 - domeFade(BILLOW_SIZE1, lod));
+  if (a1 > 0.0) { d = billowBy(d, g, a1, N1, 0.0, BILLOWS1); }
+  let a2 = billowH(sh.z, s, sh.y, BILLOWS2);
+  if (a2 > 0.0) {
+    let N2 = mix(0.94 * pow(domeAt(rp - rg * (d * BILLOWS2.toSurface), i32(DOME_SIZES) + 1, lod), 1.8), 0.275, 1.0 - domeFade(BILLOW_SIZE2, lod));
+    // (on the first pass's peaks: its noise, unrounded)
+    d = billowBy(d, g, a2, N2, N1 + 0.08, BILLOWS2);
+  }
+  return d;
+}
+
+// Signed distance (m) to the cloud surface at wp (h its height): the large shapes (sh.x, from a
+// clipmap; sh.yz their billows' size and liveliness, sh.w the level) under the skin (cloudSkin), the
+// surface's normal theirs. C: column data. lod: the pixel's footprint over 52 m (0 = full detail).
+// Beyond the skin's reach a bound; deep inside the large shapes (no dome reaches out of there).
 fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
-  let dm = sh.x;
-  // squashed lookup: billows are wider than tall (heaps, not balls); half a tile up, where the lobes
-  // lay in every capture while they drifted
-  let s = textureSampleLevel(tShape, sRep, warpLand(wp) * (vec3f(1.0, 1.35, 1.0) / SHAPE_TILE) + vec3f(0.0, 0.5, 0.0), 0.0);
-  let sf = (s.xy * 2.0 - 1.0) * (1.0 / 1.35);
-  let A = C.y * mix(0.6, 1.0, sh.z);
-  // (the largest lobes are in the large shapes already: the bake grows them on the towers)
-  // (lobes on bubbles of more than ~2 km, turrets on those of more than ~1 km: a crown a few hundred
-  // metres across boils in small domes, not in lobes bigger than itself)
-  let wL = smoothstep(700.0, 1500.0, sh.y) * (1.0 - smoothstep(5.6, 11.2, lod));
-  let wT = smoothstep(350.0, 800.0, sh.y) * (1.0 - smoothstep(2.8, 5.6, lod));
-  // (on a tower, well above the sea: tb, where the large shapes lie nearer than the sea below. By
-  // height above the sea alone, the air over it counted as a tower's, where the trace's approach
-  // reads the octaves too: the turrets on the great turrets' caps cost it 9–16% in every view; and
-  // a tower's low pieces were angular rubble. By wL: a weight of the billows' size of its own put
-  // the trace past a cliff of registers, +11%)
-  let tb = wL * smoothstep(300.0, 1500.0, h - C.x - max(dm, 0.0));
-  // (the turrets heap on the lobes' caps: the lobes' flanks and the creases between them stay
-  // broad, so the billows come in sizes, not as one bubbly texture. On a tower a bubble with
-  // billows big enough for the lobes boils in turrets the lobes' own size, lifting them into a few
-  // great turrets: 640 m ones there, a carpet of beads from afar. Drawn only where the level lacks
-  // the large billows; the finer domes gather on their caps everywhere.)
-  let tf = mix(sf.y * 640.0, sf.x * 1280.0, tb);
-  var ds = dm;
-  if (sh.w > 0.0) {
-    // (on a tower each under a ceiling billowed by the next finer domes: ceilOver)
-    ds = octave(dm, sf.x * 1280.0, 300.0 * A * wL, 300.0 * wL + 4.0, ceilOver(s.z, tb));
-    ds = octave(ds, tf, 160.0 * A * wT * mix(mix(0.3, 1.0, onCap(sf.x * 1280.0, 300.0)), 1.0, tb), 160.0 * wT + 4.0, ceilOver(s.w, tb));
+  let l = i32(sh.w);
+  let out = skinOut(C.y, l, lod);
+  if (sh.x > out || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
+  let p = vec3f(wp.x, h, wp.z);
+  return cloudSkin(p, sh, C, lod, macroGrad(p, l, sh.x));
+}
+// the skin on large shapes whose gradient is g (the rest as cloudSDF's)
+fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
+  var d = sh.x;
+  let rp = DETAIL_ROT * p;
+  if (sh.w > 1.5) { d = farBillows(d, g, rp, sh, C, lod); }
+  // the domes, halfway to the nearest point of the surface (turned)
+  let n = normalize(g + vec3f(0.0, 1e-7, 0.0));
+  let rs = rp - (DETAIL_ROT * n) * (0.5 * d);
+  let crown = smoothstep(0.5, 0.85, sh.z) * mix(0.5, 1.0, smoothstep(-0.4, 0.3, n.y));
+  var prev = 1.0;
+  var lift = 0.0;
+  for (var i = 0; i < i32(DOME_SIZES); i++) {
+    let c = u.domeOff[i].w;
+    let fade = domeFade(c, lod);
+    if (fade <= 0.0) { break; }
+    let f = select(fade, fade * smoothstep(145.0, 340.0, sh.y), i == 0);
+    if (f <= 0.0) { continue; }
+    let face = mix(DOME_OFF_CROWN * pow(DOME_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
+    let w = face * mix(1.0 - DOME_ON, 1.0, smoothstep(0.0, 0.4, prev));
+    let dm = domeAt(rs, i, lod);
+    lift += DOME_H * c * w * f * (dm - DOME_MEAN);
+    prev = mix(1.0, dm, f);
   }
-  // (then an octave of smaller ones, in one call: a bubble too small for those boils in turrets
-  // half their size; on a tower the great turrets carry the 640 m ones on their caps, by how far the
-  // two raised the surface there: the size between them and the 320 m domes, without which each
-  // great turret was a smooth hard-rimmed shell, stacked like flagstones on a tower's face. Those
-  // only near the surface: farther off the octave moves the distance by its shell, as here)
-  let wS = smoothstep(800.0, 350.0, sh.y) * (1.0 - smoothstep(1.4, 2.8, lod));
-  let sT = 140.0 * A * wT * tb * smoothstep(0.15, 0.6, (dm - ds) / max(460.0 * A, 1.0));
-  if (wS <= 0.01 && ds > sT + 200.0) { ds -= sT; }
-  else if (wS > 0.01 || sT > 0.5) {
-    var n = sf.y * 640.0;
-    var sS = sT;
-    var kS = 140.0 * wT + 4.0;
-    if (wS > 0.01) {
-      let st = textureSampleLevel(tShape, sRep, warpLand(wp) * (vec3f(2.0, 2.7, 2.0) / SHAPE_TILE) + vec3f(0.43, 0.29, 0.71), 0.0).y;
-      n = (st * 2.0 - 1.0) * (320.0 / 1.35);
-      sS = 80.0 * A * wS * mix(0.25, 1.0, onCap(tf, 160.0));
-      kS = 80.0 * wS + 4.0;
-    }
-    ds = octave(ds, n, sS, kS, 1.0);
+  d -= lift;
+  // the finest, the detail volume's domes on domes (32 to 8 m), near the camera and near the surface,
+  // a size more on the crowns of the last (in the prototype's fourth's place); a third to half as
+  // high as they are wide, pushing the surface out (none floats above it)
+  let wG = (1.0 - smoothstep(0.12, 0.3, lod)) * mix(DOME_OFF_CROWN * pow(DOME_STEP, f32(DOME_SIZES) - DOME_KEPT + 1.0), 1.0, crown)
+    * mix(1.0 - DOME_ON, 1.0, smoothstep(0.0, 0.4, prev)) * (1.0 - smoothstep(60.0, 100.0, d));
+  if (wG > 0.01) {
+    let f2 = textureSampleLevel(tDetail, sRep, detailAt(p) * (4.0 / DETAIL_TILE) + 0.37, 0.0).b;
+    d -= 18.0 * wG * (f2 - 0.3) * (1.0 - smoothstep(0.0, 27.0, d));
   }
-  // cauliflower everywhere, strongest on the upper parts of the sea and on everything heaped above
-  // it: domes pushing the surface out (320 and 160 m cells), more on the lobes' caps and each
-  // more on the tops of the one before
-  let topW = mix(0.5, 1.0, saturate((h - min(C.x, C.w + 100.0) + 40.0) / 220.0)) * C.z * mix(0.75, 1.0, sh.z);
-  ds = dome(ds, 64.0 * (1.0 - smoothstep(1.4, 2.8, lod)) * topW * mix(0.4, 1.0, onCap(tf, 160.0)) * (s.z - 0.3), 96.0);
-  ds = dome(ds, 30.0 * (1.0 - smoothstep(0.35, 1.0, lod)) * topW * onDome(s.z) * (s.w - 0.3), 45.0);
-  // the finest domes (the detail volume: 128 to 32 m cells, and near the camera 32 to 8 m), only
-  // near the surface (they move it by less than 50 m); a third
-  // to half as high as they are wide, so the light shows them up close (flatter ones, the near sea
-  // read as smooth dough)
-  let wF = (1.0 - smoothstep(0.35, 0.8, lod)) * topW * onDome(s.w) * mix(mix(0.45, 1.0, onCap(tf, 160.0)), 1.0, 1.0 - smoothstep(0.1, 0.35, lod)) * (1.0 - smoothstep(80.0, 140.0, ds));
-  if (wF > 0.01) {
-    let q = detailAt(wp);
-    let f1 = textureSampleLevel(tDetail, sRep, q * (1.0 / DETAIL_TILE), 0.0).b;
-    ds = dome(ds, 60.0 * wF * (f1 - 0.3), 90.0);
-    let wG = (1.0 - smoothstep(0.12, 0.3, lod)) * topW * onDome(f1) * (1.0 - smoothstep(60.0, 100.0, ds));
-    if (wG > 0.01) {
-      let f2 = textureSampleLevel(tDetail, sRep, q * (4.0 / DETAIL_TILE) + 0.37, 0.0).b;
-      ds = dome(ds, 18.0 * wG * (f2 - 0.3), 27.0);
-    }
-  }
-  return ds;
+  return d;
 }
 // the same, looking up the large shapes and column data of level l
 fn sceneSDF(wp: vec3f, h: f32, l: i32, lod: f32) -> f32 {

@@ -37,10 +37,10 @@
     let l = select(2, 1, inLv(p.xz, 1));
     let dm = macroAt(p, l);
     let C = colAt(p.xz, l);
-    let m = dm - shellOf(C.y, l) - lvMargin(l);
+    let m = dm - shellOf(C.y, l, smLod()) - lvMargin(l);
     if (m > 0.0) { s += max(m, 320.0); continue; }
     var d = dm;
-    if (dm > -200.0) { d = cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), C, smLod()); }
+    if (dm > -520.0) { d = cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), C, smLod()); }
     let occ = saturate(0.5 - d / SM_EDGE);
     tau.x += SIGMA * 200.0 * occ;
     if (s > sx) { tau.y += SIGMA * 200.0 * occ; }

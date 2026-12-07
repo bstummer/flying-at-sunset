@@ -24,7 +24,6 @@
 // world minus an origin snapped to ORIGIN_Q (originOf), so floats keep their precision on endless
 // flights.
 
-import { PI } from '../math.js';
 import { CLIP_LEVELS, ORIGIN_Q, SUN_DIR } from '../constants.js';
 import { COARSE } from '../core/page.js';
 import { forgetFar, request } from '../core/world.js';
@@ -253,12 +252,6 @@ export function worldUniforms(O) {
     tVol0: LEVELS[0].vol, tVol1: LEVELS[1].vol, tVol2: LEVELS[2].vol, tCol0: LEVELS[0].col, tCol1: LEVELS[1].col, tCol2: LEVELS[2].col,
     tBs0: LEVELS[0].bs, tBs1: LEVELS[1].bs, tBs2: LEVELS[2].bs,
     lvA: _lvA, lvV: _lvV, tsvA: ta, tsvV: tv,
-  }, warpPhases(O));
-}
-// the phases of the billow warp's waves at the origin (computed in double precision;
-// chunks/lobes.wgsl)
-function warpPhases(O) {
-  const ph = (kx, kz) => { const a = kx * O[0] + kz * O[2]; return a - 2 * PI * Math.floor(a / (2 * PI)); };
-  return { warpPh: [ph(0, 8.37e-4), ph(3.41e-4, 0), ph(1.49e-4, 2.53e-4), ph(9.29e-4, 0)], warpPh2: [ph(0, 3.97e-4), ph(1.93e-4, -2.91e-4)] };
+  });
 }
 export const originOf = p => [Math.round(p[0] / ORIGIN_Q) * ORIGIN_Q, 0, Math.round(p[2] / ORIGIN_Q) * ORIGIN_Q];

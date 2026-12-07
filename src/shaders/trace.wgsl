@@ -152,7 +152,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let lv0 = levelAt(u.camPos.xz, 0.0, jit);
     let C0 = colAt(u.camPos.xz, lv0);
     let dm0 = macroAt(u.camPos, lv0);
-    if (dm0 - shellOf(C0.y, lv0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec4f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
+    if (dm0 - shellOf(C0.y, lv0, 0.0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec4f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
   }
   if (own) {
     t = 0.0;
@@ -329,15 +329,15 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let pixC = max(pix, t * 0.00345);
     // (the strides' share of their floor: from step to step, the same for every pixel)
     let rj = fract(0.5 + f32(i) * 0.61803399);
-    // empty space skipping: the distance to the large shapes, less the highest billows on them
+    // the detail the pixel resolves: its footprint over 52 m (t / 15000 at the 270-row trace), each
+    // size of the skin fading as its cells shrink to a few pixels (cloudSDF)
+    let lod = pixC * (1.0 / 52.0);
+    // empty space skipping: the distance to the large shapes, less the most the skin rises over them
     let lv = levelAt(wp.xz, t, jit);
     let C = colAt(wp.xz, lv);
     let dm = macroAt(vec3f(wp.x, h, wp.z), lv);
-    let bound = dm - shellOf(C.y, lv) - lvMargin(lv);
+    let bound = dm - shellOf(C.y, lv, lod) - lvMargin(lv);
     if (bound > 0.0 && nRef == 0 && !startIn && tS < 0.0) { tPrev = t; dPrev = bound; t += max(bound * 0.95, min(minStep, 2.0 * bound + 2.5 * pixC) * (0.5 + rj)); continue; }
-    // the detail the pixel resolves: its footprint over 52 m (t / 15000 at the 270-row trace), each
-    // octave of billows fading as its cells shrink to a few pixels (cloudSDF)
-    let lod = pixC * (1.0 / 52.0);
     nSdf += 1.0;
     let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
     let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod);
@@ -454,7 +454,8 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // sky is over it: between the turrets and lobes and among the heaps, out along the large
         // shapes' normal (openLarge); between the domes, at a point out along it and back toward the
         // camera, the side of a visible surface that is open (up and back, it ran into every belly
-        // seen from below). (Only near the visible surface, SKY_T; deeper samples keep the last
+        // seen from below), by the large shapes (the skin that far out is another slice of its domes:
+        // dark disks). (Only near the visible surface, SKY_T; deeper samples keep the last
         // estimate. At a cloud's first lit sample always, as deep as it lies: where the frayed edge
         // left the sample before it empty, little got through to it, and the face kept the sky of the
         // loop's start, an open top's, or of the cloud before: spots of zenith blue on a flank in
@@ -465,7 +466,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           let nUp = clamp((cloudSDF(wpL + vec3f(0.0, S, 0.0), wpL.y + S, vec4f(macroAt(vec3f(wpL.x, wpL.y + S, wpL.z), lv), bs), C, lod) + depthL) / S, -1.0, 1.0);
           let oL = openLarge(wpL, lv);
           let qo = wpL + normalize(oL.xyz - dir) * (2.5 * S);
-          let open = smoothstep(0.0, 0.8, (cloudSDF(qo, qo.y, vec4f(macroAt(qo, lv), bs), C, lod) + depthL) / (2.5 * S));
+          let open = smoothstep(0.0, 0.8, (macroAt(qo, lv) + depthL) / (2.5 * S));
           // (seen at a grazing angle, a surface sends more of the sky's light: from the bright horizon it
           // comes in grazing and leaves grazing; a flat top seen 10° down 1.6-2 times what it sends up, by
           // the reference, less on billows, whose faces tilt toward such a view)

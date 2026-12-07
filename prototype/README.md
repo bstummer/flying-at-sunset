@@ -247,10 +247,51 @@ first.
         heaps carry no domes bigger than themselves. They are read from a tile (`dome-tile.wgsl`),
         turned as the detail volume is, in place of `tShape`, which step 1 leaves idle (the trace
         stays at 16 textures). The detail volume stays for the fray and, near the camera, the
-        domes under 36 m.
+        domes under 36 m. **Done** (2026-12-07; `screenshots/compare/c1-after_vs_c2-after/`, the
+        survey's `c2-after-s7` and `-s3`): `cloudSkin` (`src/shaders/chunks/cloud.wgsl`) lays them
+        on every level's large shapes, their normal from the level's field (three taps), from the
+        bench's tile (`src/shaders/noise-dome.wgsl`, with mip levels) turned as the detail volume
+        is. Changed from the bench, each for a fault seen in the engine:
+        - three sizes, 440, 191 and 83 m: each cost about a fifth of the trace, and the 36 m one
+          gave way (near the camera the detail volume's 32 to 8 m domes stand in for it);
+        - looked up halfway to the surface: on it, as the bench's, a dome is a cap on an upright
+          wall, which the tile's interpolation fluted (the near sea read as eroded rock: the
+          bench's soft 30 m edge hid it); at the point itself, slices of 3D noise;
+        - each fades from 10 pixels a cell to 5 (from 4 to 2, as the old flatter domes did, these
+          were grain in flight 3 to 4 times the old skin's); read at the mip level of the
+          footprint (at full detail the reads scattered over the tile and doubled the trace);
+        - the sky light's openness tap reads the large shapes (that far out the skin is another
+          slice of its domes: dark disks on shaded domes), and the sun map draws no domes (a slab
+          baked from the middle level kept that level's dome shadows, twice as unlike the near
+          level's: the streaming check).
+        `tShape` is gone: the 2 km level draws the large billows from the tile in its place
+        (`farBillows`: the tile's heights mapped to the alligator noise's spread and mean). The
+        probe's floor lays the skin on the sea with the sea's normal, and takes the exact
+        distance within the lift's reach (its bound, as high as the domes rise, slowed the dive
+        from the start at once). Towers heaps of round domes, the sea fields of round puffs; past
+        ~25 km no domes. The trace −2 to +22% against c.1 (8 to 24% under the trace before the
+        port), the sun map −7 to −19%, 164 MB to start against 171 (the tile with its mips 9.6
+        MB, the shape volume was 16.8), the build 256.0 KB of 256. Grain in flight about 1.5 times the old
+        skin's, `down` 2.2 times. Flights: climb, weave and turn the same; the dive gains +54 m/s
+        (+28 before: c.1's floor already slowed it), the skim keeps 49 m over the floor's sea.
      Everything that reads `cloudSDF` sees the skin: the trace's skipping bound (the domes now
      move the surface in as well as out), the light march and the sky's taps, the sun map, the
      probe and the flight. If the trace goes over its budget, the finest size gives way first.
+     **Reviewed, c.1 and c.2 together: the skin lost** (2026-12-07): one opus reviewer, the
+     photographs first, twenty scenes (the first eight frames of each seed's survey, `c1-before-s7`
+     and `-s3` against `c2-after-s7` and `-s3`; `start`, `skim`, `tower`, `far` of `c1-before`
+     against `c2-after`), each pair under letters drawn per scene. The engine before c.1 won 19 of
+     20 (12 sure), real 5.5 against 3.3, beautiful 5.9 against 5.1; the skin won one scene (seed
+     3, the fifth tower), leaning. What gave the skin away: round
+     domes of one size everywhere, nothing nested (popcorn, marshmallows, grapes, a cobbled near
+     sea), and each lit alike, a crisp terminator and crescent on every ball, so the light shows
+     the repeat; a navy shade the bird vanishes in. What the old skin kept: billows nesting at
+     several sizes on sunlit tops, ragged misty edges, no size repeating; its faults: near and in
+     shade snow, ice or rock, smooth featureless drifts, no middle scale. In both: the handover's
+     lattice on far towers (scenes 5, 13: past 34 to 44 km), drum-like tower bodies. So the skin
+     as ported doesn't carry the bench's look into the engine's light and crisp edge (as step 4
+     feared: the bench shades a lobe softly where the engine gives each ball its own hard
+     terminator). d waits on what the author decides.
    - **d. The builder** (the mass test won; sessions 4 and 5, after c, so it is judged under the
      skin it was made with): a group of `mass.mjs` for each convective cell, in place of `heap`'s
      tower (`src/world/thermals.js`; both give the same ellipsoids), as `swap.mjs --groups` built

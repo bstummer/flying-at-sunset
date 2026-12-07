@@ -1,35 +1,28 @@
 // Clouds: what the trace, the shadow volume, the sun map, the probe and the mist share
-// (chunks/clip.wgsl, chunks/lobes.wgsl, chunks/cloud.wgsl)
+// (chunks/clip.wgsl, chunks/billows.wgsl, chunks/cloud.wgsl)
 //
 // - The large shapes (sea relief, heaps, towers) come from the clipmaps (render/stream.js): levelAt
 //   picks a level by distance (dithered handovers at ~10–13 and ~34–44 km; a coarser one outside a
-//   level's valid window), macroAt reads its distance volume, billowAt its billow scale (how big
-//   the billows of the nearest tower bubble are, the sea's elsewhere: read only where billows are
-//   built, never by the empty-space skipping), colAt its column data. A tower's
-//   largest lobes are in them already: the world's turrets (world/thermals.js). In the two finer
-//   levels so are the large billows, baked in (chunks/billows.wgsl: the prototype's two passes,
-//   2.5 km swells and 1 km billows mostly on their crests, moving the surface along its normal).
-// - cloudSDF heaps billows on them, from the shape volume (tiled over 5120 m, looked up through a
-//   slow warp that never repeats and squashed vertically): where the level doesn't hold the large
-//   billows (the 2 km level, whose cells can't), lobes and turrets, signed distances to
-//   random spheres on two lattices (1280 and 640 m, bent out of round in the bake, the turrets
-//   sparse, of many sizes and mostly on the lobes' caps; both only on bubbles big enough to carry
-//   them, and a smaller bubble boils in turrets of half the size), each clipped to a shell above the surface
-//   so far and united with it (octave: crisp creases). On a tower the turrets are the lobes' own
-//   lattice again, lifting a few great turrets, which carry the 640 m ones on their caps, and the
-//   shell's ceiling is billowed by the next finer domes (ceilOver): a sphere it cuts tops out in
-//   domes, not in a smooth hard-rimmed plateau (a flagstone up close); then domes pushing the surface out
-//   (domeField: sphere caps of random sizes, the highest wins; dome: less the farther out the
-//   surface already is, so none floats) at 320 and 160 m, and from the detail volume (looked up
-//   turned in 3D, detailAt: it doesn't repeat along a surface) at 128 to 32 m and, near the camera,
-//   32 to 8 m, these rising a third to half as high as they are wide
-//   (flatter, the near sea read as smooth dough), the finest only near the surface. Each finer octave grows more
-//   on the tops of the one before (onCap, onDome: cauliflower, not popcorn; from a few km on the
-//   finest cluster on the turrets' caps, built or not, so no surface is one carpet), less in the sea's
-//   troughs. Every octave, the lobes and turrets too, fades as its cells shrink to a few pixels
-//   (lod: the trace's pixel footprint, never finer than a 270-row trace's: a coarser trace keeps
-//   less). shellOf bounds how high
-//   billows rise (empty-space skipping).
+//   level's valid window), macroAt reads its distance volume (macroGrad its gradient), billowAt its
+//   billow scale (how big and how lively the billows of the nearest tower bubble are, the sea's
+//   elsewhere: read only where billows are built, never by the empty-space skipping), colAt its
+//   column data. A tower's largest lobes are in them already: the world's turrets
+//   (world/thermals.js). In the two finer levels so are the large billows, baked in
+//   (chunks/billows.wgsl: the prototype's two passes, 2.5 km swells and 1 km billows mostly on their
+//   crests, moving the surface along its normal); the 2 km level, whose cells can't hold them, has
+//   cloudSkin draw them (farBillows), their noise from the dome tile.
+// - cloudSDF lays the skin on them (cloudSkin): the prototype's packed domes, three sizes 2.3 apart
+//   from 440 m (its fourth gave way to the trace's cost), each 0.85 of its cell high and drawn in by
+//   its mean, so they move the surface in as well as out; looked up halfway toward the nearest point
+//   of the large shapes' surface (their
+//   normal from macroGrad), in a tile of 8 cells (shaders/noise-dome.wgsl, a seed a channel) turned
+//   as the detail volume is (domeAt: no surface cuts it along its lattice). The smaller sit on the
+//   crowns of the larger; on young faces that look up (the billows' liveliness) all three, elsewhere
+//   less of the smaller. Each fades to its mean as its cells shrink from 10 pixels to 5 (lod: the
+//   trace's pixel footprint, never finer than a 270-row trace's), and the largest only on bubbles whose
+//   billows are big enough. Near the camera the detail volume's domes on domes (32 to 8 m, looked up
+//   turned, detailAt) on the crowns of the smallest. skinOut bounds how far the skin moves a surface
+//   out, shellOf adds the stored shapes' looseness (empty-space skipping).
 // - densityFromSDF: density from the signed distance, ramping up over a few metres or about a pixel
 //   (real cumulus ends within metres), its surface frayed a few metres deep by the detail volume;
 //   variations of density inside cloud near the camera (mist streaming past as the bird flies), while
@@ -48,7 +41,7 @@
 //   diffusion, fitted to a Monte Carlo of the medium (tools/light/). The trace's header describes
 //   the lighting.
 
-import { SUN_COL_N } from '../constants.js';
+import { DOME_CELLS, SUN_COL_N } from '../constants.js';
 
 // uniforms of the clipmap lookups (part of the uniforms of every shader that includes them)
 export const U_CLIP = {
@@ -66,8 +59,7 @@ export const U_CLOUD = {
   smCB: 'vec4f',
   smCV: 'vec4f',
   litA: 'vec4f',        // the lit map (render/sunmap.js): render space along the sun's way and across it of its first edge, 1 / its extent each way
-  warpPh: 'vec4f',      // phases of the billow warp at the render origin
-  warpPh2: 'vec2f',
+  domeOff: `vec4f[${DOME_CELLS.length}]`,   // the skin's dome tile at each of DOME_CELLS: where the render origin, turned, falls in it (cells), and the cell (m)
   detailOff: 'vec3f',   // the detail volume's lookup: the render origin, turned and wrapped
   sunDir: 'vec3f',
   sunCol: `vec3f[${SUN_COL_N}]`,

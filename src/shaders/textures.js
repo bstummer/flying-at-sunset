@@ -1,15 +1,15 @@
-// Static textures, generated once (render/setup.js): the noise volumes (the billows: signed distances
-// to random spheres on two bent lattices and fields of domes on two more; the detail: Worley and
-// Perlin noise, and domes on domes), the cirrus and the two high layers (tileable value-noise fbm,
-// chunks/vnoise.wgsl), the layers with mip levels
+// Static textures, generated once (render/setup.js): the noise volumes (the skin's packed domes, four
+// seeds; the detail: Worley and Perlin noise, and domes on domes), the cirrus and the two high layers
+// (tileable value-noise fbm, chunks/vnoise.wgsl), the layers with mip levels
 
 // the noise volumes, each written whole by one compute dispatch (cells: lattice cells per tile of
-// each channel)
+// each channel; the domes' tile has 8 a side)
 export const U_NOISE3D = { size: 'f32', cells: 'vec4f' };
-export { default as CS_SHAPE } from './noise-shape.wgsl';
 export { default as CS_DETAIL } from './noise-detail.wgsl';
 
 export const U_SIZE = { size: 'f32' };
+export { default as CS_DOME } from './noise-dome.wgsl';
+export { default as CS_MIP3D } from './mip3d.wgsl';
 export { default as FS_CIRRUS } from './cirrus.wgsl';
 
 // thin high layers: r, g = density of the two layers (a few long patches drawn out along the
