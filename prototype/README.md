@@ -288,10 +288,44 @@ first.
      the repeat; a navy shade the bird vanishes in. What the old skin kept: billows nesting at
      several sizes on sunlit tops, ragged misty edges, no size repeating; its faults: near and in
      shade snow, ice or rock, smooth featureless drifts, no middle scale. In both: the handover's
-     lattice on far towers (scenes 5, 13: past 34 to 44 km), drum-like tower bodies. So the skin
-     as ported doesn't carry the bench's look into the engine's light and crisp edge (as step 4
-     feared: the bench shades a lobe softly where the engine gives each ball its own hard
-     terminator). d waits on what the author decides.
+     lattice on far towers (scenes 5, 13: past 34 to 44 km), drum-like tower bodies.
+     **Why** (2026-12-07; `screenshots/why-c2/`: the engine at the target's cameras, `t7near` and
+     `t7far`, beside the tracer's frames of the same tower): the engine draws the bench's domes as
+     the bench made them (its normals: a carpet of round domes), but not as the tracer lights them.
+     - The light, first. Step 1 found the engine's medium and a softer edge alike in the exact
+       light, so the outline is not it: in the tracer light scatters on through a dome into its
+       neighbours, the shade between domes stays luminous and each terminator is broad, so domes
+       merge into one mass; the engine lights a point by one march toward the sun and fitted
+       terms, so each dome gets its own hard terminator and dark crescent (step 4c: on a whole
+       tower half the reference's light, a quarter to a third in its shade).
+     - The numbers ported were the tracer's: 0.85 of their cell high, raised there because its
+       light softens them. The surface renderer, a crisp body in an approximate light as the
+       engine is, in which every shape round was judged, has them 0.45 high, in five sizes, their
+       rows bent (`domeBend`), darker low between them (`domeShade`), fine billows under the
+       smallest (page/surface.js, `SKIN`). In the engine at 0.45 the tower is one mass with a
+       crust of domes again, the near sea no pile of balls (`t7-height.png`).
+     - Detail under a few pixels: the tracer draws every size everywhere and averages hundreds of
+       samples a pixel, so domes 1 to 5 pixels wide are a fine cauliflower grain; the engine, a
+       sample a pixel of a half-size trace, fades them (kept, they flicker), so at 10 km only the
+       two largest are left and past ~25 km none (`t7-fine.png`: kept to 1.5 pixels, the far
+       towers' texture comes back).
+     **From here** (the plan the author took, 2026-12-07), in two tracks:
+     3. **c.3, the surface renderer's skin** (next; cheap, most of the shape back): its numbers in
+        place of the tracer's, the domes 0.45 of their cell high, as many of its five sizes as the
+        grain in flight and the trace's cost allow, its bent rows, its shade low between domes, its
+        fine billows under the smallest. Judged as c.2 was: the views and the survey before and
+        after, the grain, `tools/cost.js`, then a blind review against the engine before the port
+        (`c1-before`), each pair under letters drawn per scene.
+     4. **Then the light toward the tracer's** (e, below; the bigger gain, the longer road,
+        several sessions): the engine's light held to the tracer's frames (the target's cameras,
+        `tools/like.mjs`, the light's reference, `tools/light/`): light that reaches the shade
+        between domes and broad terminators, the light a tower's body carries (step 4's left:
+        likely baked once along the sun's way, as the sun map is, the bake being free), and detail
+        under a few pixels kept as what it does to the light (brighter tops, darker creases) where
+        it now fades to a smooth surface. Not a softer outline (step 1). The trace has room: 8 to
+        24% under its cost before the port, on the laptop's NVIDIA (integrated graphics unmeasured).
+     d comes after c.3, so it is judged under the skin it is made with; the light (e) after d,
+     unless c.3's review finds the light is what still gives the skin away, when it goes first.
    - **d. The builder** (the mass test won; sessions 4 and 5, after c, so it is judged under the
      skin it was made with): a group of `mass.mjs` for each convective cell, in place of `heap`'s
      tower (`src/world/thermals.js`; both give the same ellipsoids), as `swap.mjs --groups` built
@@ -307,10 +341,12 @@ first.
      ahead of the start), the rising air and the towers' summaries (`towersNear`: the presets, the
      survey, the spawn draw) follow it, and the fingerprint is written again; the survey before
      and after, a blind review against the target and the mass test's frames.
-   - **e. The edge**: the engine's profile stays (step 1); over the domes, the light's reference
-     (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`).
+   - **e. The light on the skin** (c's track 4, above): the engine's profile stays (step 1; the
+     outline isn't why the domes read as balls); over the domes, the light's reference
+     (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`),
+     with the light a tower's body carries (step 4's left) moved here from after f.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
-     port kept. After it: the light a tower's body carries (step 4's left).
+     port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders
    (grapes); walls, boxes and satellites of stacked columns; nothing old or frayed.
 

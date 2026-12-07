@@ -150,8 +150,10 @@ the shape volume, the 2 km level's large billows from the same tile; the trace 8
 trace before the port. **Reviewed with c.1, the skin lost** (2026-12-07): the engine before c.1
 won 19 of 20 scenes blind, real 5.5 against 3.3, beautiful 5.9 against 5.1: round domes of one
 size everywhere, each lit alike with a crisp terminator (popcorn, marshmallows, a cobbled sea), where
-the old skin nests billows at several sizes. d waits on the author. In full: prototype/README.md,
-step 5c.
+the old skin nests billows at several sizes. Why: the ported numbers were the tracer's (domes 0.85
+of their cell, raised there because its light softens them), and the engine's light gives each dome
+its own hard terminator. Next (the author, 2026-12-07): c.3, the surface renderer's skin (domes 0.45
+high, more sizes), then the engine's light toward the tracer's. In full: prototype/README.md, step 5c.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
@@ -630,8 +632,9 @@ until the author says otherwise.
   step 5c): its two passes of large billows baked, its packed domes at render time (three sizes from
   440 m, 0.85 of their cell high, drawn in by their mean). Lost a blind review 19 of 20 scenes to the
   engine before it (real 3.3 against 5.5): domes of one size everywhere, nothing nested, each lit
-  alike with a crisp terminator. In the bench the same domes passed, in a soft 30 m edge and path
-  traced light. On the way: looked up on the surface (as the bench) a dome is a cap on a fluted
+  alike with a crisp terminator. In the bench the same domes passed in path traced light; its
+  surface renderer, a crisp body in an approximate light as the engine's, had them 0.45 high where
+  the tracer's 0.85 was ported (the outline isn't it: step 1). On the way: looked up on the surface (as the bench) a dome is a cap on a fluted
   upright wall; from 4 to 2 pixels they were grain in flight; read at full detail they doubled the
   trace; the sky light's openness tap and the sun map can't read them (another slice of the domes
   out there; a level's dome shadows kept in a slab).
