@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { resolveWgsl, wgslFiles } from '../tools/wgsl.js';
+import { resolveWgsl, stripComments, wgslFiles } from '../tools/wgsl.js';
 import { FOR_SHADERS } from '../src/constants.js';
 
 const SHADERS = join(import.meta.dirname, '..', 'src', 'shaders');
@@ -24,6 +24,16 @@ test('includes: each file once, in the order first reached, its includes before 
   writeFileSync(join(dir, 'main.wgsl'), '#include "b.wgsl"\r\n#include "a.wgsl"\n// main\n');
   assert.equal(resolveWgsl(join(dir, 'main.wgsl')), '// a\n// b\n// main\n');
   assert.deepEqual(wgslFiles(join(dir, 'main.wgsl')).map((f) => f.slice(dir.length + 1)), ['a.wgsl', 'b.wgsl', 'main.wgsl']);
+});
+
+test('the build drops the comments and keeps every line', () => {
+  assert.equal(stripComments('fn f() -> f32 { // why\n  // a note\n  return 1.0; }\n'), 'fn f() -> f32 {\n\n  return 1.0; }\n');
+  for (const file of Object.values(ENTRIES)) {
+    const code = resolveWgsl(join(SHADERS, file)), bare = stripComments(code);
+    assert.equal(bare.split('\n').length, code.split('\n').length, `${file}: its lines`);
+    assert.doesNotMatch(bare, /\/\//, `${file}: a comment left`);
+    assert.ok(bare.length < 0.9 * code.length, `${file}: hardly shorter`);
+  }
 });
 
 test('every shader the modules export is a .wgsl file whose includes resolve', () => {

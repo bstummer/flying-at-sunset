@@ -341,6 +341,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     nSdf += 1.0;
     let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
     let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod);
+    // (how high the skin's domes rise here, and how far the sizes the light's march leaves out move
+    // the surface: cloudSDF's)
+    let relief = gRelief;
+    let small = gSmall;
     // the billowy tops of the sea and everything piled on it have crisp outlines, about a pixel of
     // the trace wide (no wider: it would alias); the deep troughs of the sea are soft far away (near
     // the camera within metres too: any wider looks out of focus)
@@ -442,13 +446,15 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let relL = dir * (tEntry + (t - tEntry) * depthL / depthIn);
         var wpL = u.camPos + relL;
         wpL.y = h0 + relL.y + dot(relL.xz, relL.xz) * INV2R;
-        // (at the view sample's own detail: rel below compares the two, and where the finest domes
-        // fade with distance a coarser march would see a face on every dome's top)
-        let lp = lightPath(wpL, wpL.y, -depthL, lv, C, bs, lod, R, wFr);
-        // the smallest billows' faces, over 5 m toward the sun, against the face around them: each
-        // bulge bright where it turns to the sun, dimmer where it turns away (detail up close, as
-        // in the far towers' lobes); the light inside spreads, so only the surface's first metres
-        let rel = mix(1.0, clamp(1.0 + 0.9 * (clamp((lp.d0 + depthL) / 5.0, -1.0, 1.0) - lp.nS), 0.3, 1.8), (1.0 - smoothstep(1500.0, 6000.0, t)) * exp(-pd / 12.0));
+        // (at the view sample's own detail: rel below compares the two, and where the larger domes
+        // fade with distance a coarser march would see a face on every dome's top; of the domes the
+        // march sees the two largest sizes, gSizes, where the point lies so much farther out)
+        let dL = small - depthL;
+        let lp = lightPath(wpL, wpL.y, dL, lv, C, bs, lod, R, wFr);
+        // the faces of the bulges the march sees, over 5 m toward the sun, against the face around
+        // them: each bright where it turns to the sun, dimmer where it turns away (detail up close,
+        // as in the far towers' lobes); the light inside spreads, so only the surface's first metres
+        let rel = mix(1.0, clamp(1.0 + 0.9 * (clamp((lp.d0 - dL) / 5.0, -1.0, 1.0) - lp.nS), 0.3, 1.8), (1.0 - smoothstep(1500.0, 6000.0, t)) * exp(-pd / 12.0));
         // which way the surface faces: up from one distance tap above, toward the sun from the
         // light march. Each bulge then catches its own sky light, even in shadow. And how open the
         // sky is over it: between the turrets and lobes and among the heaps, out along the large
@@ -490,7 +496,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // crease between walls at 30, 45 and 60° sends 0.8, 0.7 and 0.6 of an open top's, where the
         // distance out of it is 0.87, 0.71 and 0.5 of the way, tools/light/reference.js; where the sky
         // is closed, the walls that close it send light of their own)
-        let ao = mix(0.5, 1.0, exp(-pd / 55.0)) * sky.y;
+        let ao = mix(0.5, 1.0, exp(-pd / 55.0)) * sky.y * mix(1.0 - DOME_SHADE, 1.0, saturate(relief / 90.0));
         // sky light by orientation: the deep blue zenith on tops, the sea below under bellies (warm
         // where it is sunlit, the sky's blue where it lies in shadow), the golden sun-side or the cool
         // violet anti-sun sky on the sides, and the sea's light on their lower half (more toward the

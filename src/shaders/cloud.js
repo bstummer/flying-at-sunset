@@ -11,18 +11,20 @@
 //   (chunks/billows.wgsl: the prototype's two passes, 2.5 km swells and 1 km billows mostly on their
 //   crests, moving the surface along its normal); the 2 km level, whose cells can't hold them, has
 //   cloudSkin draw them (farBillows), their noise from the dome tile.
-// - cloudSDF lays the skin on them (cloudSkin): the prototype's packed domes, three sizes 2.3 apart
-//   from 440 m (its fourth gave way to the trace's cost), each 0.85 of its cell high and drawn in by
-//   its mean, so they move the surface in as well as out; looked up halfway toward the nearest point
-//   of the large shapes' surface (their
-//   normal from macroGrad), in a tile of 8 cells (shaders/noise-dome.wgsl, a seed a channel) turned
-//   as the detail volume is (domeAt: no surface cuts it along its lattice). The smaller sit on the
-//   crowns of the larger; on young faces that look up (the billows' liveliness) all three, elsewhere
-//   less of the smaller. Each fades to its mean as its cells shrink from 10 pixels to 5 (lod: the
-//   trace's pixel footprint, never finer than a 270-row trace's), and the largest only on bubbles whose
-//   billows are big enough. Near the camera the detail volume's domes on domes (32 to 8 m, looked up
-//   turned, detailAt) on the crowns of the smallest. skinOut bounds how far the skin moves a surface
-//   out, shellOf adds the stored shapes' looseness (empty-space skipping).
+// - cloudSDF lays the skin on them (cloudSkin): the prototype's surface renderer's (the renderer its
+//   shapes were judged in, a crisp body in an approximate light, as this one is): packed domes in five
+//   sizes 2.3 apart from 440 m, each 0.45 of its cell high and drawn in by its mean, so they move the
+//   surface in as well as out; looked up halfway toward the nearest point of the large shapes' surface
+//   (their normal from macroGrad), in a tile of 8 cells (shaders/noise-dome.wgsl, a seed a channel,
+//   the lattice's rows bent) turned as the detail volume is (domeAt: no surface cuts it along its
+//   lattice). The smaller sit on the crowns of the larger; on young faces that look up (the billows'
+//   liveliness) all of them, elsewhere less of the smaller. Under them the fine billows: the detail
+//   volume's alligator noise on cells of 225, 90 and 33 m (looked up turned, detailAt). Each size
+//   fades to its mean as its cells shrink from 2 DOME_PX pixels to DOME_PX (lod: the trace's pixel
+//   footprint, never finer than a 270-row trace's), and the largest only on bubbles whose billows are
+//   big enough. Low between the domes the trace gives less of the sky's light (gRelief). skinOut
+//   bounds how far the skin moves a surface out, shellOf adds the stored shapes' looseness
+//   (empty-space skipping).
 // - densityFromSDF: density from the signed distance, ramping up over a few metres or about a pixel
 //   (real cumulus ends within metres), its surface frayed a few metres deep by the detail volume;
 //   variations of density inside cloud near the camera (mist streaming past as the bird flies), while
@@ -34,7 +36,8 @@
 //   edge uneven. The trace's two loops, the light march's first steps, the probe and the mist puffs
 //   all read it.
 // - lightPath: the light's path toward the sun (6 growing steps from 10 m, each sampled at its
-//   middle, the first three with the view sample's detail: domes of metres shade themselves; then
+//   middle, the first three with the view sample's detail, of the domes only the two largest sizes
+//   (gSizes: a smaller dome is lit by which way it faces, as in the prototype's renderer); then
 //   three long steps through the large shapes): the optical depth through the point's own cloud and
 //   through clouds beyond it (past the first three steps, from the sun map: sunMapAt), whether the
 //   light came in close by and how squarely, all smooth weights. sunScatter: the octaves and the

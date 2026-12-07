@@ -310,22 +310,83 @@ first.
        two largest are left and past ~25 km none (`t7-fine.png`: kept to 1.5 pixels, the far
        towers' texture comes back).
      **From here** (the plan the author took, 2026-12-07), in two tracks:
-     3. **c.3, the surface renderer's skin** (next; cheap, most of the shape back): its numbers in
+     3. **c.3, the surface renderer's skin** (cheap, most of the shape back): its numbers in
         place of the tracer's, the domes 0.45 of their cell high, as many of its five sizes as the
         grain in flight and the trace's cost allow, its bent rows, its shade low between domes, its
         fine billows under the smallest. Judged as c.2 was: the views and the survey before and
         after, the grain, `tools/cost.js`, then a blind review against the engine before the port
-        (`c1-before`), each pair under letters drawn per scene.
+        (`c1-before`), each pair under letters drawn per scene. **Done** (2026-12-07;
+        `screenshots/compare/c2-after_vs_c3-after/`, the survey's `c3-after-s7` and `-s3`):
+        `cloudSkin` (`src/shaders/chunks/cloud.wgsl`) has the surface renderer's skin:
+        - the domes 0.45 of their cell high, all five sizes (440 to 16 m). Each fades as its
+          cells shrink from 8 pixels of a 270-row trace to 4, then keeps 0.35 of its height down
+          to 2 pixels, so the far towers keep some texture. The bench fades them from about 4 to 2
+          and averages the rest over many samples a pixel. Fading from 6 to 3 pixels, the grain in
+          flight was 1.4 times c.2's.
+        - the rows bent in the tile's bake, so they cost nothing at render time.
+        - the sky's light 0.2 less low between the domes, from the relief the skin records (`gRelief`).
+        - the fine billows: the bench's alligator noise in the detail volume's two free channels,
+          28 m high on cells of 225 and 90 m and 14 m on 33 m, read in one fetch near the camera
+          and two very near. They replace c.2's domes on domes (the stand-in for the fourth size).
+        - the light's march toward the sun sees only the two largest sizes and no fine billows,
+          as the bench's does (its `domeLite`; here `gSizes`). A smaller dome is lit by which way
+          it faces (the sky's light, the shade between domes), not by its own shadow. With every
+          size in the march each dome got its own terminator again, and the trace cost 13 to 32%
+          more than c.2's (at 3 pixels, 30 to 47%). The trace's `rel`, the faces of bulges over
+          5 m, now compares like with like: the march is handed its start in its own field (the
+          skin records how far the sizes it leaves out move the surface, `gSmall`).
+        The sun map draws no domes: each bake sets `gSizes` to 0. Its lod floor, which did that
+        before, let the tail's 440 m domes back in (the streaming check's sun map 0.159 against
+        its limit of 0.12; 0.082 now, as c.2's). The build drops the shaders' comments
+        (`tools/wgsl.js`, the frames byte-identical): 200.3 KB of its 256 (259 with them).
+
+        Cost (`tools/cost.js` against c.2): the trace +5 to +12%, so 2 to 19% under the trace
+        before the port; the sun map −11 to −20%. Grain in flight about c.2's: `giant` 1.53%
+        against 1.27, `down` 2.90 against 2.94, `close` and `tower` lower. At rest `high2`
+        shimmers 0.517% (c.2: 0.46; the limit is 0.5): far sunlit rims toward the sun, which the
+        tail adds to. Flights: climb, dive, weave and turn are the same; the skim parts by up to
+        94 m (the floor's flatter domes) and keeps 80 m over the floor's sea; `reach` parts by
+        18 m.
+
+        What shows: the towers one mass with a crust of domes at several sizes, the near heaps
+        broad masses rather than balls (`away`, `side`, `high2`). Still: the middle sea's 440 m
+        domes read as cobbles where the smaller have faded (`t7far`), and the far towers are
+        smoother than the old skin's cauliflower.
+
+        **Reviewed: the engine before the port still wins, narrowly** (2026-12-07; the same
+        twenty scenes and reviewer brief as c.2's; `keys/` outside the reviewer's folder).
+        - The engine before c.1 won 12 of 20 (9 sure), c.3 8 (2 sure).
+        - Real 4.95 against 4.40, beautiful 5.70 against 5.65. c.2 had lost 19 of 20, real 3.3
+          against 5.5.
+        - The reviewer told them apart at once: the old skin as fine billows, c.3 as smooth
+          lobes.
+
+        c.3 won in shade and backlight close to cloud, where the old skin's fine detail turns
+        crunchy (foil, crust, grimy specks, crater rings). What still gives it away, shape first:
+        - towers of a few large smooth lobes with no small billows, read as balloons, loaves,
+          drums or thumbs (nine scenes): the detail under a few pixels faded out.
+        - a sunlit near sea quilted with dark crease lines, read as a mattress, cobbles or dough
+          (six scenes): the 440 m domes on the sea, which the bench's deck never carried.
+        - plates and ledges with hard, lit lips (four).
+
+        The light only through them: dark creases and satin highlights read as solid. The old
+        skin's faults: popcorn of one small size coating whole towers, crunchy in shade. In both:
+        the handover's lattice on far towers, drums far off. The reviewer's one fix, for the
+        better of the two: billows in a hierarchy of sizes with broad calm areas between, the
+        finest soft. That is c.3's hierarchy kept down to the pixel, where it now fades.
      4. **Then the light toward the tracer's** (e, below; the bigger gain, the longer road,
         several sessions): the engine's light held to the tracer's frames (the target's cameras,
         `tools/like.mjs`, the light's reference, `tools/light/`): light that reaches the shade
         between domes and broad terminators, the light a tower's body carries (step 4's left:
         likely baked once along the sun's way, as the sun map is, the bake being free), and detail
         under a few pixels kept as what it does to the light (brighter tops, darker creases) where
-        it now fades to a smooth surface. Not a softer outline (step 1). The trace has room: 8 to
-        24% under its cost before the port, on the laptop's NVIDIA (integrated graphics unmeasured).
+        it now fades to a smooth surface. Not a softer outline (step 1). The trace has room: 2 to
+        19% under its cost before the port after c.3, on the laptop's NVIDIA (integrated graphics
+        unmeasured).
      d comes after c.3, so it is judged under the skin it is made with; the light (e) after d,
      unless c.3's review finds the light is what still gives the skin away, when it goes first.
+     c.3's review names shape before light: by this rule d is next. Open from it: the detail
+     under a few pixels (e's third part) and the sea's skin (the bench's deck carried no domes).
    - **d. The builder** (the mass test won; sessions 4 and 5, after c, so it is judged under the
      skin it was made with): a group of `mass.mjs` for each convective cell, in place of `heap`'s
      tower (`src/world/thermals.js`; both give the same ellipsoids), as `swap.mjs --groups` built

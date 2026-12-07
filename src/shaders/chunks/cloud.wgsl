@@ -50,22 +50,28 @@ fn macroGrad(p: vec3f, l: i32, dm: f32) -> vec3f {
 // no surface cuts its 512 m tile along the lattice and repeats
 fn detailAt(p: vec3f) -> vec3f { return DETAIL_ROT * p + u.detailOff; }
 
-// The skin: the prototype's packed domes (prototype/page/shaders/chunks/medium-field.wgsl's
-// domeLift), DOME_SIZES sizes from 440 m (constants.js: its fourth gave way to the trace's cost), each
-// DOME_H of its cell high, drawn in by its mean: they move the surface in as well as out. Looked up
-// halfway to the nearest point of the large shapes' surface: whole domes that round under (on the
-// surface, as the prototype's, each was a cap on an upright wall the tile's interpolation fluted; at
-// the point, slices of 3D noise), turned as the detail volume is (domeAt). The smaller sit on the
-// crowns of the larger, out of their creases (DOME_ON); on young faces that look up all of them,
-// elsewhere the largest DOME_KEPT sizes DOME_OFF_CROWN of their height, each size below DOME_STEP of
-// the one above. Each fades to its mean as its cells shrink to a few pixels (domeFade; the
-// prototype's tracer averaged them), the largest also where the nearest bubble's billows are small (sh.y).
-const DOME_H = 0.85;
+// The skin: the prototype's surface renderer's (prototype/page/surface.js's SKIN; the renderer every
+// round of its shapes was judged in, a crisp body in an approximate light as this one is: its path
+// tracer's domes, twice as high, came out here a pile of balls, each with its own terminator). Packed
+// domes in DOME_SIZES sizes 2.3 apart from 440 m (constants.js), each DOME_H of its cell high, drawn
+// in by its mean: they move the surface in as well as out; their rows bent (the tile,
+// noise-dome.wgsl). Looked up halfway to the nearest point of the large shapes' surface: whole domes
+// that round under (on the surface each was a cap on an upright wall the tile's interpolation
+// fluted; at the point, slices of 3D noise), turned as the detail volume is (domeAt). The smaller sit
+// on the crowns of the larger, out of their creases (DOME_ON); on young faces that look up all of
+// them, elsewhere the largest DOME_KEPT sizes DOME_OFF_CROWN of their height, each size below
+// DOME_STEP of the one above. Under them the fine billows (alligator noise, 28 and 14 m high). Each
+// size fades to its mean as its cells shrink to a few pixels (domeFade; the prototype's renderers
+// averaged many samples a pixel), the largest also where the nearest bubble's billows are small
+// (sh.y). Low between the domes less of the sky's light (gRelief), and the light's march toward the
+// sun sees only the largest (gSizes).
+const DOME_H = 0.45;
 const DOME_MEAN = 0.44;
 const DOME_ON = 0.6;
 const DOME_STEP = 0.4;
 const DOME_OFF_CROWN = 0.85;
 const DOME_KEPT = 2.0;
+const FINE_MEAN = 0.38;
 // the domes of the tile's entry k (domeOff: where the render origin falls in it, and its cell) at a
 // turned point rp (m): the highest there, 0 to 1 (the 4 channels: 4 seeds); at the mip level nearest
 // the pixel's footprint lod (16 texels a cell: read finer, the reads scattered over the tile and the
@@ -75,16 +81,37 @@ fn domeAt(rp: vec3f, k: i32, lod: f32) -> f32 {
   let lv = clamp(log2(max(lod * 832.0 / o.w, 1.0)), 0.0, DOME_MIPS - 1.0);
   return textureSampleLevel(tDome, sRep, (rp / o.w + o.xyz) * 0.125, lv)[k % 4] * (1.0 / 0.94);
 }
+// how high the domes rise where cloudSDF last drew them (m, all sizes; 1e4 where it drew none): low
+// between them the sky's light is less (the prototype's domeShade: 0.2 less at nothing, all of it at 90 m)
+var<private> gRelief: f32 = 1e4;
+const DOME_SHADE = 0.2;
+// how many sizes of domes cloudSDF draws (the largest), and with all of them the fine billows: in the
+// light's march toward the sun DOME_LITE (the prototype's domeLite: a small dome is lit by which way
+// it faces, the sky's light, not by its own shadow, which gave every ball its own hard terminator and
+// dark crescent), in the sun map none (in a slab baked from the middle level their shadows were twice
+// as unlike the near level's)
+var<private> gSizes: i32 = i32(DOME_SIZES);
+const DOME_LITE = 2;
+// how far those the light's march leaves out move the surface out where cloudSDF last drew them (m):
+// the distance there in the light's field is so much more
+var<private> gSmall: f32 = 0.0;
 // a size of cells c (m) drawn at a pixel's footprint lod (over 52 m): 1 whole, 0 at its mean, fading
-// as its cells shrink from 2 DOME_PX pixels to DOME_PX (from 4 to 2, as flatter domes did, these were
-// grain in flight, 3 to 4 times the old; from 6 to 3, 2 to 3 times)
-const DOME_PX = 5.0;
+// as its cells shrink from 2 DOME_PX pixels to DOME_PX (pixels of a 270-row trace; the prototype's
+// surface renderer fades them from about 4 to 2 of these; from 6 to 3, grain in flight was 1.4 times
+// this, from 10 to 5 two thirds)
+const DOME_PX = 4.0;
 fn domeFade(c: f32, lod: f32) -> f32 { return 1.0 - smoothstep(c / (104.0 * DOME_PX), c / (52.0 * DOME_PX), lod); }
+// the domes' own: DOME_TAIL of their height kept on to DOME_PX / 2 pixels (the far towers keep some
+// texture; grain in flight up a fifth on `giant`, as much at half their height)
+const DOME_TAIL = 0.35;
+fn domeKept(c: f32, lod: f32) -> f32 { return max(domeFade(c, lod), DOME_TAIL * (1.0 - smoothstep(c / (52.0 * DOME_PX), c / (26.0 * DOME_PX), lod))); }
 // How far the skin moves level l's large shapes out at most (a: C.y): the domes still drawn (each 0.6
-// of its height over its mean; the finest 13 m), in the 2 km level the large billows (farBillows)
+// of its height over its mean, to DOME_PX / 2 pixels), the fine billows (at most 1.08 and 1.27 of
+// their height over theirs), in the 2 km level the large billows (farBillows)
 fn skinOut(a: f32, l: i32, lod: f32) -> f32 {
-  var s = select(0.0, 13.0, lod < 0.3) + select(0.0, 260.0 * a, l == 2);
-  for (var i = 0; i < i32(DOME_SIZES); i++) { let c = u.domeOff[i].w; s += select(0.0, 0.51 * c, lod < c / (52.0 * DOME_PX)); }
+  var s = select(0.0, 260.0 * a, l == 2);
+  if (gSizes == i32(DOME_SIZES)) { s += select(0.0, 30.0, lod < 225.0 / (52.0 * DOME_PX)) + select(0.0, 36.0, lod < 90.0 / (52.0 * DOME_PX)) + select(0.0, 18.0, lod < 33.0 / (52.0 * DOME_PX)); }
+  for (var i = 0; i < i32(DOME_SIZES); i++) { let c = u.domeOff[i].w; s += select(0.0, 0.6 * DOME_H * c, lod < c / (26.0 * DOME_PX) && i < gSizes); }
   return s;
 }
 // the empty-space skipping's shell: that, and as much again as the stored shapes leave a looser
@@ -118,6 +145,8 @@ fn farBillows(d0: f32, g: vec3f, rp: vec3f, sh: vec4f, C: vec4f, lod: f32) -> f3
 fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
   let l = i32(sh.w);
   let out = skinOut(C.y, l, lod);
+  gRelief = 1e4;
+  gSmall = 0.0;
   if (sh.x > out || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
   let p = vec3f(wp.x, h, wp.z);
   return cloudSkin(p, sh, C, lod, macroGrad(p, l, sh.x));
@@ -133,28 +162,41 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   let crown = smoothstep(0.5, 0.85, sh.z) * mix(0.5, 1.0, smoothstep(-0.4, 0.3, n.y));
   var prev = 1.0;
   var lift = 0.0;
+  var relief = 0.0;
+  var small = 0.0;
   for (var i = 0; i < i32(DOME_SIZES); i++) {
     let c = u.domeOff[i].w;
-    let fade = domeFade(c, lod);
-    if (fade <= 0.0) { break; }
+    let fade = domeKept(c, lod);
+    // (a size not drawn stands at its mean)
+    if (fade <= 0.0 || i >= gSizes) { relief += DOME_H * DOME_MEAN * c; continue; }
     let f = select(fade, fade * smoothstep(145.0, 340.0, sh.y), i == 0);
-    if (f <= 0.0) { continue; }
+    if (f <= 0.0) { relief += DOME_H * DOME_MEAN * c; continue; }
     let face = mix(DOME_OFF_CROWN * pow(DOME_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
     let w = face * mix(1.0 - DOME_ON, 1.0, smoothstep(0.0, 0.4, prev));
     let dm = domeAt(rs, i, lod);
-    lift += DOME_H * c * w * f * (dm - DOME_MEAN);
+    let li = DOME_H * c * w * f * (dm - DOME_MEAN);
+    lift += li;
+    small += select(0.0, li, i >= DOME_LITE);
+    relief += DOME_H * c * w * mix(DOME_MEAN, dm, f);
     prev = mix(1.0, dm, f);
   }
   d -= lift;
-  // the finest, the detail volume's domes on domes (32 to 8 m), near the camera and near the surface,
-  // a size more on the crowns of the last (in the prototype's fourth's place); a third to half as
-  // high as they are wide, pushing the surface out (none floats above it)
-  let wG = (1.0 - smoothstep(0.12, 0.3, lod)) * mix(DOME_OFF_CROWN * pow(DOME_STEP, f32(DOME_SIZES) - DOME_KEPT + 1.0), 1.0, crown)
-    * mix(1.0 - DOME_ON, 1.0, smoothstep(0.0, 0.4, prev)) * (1.0 - smoothstep(60.0, 100.0, d));
-  if (wG > 0.01) {
-    let f2 = textureSampleLevel(tDetail, sRep, detailAt(p) * (4.0 / DETAIL_TILE) + 0.37, 0.0).b;
-    d -= 18.0 * wG * (f2 - 0.3) * (1.0 - smoothstep(0.0, 27.0, d));
+  gRelief = relief;
+  // the fine billows (the prototype's): the detail volume's alligator noise (b, a) about the halfway
+  // point, 28 m high on cells of 225 and of 90 m, 14 m on 33 m, a third of that off the crowns, each
+  // fading as the domes do
+  let f1 = domeFade(225.0, lod);
+  if (f1 > 0.0 && gSizes == i32(DOME_SIZES)) {
+    let q = rs + u.detailOff;
+    let nf = textureSampleLevel(tDetail, sRep, q * (1.0 / 900.0), 0.0);
+    var fine = 28.0 * (f1 * (2.0 * nf.b - FINE_MEAN) + domeFade(90.0, lod) * (2.0 * nf.a - FINE_MEAN));
+    let f3 = domeFade(33.0, lod);
+    if (f3 > 0.0) { fine += 14.0 * f3 * (2.0 * textureSampleLevel(tDetail, sRep, q.zxy * (1.0 / 330.0) + vec3f(0.3, 0.1, 0.7), 0.0).a - FINE_MEAN); }
+    let fw = mix(0.3, 1.0, crown) * fine;
+    d -= fw;
+    small += fw;
   }
+  gSmall = small;
   return d;
 }
 // the same, looking up the large shapes and column data of level l
@@ -218,7 +260,7 @@ fn densityUnfrayed(d: f32, wp: vec3f, detailW: f32, edgeW: f32, nearW: f32) -> f
     let dn = textureSampleLevel(tDetail, sRep, q * (1.0 / DETAIL_TILE), 0.0);
     var e = saturate((0.8 - dn.r) / 0.45);
     if (nearW > 0.01) {
-      let dn2 = textureSampleLevel(tDetail, sRep, q * (4.0 / DETAIL_TILE) + dn.a * 0.35, 0.0);
+      let dn2 = textureSampleLevel(tDetail, sRep, q * (4.0 / DETAIL_TILE) + dn.g * 0.35, 0.0);
       e = mix(e, e * 0.6 + saturate((0.8 - dn2.r) / 0.45) * 0.4, nearW);
     }
     return saturate((x - amp * e) / edgeW) * profile(x);
@@ -369,14 +411,14 @@ const CLOUD_SKY_GAIN = 1.4;
 // choice: how surely the path is still in its own cloud (inside) falls from step to step as each
 // step's length inside does, and every choice of a step cut the diffusion into flat blots. nS: how
 // much the surface faces the sun over the first ~60 m (-1..1); d0: the distance 5 m toward the sun
-// (the face of the smallest billows, against the point's own). Other clouds past the first three
+// (the face of the bulges it sees, against the point's own). Other clouds past the first three
 // steps (~90 m) come from the sun map's fine level where it reaches: sampled at a few points, a heap
 // or a billow hundreds of metres off cast its shadow as a copy of itself where a point hit it, not
 // as the streak it casts at a low sun; farM: those past the march (~1.4 km), from either level, and
 // mw: how far the levels reach there (the shadow volume takes the rest). dView: the point's own
-// distance; l, C, bs: clipmap level, column data and billows of the start; R, fw: the edge's reach
-// and how much of its fray resolves (the first two steps' density reads it: a thin edge's holes let
-// the sun in).
+// distance (in the field the march sees, gSizes); l, C, bs: clipmap level, column data and billows of
+// the start; R, fw: the edge's reach and how much of its fray resolves (the first two steps' density
+// reads it: a thin edge's holes let the sun in).
 struct LightPath { own: f32, other: f32, otherD: f32, nS: f32, muN: f32, muF: f32, near: f32, d0: f32, farM: f32, mw: f32 }
 fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0: f32, R: f32, fw: f32) -> LightPath {
   // (each level of the sun map weighed where the march looks it up last, ~1.4 km toward the sun,
@@ -385,6 +427,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
   let mwF = min(sunMapW(wp0.xz), sunMapW(pM));
   let mwC = (1.0 - mwF) * sunMapCW(pM);
   var lp = LightPath(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, mwF + mwC);
+  gSizes = DOME_LITE;
   let mo = 1.0 - mwF;
   var s = 0.0;
   var ds = 10.0;
@@ -402,8 +445,9 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     let sm = s + ds * 0.5;
     let wp = wp0 + u.sunDir * sm;
     let h = h0 + u.sunDir.y * sm;
-    // the first steps keep the detail of the view sample: bulges down to metres shade themselves
-    // (all with the start's column data and billows: each step's own cost the trace 10-13%)
+    // the first steps keep the detail of the view sample, of the skin the largest domes (gSizes):
+    // bulges down to tens of metres shade themselves (all with the start's column data and billows:
+    // each step's own cost the trace 10-13%)
     let d = cloudSDF(wp, h, vec4f(macroAt(vec3f(wp.x, h, wp.z), l), bs), C, lod0 + f32(max(i - 2, 0)) * 0.6);
     if (i == 0) { lp.d0 = d; }
     else if (i == 1) { d1 = d; }
@@ -474,6 +518,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     lp.otherD += nearM;
   }
   if (mwC > 0.0) { lp.farM = (mwF * lp.farM + mwC * sunMapCAt(pM, hM, inside6)) / lp.mw; }
+  gSizes = i32(DOME_SIZES);
   return lp;
 }
 // the optical depth toward the sun the march sees, through every cloud

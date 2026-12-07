@@ -29,10 +29,10 @@ export const DETAIL_N = 64, DETAIL_TILE = 512;   // the detail volume: texels a 
 export const DETAIL_ROT = rotation(norm([0.5248, 0.8512, -0.0102]), 0.4684);
 // The skin's packed domes (chunks/cloud.wgsl): a tile of 8 cells, DOME_N texels a side and DOME_MIPS
 // levels, the domes of a seed in each channel (shaders/noise-dome.wgsl), looked up turned as the detail
-// volume is, at these cells (m): DOME_SIZES sizes 2.3 apart from 440 m (the prototype's best cloud has
-// a fourth, 36 m, which gave way to the trace's cost), then the large billows' two (chunks/billows.wgsl's
-// passes, which the 2 km level draws from the tile)
-export const DOME_N = 128, DOME_MIPS = 5, DOME_SIZES = 3;
+// volume is, at these cells (m): DOME_SIZES sizes 2.3 apart from 440 m (the prototype's surface
+// renderer's five, down to 16 m), then the large billows' two (chunks/billows.wgsl's passes, which the
+// 2 km level draws from the tile)
+export const DOME_N = 128, DOME_MIPS = 5, DOME_SIZES = 5;
 export const BILLOW_SIZE1 = 2500, BILLOW_SIZE2 = 1050;
 export const DOME_CELLS = Array.from({ length: DOME_SIZES }, (_, k) => 440 / 2.3 ** k).concat(BILLOW_SIZE1, BILLOW_SIZE2);
 export const ORIGIN_Q = 81920;        // m: the render origin snaps to multiples of this (every noise tile divides it)

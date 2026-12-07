@@ -27,8 +27,14 @@ export function wgslFiles(file, out = []) {
 // the whole text of a shader
 export const resolveWgsl = (file) => wgslFiles(file).map((f) => parse(f).own).join('');
 
-// The Vite plugin: a .wgsl module exports `own` (its text) and `default` (the whole shader). The
-// default concatenates the `own` exports of what it includes, so each chunk is in the bundle once.
+// A file's text without its comments, every line kept (so a compile error's line still points at
+// the source's): WGSL has no strings, so `//` always starts one. The shaders' comments, about a
+// third of their text, stay out of the page.
+export const stripComments = (text) => text.replace(/[ \t]*\/\/[^\n]*/g, '');
+
+// The Vite plugin: a .wgsl module exports `own` (its text, without comments) and `default` (the
+// whole shader). The default concatenates the `own` exports of what it includes, so each chunk is in
+// the bundle once.
 export function wgslPlugin() {
   return {
     name: 'wgsl-includes',
@@ -39,7 +45,7 @@ export function wgslPlugin() {
       const parts = wgslFiles(file).slice(0, -1);
       for (const p of parse(file).includes) this.addWatchFile(p);
       const imports = parts.map((p, k) => `import { own as c${k} } from ${JSON.stringify(p.replaceAll('\\', '/'))};\n`).join('');
-      const own = parse(file).own;
+      const own = stripComments(parse(file).own);
       return { code: `${imports}export const own = ${JSON.stringify(own)};\nexport default ${[...parts.map((_, k) => `c${k}`), 'own'].join(' + ')};\n`, map: null };
     },
   };

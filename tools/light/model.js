@@ -84,7 +84,8 @@ export function sunScatter(lp, far, ph, pw, depthIn) {
 // tints, the sea's bounce (sea: a deck lit by the low sun), by which way the surface faces (a tap S up, and
 // the light march's nS), how open it is (the large shapes', here the shape's own, at two larger
 // scales: openLarge; and a tap out along their normal and back toward the camera), how deep the
-// sample is, the view's angle to their normal, and the sunlit cloud around.
+// sample is, the view's angle to their normal, and the sunlit cloud around. (The trace's shade low
+// between the skin's domes, chunks/cloud.wgsl's gRelief, is none on these shapes: they carry no domes.)
 // dist: the sample's distance from the camera.
 const AMB_K = 1, COOL_UP = [0.88, 0.96, 1.2], COOL_ANTI = [1.03, 0.92, 1.18];
 const mix3 = (a, b, t) => a.map((x, i) => x + (b[i] - x) * t);

@@ -7,6 +7,7 @@
 // ray kept the GPU waiting on its texture reads): the optical depth of all the clouds in it (x),
 // and of those past where the ray leaves the one its end is in (y). Into bSmTail, SM_PIECES a ray.
 @compute @workgroup_size(64, 1, 1) fn cs(@builtin(global_invocation_id) g: vec3u) {
+  gSizes = 0;
   let j = i32(g.x);
   let i = i32(g.y);
   let c = i32(g.z);

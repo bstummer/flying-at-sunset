@@ -153,7 +153,16 @@ size everywhere, each lit alike with a crisp terminator (popcorn, marshmallows, 
 the old skin nests billows at several sizes. Why: the ported numbers were the tracer's (domes 0.85
 of their cell, raised there because its light softens them), and the engine's light gives each dome
 its own hard terminator. Next (the author, 2026-12-07): c.3, the surface renderer's skin (domes 0.45
-high, more sizes), then the engine's light toward the tracer's. In full: prototype/README.md, step 5c.
+high, more sizes), then the engine's light toward the tracer's. **c.3** (2026-12-07): the domes
+0.45 high in all five sizes, kept to a few pixels, the rows bent, less sky light between them, the
+bench's fine billows under them, and the light's march seeing only the two largest sizes as the
+bench's does (each dome's own terminator came from the march, and most of the cost); the trace 2 to
+19% under its cost before the port. **Reviewed: still behind, narrowly**: the engine before c.1 won
+12 of 20 (9 sure), real 4.95 against 4.40, beautiful 5.70 against 5.65. The towers read as one mass
+with a crust of domes now, but far off as smooth lobes (no small billows: they fade under a few
+pixels), and the sunlit near sea is quilted (the 440 m domes on the sea, which the bench's deck
+never had); c.3 wins in shade and backlight up close. By the plan's rule (shape named before light)
+d is next. In full: prototype/README.md, step 5c.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
@@ -637,7 +646,13 @@ until the author says otherwise.
   the tracer's 0.85 was ported (the outline isn't it: step 1). On the way: looked up on the surface (as the bench) a dome is a cap on a fluted
   upright wall; from 4 to 2 pixels they were grain in flight; read at full detail they doubled the
   trace; the sky light's openness tap and the sun map can't read them (another slice of the domes
-  out there; a level's dome shadows kept in a slab).
+  out there; a level's dome shadows kept in a slab). c.3 (the surface renderer's skin, 0.45 high,
+  five sizes) lost too, narrowly (12 to 8, real 4.40 against 4.95): towers far off smooth lobes, a
+  quilted near sea. On its way: every size in the light's march gave each dome its own terminator
+  again and cost the trace 13 to 32% (the bench's march sees two sizes); fading the domes from 6 to 3
+  pixels, grain in flight 1.4 times c.2's; the fine billows in three fetches of one channel, where
+  two channels give two in one; the sun map's lod floor stopped keeping the domes out once a size was
+  kept to 2 pixels.
 - **Billows of spheres** (before the legs, the author: "a 3D render of foam and clay"): four sphere
   lattices made every bulge a ball with its own highlight; detail only on the 640 m lobes' caps left
   the near sea smooth dough. Near the camera (80 and 40 m) a sphere clipped to its shell is a flat
@@ -1038,10 +1053,6 @@ fine-celled deck, not smooth mounds.
   light march's first ~90 m. The review: plaster where lit, rock in shade (legs 16, 18). Since the
   port's c.1 broad smooth swells lit at a grazing angle show it as dark specks a few pixels wide
   (`skim`).
-- **The build's size** (2026-12-07): 256.0 KB of its 256 KB budget after the port's c.2 (255.9
-  after c.1, 247.6 before), the new shaders' comments cut to fit. The shaders ship with their
-  comments, ~58 KB of them: stripping them in the build (tools/wgsl.js) would make room without
-  thinning the sources.
 - **Views placed by pose beside a near cloud** lost it to the port's c.1, the large shapes having
   moved: `past` and `gap` look over open sea, `entry` and `exit` are no longer in a billow's
   edge. New poses (P in flight) once the port's builder (d) has placed the towers again.
@@ -1050,7 +1061,8 @@ fine-celled deck, not smooth mounds.
   soft floor by the CPU's sea top (60 m under it, `flight/flight.js`) holds a dive over the deepest
   troughs. The scripted `skim`, which the lattices' raised sea lifted within a second, now dives
   ~450 m in 15 s, ten of them through a heap piled 300 m over the floor's sea (by design flown
-  into). Since c.2 the floor lays the domes on the sea too (the skim keeps 49 m over them), and
+  into). Since c.2 the floor lays the domes on the sea too (since c.3's flatter ones the skim keeps
+  80 m over them), and
   takes its exact distance within the lift's reach: the dive from the start gains +54 m/s (+28
   with c.1's bound). How it feels is for the author.
 - **Past the sun map's fine level** (8 km across the sun's way, 8 km away from it, 12 km toward it)
@@ -1189,8 +1201,8 @@ fine-celled deck, not smooth mounds.
   back from the GPU, 32–44 m, against 26–39 m before over the same columns). Levers: blending (+12–18%, decisions), L1's billow sizes nearer L0's
   (untried). The same dither showed as a checkerboard on thin far cloud in the first frames, before
   the history averaged it: the canvas fades in from the 10th frame since leg 14.
-- **The grain** in flight (tools/measure.js; since the port's c.2 its domes add to it: `down` 3.0%,
-  `high2` 1.7%, `giant` 1.3%, about 1.5 times the old skin's): 0.06–0.72% of a frame over the motion strip, 0.54 and
+- **The grain** in flight (tools/measure.js; since the port's c.2 its domes add to it: `down` 2.9%,
+  `high2` 1.9%, `giant` 1.5% with c.3's, about 1.6 times the old skin's): 0.06–0.72% of a frame over the motion strip, 0.54 and
   1.18% past near clouds (`past`, `gap`). The march has no jitter; what differs is the trace's pixel
   where clouds move past: a very near cloud's thin outline stepping at it (samples of the distance
   alone would cure it, for half the trace again there: decisions; leg 16's fray with its steps
@@ -1201,7 +1213,9 @@ fine-celled deck, not smooth mounds.
   most toward the sun (`sun`); in `climb` along the first tower's sunlit crown against the sky,
   ~10 km off: 0.31% since leg 14, 0.48% since leg 15 (its camera higher: more of the crown), 0.56%
   since leg 17 (its outline lumpier; over the limit of 0.5%: `climb` warns), and 0.32% in
-  `start-tablet` and 0.29% in `start-phone`, where the camera looks up at the same head. The
+  `start-tablet` and 0.29% in `start-phone`, where the camera looks up at the same head. In
+  `high2` the far rims toward the sun, at the horizon: 0.46% after the port's c.2, 0.517% since
+  c.3 (its domes kept to 2 pixels: `high2` warns). The
   review's "smooth smear" there is not the crown: the high layer at 6.3 km lies between the camera
   and the tower (it shows in `?dbg=1` too; without it the crown's outline is clean against the sky).
   A tower 10 km tall would pierce it: towers clearing the layers around them is leg 20's (the TAAU

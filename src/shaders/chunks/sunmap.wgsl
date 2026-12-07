@@ -3,9 +3,9 @@
 // The sun map's bakes (shaders/volumes.js): what they share. A slab's rays toward the sun: ray j of
 // its column i, from the window's first texel along the sun's way; the cloud as the level holds it.
 // the billows a level holds: its texels' footprint over 52 m, as the trace's lod (1.2 for the fine
-// level's 64 m), none of the domes (2: in a slab baked from the middle level their shadows were
-// twice as unlike the near level's)
-fn smLod() -> f32 { return max(1.2 * u.grid.x / 64.0, 2.0); }
+// level's 64 m); none of the domes (each bake sets gSizes 0, chunks/cloud.wgsl: in a slab baked from
+// the middle level their shadows were twice as unlike the near level's)
+fn smLod() -> f32 { return 1.2 * u.grid.x / 64.0; }
 // (the clouds' edge, blurred over this much: wider, a ray passing over a heap's top, as at a low sun
 // it does for hundreds of metres, took a shadow from the air above it)
 const SM_EDGE = 10.0;

@@ -10,6 +10,7 @@
 // depth to the last point in it clear of cloud, the texel included (y; -1: none). Into bSmSeg,
 // SM_NW a ray; sunmap-scan.wgsl adds them up.
 @compute @workgroup_size(64, 1, 1) fn cs(@builtin(global_invocation_id) g: vec3u) {
+  gSizes = 0;
   let j = i32(g.x);
   let i = i32(g.y);
   let k = i32(g.z);

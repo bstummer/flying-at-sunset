@@ -198,8 +198,8 @@ For every change that can affect pixels:
   pose keeps its world with `weather` when the spawn draw moves.
 - The limits (`tools/measure.js`: banded and shimmering share of the frame) only warn; a warning is a
   question to look at the image, and a change that raises one says why when it is handed over. They are
-  set for the default 960×540: at smaller sizes sunlit rims make `high2` warn (PLAN.md,
-  known issues). The measurements move with exposure, glow and the tone curve too: a change in them is
+  set for the default 960×540: sunlit rims make `high2` warn, at 960×540 just over (0.517% since
+  the port's c.3), more at smaller sizes (PLAN.md, known issues). The measurements move with exposure, glow and the tone curve too: a change in them is
   a question for `shimmer.png` and `banding.png`, not a result.
 - After a deliberate change to the world, `node tools/world/fingerprint.js --write`, and say so in the
   commit.
@@ -246,7 +246,7 @@ For every change that can affect pixels:
 
 ```
 index.html            source template: canvas, hint, touch ring, note, the benchmark's panel
-vite.config.js        single-file build to dist/ (the shaders' includes: tools/wgsl.js; the world's worker, inlined; __BUILD__, the build id)
+vite.config.js        single-file build to dist/ (the shaders' includes, their comments dropped: tools/wgsl.js; the world's worker, inlined; __BUILD__, the build id)
 PLAN.md               what was tried and failed, and why; what is still open
 src/
   main.js             the start, the main loop (frameStep), the steering hint, a lost device, window.__debug
@@ -346,7 +346,8 @@ header; outside the test mode one the page can't read is a console warning, and 
   A `.wgsl` file's header follows its `#include` lines (a line above them would stop the includes);
   its family's `.js` module describes the family.
 - **Shaders** are `.wgsl` files in `src/shaders/`, one per shader, that `#include "chunks/x.wgsl"` shared
-  code at their top (`tools/wgsl.js`: each chunk once, in the order first reached); a `.js` module per
+  code at their top (`tools/wgsl.js`: each chunk once, in the order first reached; the build drops their
+  comments, keeping the lines, so they cost the page nothing); a `.js` module per
   family exports them with their uniforms. A shader names its uniforms `u.x`, declared in that module
   as `U_...` fields, its textures `tX`, storage textures `oX` (a compute shader's output) and storage
   buffers `bX` (registered in `render/gpu.js`; a name in a comment doesn't count; a buffer's struct is
