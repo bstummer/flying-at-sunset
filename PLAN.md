@@ -161,8 +161,10 @@ bench's does (each dome's own terminator came from the march, and most of the co
 12 of 20 (9 sure), real 4.95 against 4.40, beautiful 5.70 against 5.65. The towers read as one mass
 with a crust of domes now, but far off as smooth lobes (no small billows: they fade under a few
 pixels), and the sunlit near sea is quilted (the 440 m domes on the sea, which the bench's deck
-never had); c.3 wins in shade and backlight up close. By the plan's rule (shape named before light)
-d is next. In full: prototype/README.md, step 5c.
+never had); c.3 wins in shade and backlight up close. Next (the author left the order to the
+session, 2026-12-07): c.4, the skin finished before d (the sea's skin as the bench's deck, and the
+detail under a few pixels kept in the light), then the same review; d once the skin beats the
+engine before the port. In full: prototype/README.md, step 5c.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;

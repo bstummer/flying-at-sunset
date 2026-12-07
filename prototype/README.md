@@ -385,8 +385,18 @@ first.
         unmeasured).
      d comes after c.3, so it is judged under the skin it is made with; the light (e) after d,
      unless c.3's review finds the light is what still gives the skin away, when it goes first.
-     c.3's review names shape before light: by this rule d is next. Open from it: the detail
-     under a few pixels (e's third part) and the sea's skin (the bench's deck carried no domes).
+     c.3's review names shape before light: by this rule d would be next. **Decided instead**
+     (the author left the order to the session, 2026-12-07): **c.4, the skin finished first**, as
+     the skin is on every pixel and the branch looks worse than before the port. d waits until the
+     skin beats the engine before the port in the same review, or the review names light first:
+     - the sea's skin as the bench's deck: the domes kept to heaps and towers, the open sea
+       keeping the fine billows;
+     - detail under a few pixels in the light (e's third part, brought forward because the
+       review named it): a size that fades out of the shape stays in the light, its relief read
+       at the footprint's mip level brightening tops and darkening creases, so far towers keep
+       their cauliflower without the grain of domes drawn under a pixel.
+     Then the same review against `c1-before`. If c.4 wins, d, then e. If it still loses, its
+     review decides as the rule above: d if it names shape first, e if it names the light.
    - **d. The builder** (the mass test won; sessions 4 and 5, after c, so it is judged under the
      skin it was made with): a group of `mass.mjs` for each convective cell, in place of `heap`'s
      tower (`src/world/thermals.js`; both give the same ellipsoids), as `swap.mjs --groups` built
