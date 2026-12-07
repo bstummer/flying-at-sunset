@@ -89,7 +89,7 @@ export function render(time, dtFrame) {
   // --- probe (bird lighting, mist)
   const birdRel = sub(bird_.pos, cam.pos);
   dispatch(P.probe, Object.assign({}, common, {
-    bAmb: T.amb, bProbe: T.probe, camPos: camR, birdRel, ambSea,
+    bAmb: T.amb, bProbe: T.probe, camPos: camR, birdRel, ambSea, origin: [O[0], O[2]],
   }), [PROBE_FIELDS]);
   tEnd();
   readProbeAsync();

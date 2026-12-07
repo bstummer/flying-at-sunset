@@ -58,13 +58,15 @@ export function beforeFrame() {
 }
 
 // Once a frame, after it rendered: the flight log's row (t, x, alt, z, speed, bank, γ, yaw, sea
-// top, the probe's distance to the cloud at the bird, camera roll, fov, the rising air; angles in
-// degrees). True once the last frame is rendered.
+// top, the probe's distance to the cloud at the bird, camera roll, fov, the rising air, the probe's
+// distance to the sea's billows the floor keeps; angles in degrees). True once the last frame is
+// rendered.
 export function afterFrame(clock) {
   if (params.log) {
     (window.__log = window.__log || []).push([+clock.toFixed(3), +bird_.pos[0].toFixed(1), +bird_.pos[1].toFixed(1), +bird_.pos[2].toFixed(1),
       +bird_.speed.toFixed(2), +(bird_.bank / DEG).toFixed(1), +(bird_.gamma / DEG).toFixed(2), +(bird_.yaw / DEG).toFixed(1),
-      +seaTopAt(bird_.pos[0], bird_.pos[2]).toFixed(0), probeData ? +probeData[2].toFixed(0) : null, +(cam.roll / DEG).toFixed(1), +(cam.fov / DEG).toFixed(1), +bird_.lift.toFixed(2)]);
+      +seaTopAt(bird_.pos[0], bird_.pos[2]).toFixed(0), probeData ? +probeData[2].toFixed(0) : null, +(cam.roll / DEG).toFixed(1), +(cam.fov / DEG).toFixed(1), +bird_.lift.toFixed(2),
+      probeData ? +probeData[4].toFixed(0) : null]);
   }
   return frame > LAST;
 }

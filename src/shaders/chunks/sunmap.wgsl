@@ -18,12 +18,12 @@ fn sdfAt(p: vec3f) -> f32 {
   if (l == 1 && !inLv(p.xz, 1)) { l = 2; }
   let dm = macroAt(p, l);
   if (dm < -200.0) { return dm; }
-  // (the billows rise at most shellOf(1.4) above the large shapes)
+  // (the billows rise at most shellOf(1.4, 2) above the large shapes)
   if (dm > 800.0 + lvMargin(l)) { return dm - 720.0 - lvMargin(l); }
   let C = colAt(p.xz, l);
-  let b = dm - shellOf(C.y) - lvMargin(l);
+  let b = dm - shellOf(C.y, l) - lvMargin(l);
   if (b > 80.0) { return b; }
-  return cloudSDF(p, p.y, vec3f(dm, billowAt(p, l)), C, smLod());
+  return cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), C, smLod());
 }
 // ray j of column i at k texels along it (render space)
 fn rayAt(i: i32, j: i32, k: f32) -> vec3f {

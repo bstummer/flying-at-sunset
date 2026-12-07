@@ -31,7 +31,7 @@ export const FLIGHTS = {
   reach: { script: 'reach', dt: '0.1', frames: '3600' },
 };
 // the columns of a log row (src/core/capture.js)
-export const LOG = { t: 0, x: 1, alt: 2, z: 3, speed: 4, bank: 5, gamma: 6, yaw: 7, sea: 8, cloud: 9, roll: 10, fov: 11, lift: 12 };
+export const LOG = { t: 0, x: 1, alt: 2, z: 3, speed: 4, bank: 5, gamma: 6, yaw: 7, sea: 8, cloud: 9, roll: 10, fov: 11, lift: 12, floor: 13 };
 const AT_ONCE = 2;
 
 // Flies `names` (default all) in `browser`: { name: { log, problems } }.

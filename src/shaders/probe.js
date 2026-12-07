@@ -13,6 +13,7 @@ export const U_PROBE = {
   camPos: 'vec3f',      // render space
   birdRel: 'vec3f',     // bird - camera
   ambSea: 'vec3f',
+  origin: 'vec2f',      // the render origin's x, z (the large billows' noise lies in the world: chunks/billows.wgsl)
 };
 // the fields of struct Probe, read off its declaration (every one a vec4f): their offsets in floats
 // by name (render/probe.js reads two back, main.js's __debug.probe all), and how many (the buffer's

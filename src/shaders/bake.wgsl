@@ -1,19 +1,15 @@
 #include "chunks/common.wgsl"
 
-// NOUT slices of a block of a clipmap's distance volume: the sea (from the column map, its distance
-// slope-corrected) united with the block's bubbles, with a broad fillet where they swell out of it;
-// and the same slices of its billows: how big and how lively those of the nearest are
-// (shaders/volumes.js)
+// NOUT slices of a block of a clipmap level and a margin of u.margin columns round it, into the bake's
+// scratch volume (shaders/volumes.js): the distance to the sea (from the column map, slope-corrected) united
+// with the block's bubbles, with a broad fillet where they swell out of it; and how big and how lively the
+// billows of the nearest are. Fragment (0, 0) is the margin's first column.
 const NOUT = 4;
 struct Slices {
-  @location(0) o0: f32,
-  @location(1) o1: f32,
-  @location(2) o2: f32,
-  @location(3) o3: f32,
-  @location(4) b0: vec2f,
-  @location(5) b1: vec2f,
-  @location(6) b2: vec2f,
-  @location(7) b3: vec2f,
+  @location(0) o0: vec4f,
+  @location(1) o1: vec4f,
+  @location(2) o2: vec4f,
+  @location(3) o3: vec4f,
 }
 fn ellD(q: vec3f, r: vec3f) -> f32 {   // distance to an ellipsoid (good near its surface)
   let k0 = length(q / r);
@@ -21,10 +17,11 @@ fn ellD(q: vec3f, r: vec3f) -> f32 {   // distance to an ellipsoid (good near it
   return k0 * (k0 - 1.0) / max(k1, 1e-9);
 }
 @fragment fn fs(@builtin(position) pos: vec4f) -> Slices {
-  let tx = vec2i(pos.xy);
-  let pl = (vec2f(tx - u.tex0) + 0.5) * u.cellH;
+  let f = vec2i(pos.xy) - u.margin;     // (the column, from the block's first)
+  let pl = (vec2f(f) + 0.5) * u.cellH;
+  // (its texel in the column map, and the neighbours', wrapping round the window, n texels across)
+  let tx = (u.tex0 + f + u.n) % u.n;
   let hs = textureLoad(tCol, tx, 0).r;
-  // (the neighbours' columns wrap round the window, n texels across)
   let gx = textureLoad(tCol, vec2i((tx.x + 1) % u.n, tx.y), 0).r - textureLoad(tCol, vec2i((tx.x + u.n - 1) % u.n, tx.y), 0).r;
   let gz = textureLoad(tCol, vec2i(tx.x, (tx.y + 1) % u.n), 0).r - textureLoad(tCol, vec2i(tx.x, (tx.y + u.n - 1) % u.n), 0).r;
   let cs = max(inverseSqrt(1.0 + (gx * gx + gz * gz) / (4.0 * u.cellH * u.cellH)), 0.3);
@@ -58,8 +55,7 @@ fn ellD(q: vec3f, r: vec3f) -> f32 {   // distance to an ellipsoid (good near it
       sws[k] += we * E.zw;
     }
   }
-  var res: array<vec2f, NOUT>;
-  var bil: array<vec2f, NOUT>;
+  var res: array<vec4f, NOUT>;
   for (var k = 0; k < NOUT; k++) {
     let above = y0 + f32(k) * u.cellV - hs;
     let r = smin(above * cs, acc[k], mix(700.0, 60.0, smoothstep(0.0, 1800.0, above)));
@@ -67,17 +63,7 @@ fn ellD(q: vec3f, r: vec3f) -> f32 {   // distance to an ellipsoid (good near it
     let wt = sw[k] + ws;
     // (the sea's billows: SEA_BS, lively)
     let bb = select(vec2f(SEA_BS, 1.0), (sws[k] + ws * vec2f(SEA_BS, 1.0)) / wt, wt > 1e-30);
-    res[k] = vec2f(clamp(r, -u.maxD, u.maxD), 0.0);
-    bil[k] = bb;
+    res[k] = vec4f(clamp(r, -u.maxD, u.maxD), bb, 0.0);
   }
-  var o: Slices;
-  o.o0 = res[0].x;
-  o.o1 = res[1].x;
-  o.o2 = res[2].x;
-  o.o3 = res[3].x;
-  o.b0 = bil[0];
-  o.b1 = bil[1];
-  o.b2 = bil[2];
-  o.b3 = bil[3];
-  return o;
+  return Slices(res[0], res[1], res[2], res[3]);
 }

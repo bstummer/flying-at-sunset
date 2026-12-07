@@ -43,7 +43,15 @@ test('the constants JS and WGSL share are declared once, by the pipeline (render
 });
 
 test('the volume bake writes NOUT slices a pass, as render/stream.js hands them over', () => {
-  for (const name of ['FS_BAKE']) {
+  // (a block's field, then the large billows' first pass, into the scratch volumes: a vec4f a slice)
+  for (const name of ['FS_BAKE', 'FS_BILLOWS']) {
+    const code = resolveWgsl(join(SHADERS, ENTRIES[name]));
+    assert.match(code, new RegExp(`const NOUT = ${NOUT};`), `${name}: its NOUT`);
+    const outputs = [...code.matchAll(/@location\((\d+)\) o\d+: vec4f/g)].map((m) => Number(m[1]));
+    assert.deepEqual(outputs, Array.from({ length: NOUT }, (_, k) => k), `${name}: its outputs`);
+  }
+  // (then into the level: the distances, then the billows' scales)
+  for (const name of ['FS_BILLOWS_OUT']) {
     const code = resolveWgsl(join(SHADERS, ENTRIES[name]));
     assert.match(code, new RegExp(`const NOUT = ${NOUT};`), `${name}: its NOUT`);
     const outputs = [...code.matchAll(/@location\((\d+)\) o\d+: f32/g)].map((m) => Number(m[1]));

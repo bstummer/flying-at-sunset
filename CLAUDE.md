@@ -299,7 +299,7 @@ The tools rely on these; keep them, or change the tools with them.
   never reloads). `&live`: input is read as normally (the steering checks).
   `&log`: a per-frame flight log in `window.__log` (t, x, alt, z, speed, bank, flight-path angle γ, yaw
   (angles in degrees), sea top, the probe's distance to the cloud at the bird, camera roll, fov, the
-  rising air). `&script=dive|climb|turn|weave|divedeep|holddive|reach`: scripted input
+  rising air, the probe's distance to the sea's billows the floor keeps). `&script=dive|climb|turn|weave|divedeep|holddive|reach`: scripted input
   (`src/core/capture.js`). The start's heading follows the canvas's shape (`flight/camera.js`). `&freeze`: no
   flight. `&preset=...` (the table below), `&pose=x,y,z,yaw,pitch,bank[,speed]`: where the bird is (metres, the
   height absolute; radians, yaw 0 toward the sun (−Z), pitch the flight-path angle; m/s); the chase camera

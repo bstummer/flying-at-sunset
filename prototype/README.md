@@ -213,7 +213,32 @@ first.
      1. the bench's two passes of large billows (`cloud/recipe.mjs`'s `PASSES`, 2.5 and 1 km)
         baked into the near and middle levels (`src/shaders/bake.wgsl`, a second pass over each
         block with a margin, as the sea's slope has; the bake is free, the frame is not), in place
-        of `cloudSDF`'s 1280 and 640 m lattices;
+        of `cloudSDF`'s 1280 and 640 m lattices. **Done** (2026-12-07; `screenshots/compare/
+        c1-before_vs_c1-after/`, the survey's `c1-before-s7` and `c1-after-s7`, `-s3`): the passes
+        as the bench's bake runs them (`src/shaders/chunks/billows.wgsl`: the same alligator noise
+        looked up toward the surface, the same numbers), a block's field baked with a margin of a
+        column a pass into a scratch volume, each pass from the field's gradient there
+        (`src/render/stream.js`; the columns by a window's edge, baked from the far side's, now 3
+        deep). Their strength the column data's billow strength over a tower's (1.45), their size's
+        weights the lattices' (none on heaps smaller than them). The 2 km level's cells can't hold
+        them: `cloudSDF` draws its lattices there still, past 34 to 44 km. The probe's floor moves
+        the sea by the same passes, so the flight skims the billows it sees.
+        No seams, stair-steps or broken shapes. Every tower a heap of large smooth billows where
+        the lattices made popcorn, the near sea broad smooth swells (a few frames read as dunes,
+        towers as thumbs or a stack of balls): the bench's cloud without its domes, nothing yet
+        between 1 km and the 320 m domes. The finer domes still gather on the undrawn lattices'
+        caps, blotchy on some near mounds; past the 34–44 km handover the far towers keep the
+        lattices' beads beside smooth near ones. The two near levels' tops, read back from the
+        GPU, part by 32 to 44 m at the 90th percentile at the 10–13 km handover (26 to 39 before).
+        Cost (`tools/cost.js`, the laptop): the trace −21 to −37% (the billows left at render time
+        rise 80a + 240 m over the large shapes in place of 400a + 160: the skipping comes closer),
+        the sun map −9 to −49%, the first frame's bakes about twice (~330 ms against ~165), no
+        frame over 50 ms streaming at top speed, +2.3 MB; the build 255.9 KB of its 256 KB budget.
+        The floor's billows draw the sea in as much as out, where the lattices only raised it: the
+        scripted `skim` now dives ~450 m and through a tall heap (flown into by design), and the
+        flight check judges it by the floor's distance, logged since; the other flights are the
+        same. Views placed by pose beside a near cloud (`past`, `gap`, `entry`, `exit`) lost it:
+        new poses after d. (PLAN.md, known issues.)
      2. the packed domes at render time (`page/shaders/chunks/medium-field.wgsl`'s `domeLift`:
         from 440 m in four sizes at 0.85 of their cell, drawn in by their mean, the smaller on
         young crowns, youth the engine's liveliness `sh.z`), in place of the 320 and 160 m domes and

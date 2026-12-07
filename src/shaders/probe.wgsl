@@ -4,6 +4,7 @@
 #include "chunks/ambient.wgsl"
 #include "chunks/probe.wgsl"
 #include "chunks/sealit.wgsl"
+#include "chunks/billows.wgsl"
 
 // The probe: the light and cloud at the bird and around the camera (shaders/probe.js)
 
@@ -11,7 +12,7 @@
 fn sigmaAt(wp: vec3f, h: f32) -> vec2f {
   let C = colAt(wp.xz, 0);
   let sh = shapeAt(vec3f(wp.x, h, wp.z), 0);
-  let b = sh.x - shellOf(C.y) - lvMargin(0);
+  let b = sh.x - shellOf(C.y, 0) - lvMargin(0);
   if (b > 0.0) { return vec2f(0.0, b); }
   let sdf = cloudSDF(wp, h, sh, C, 0.0);
   return vec2f(densityFromSDF(sdf, wp, 0.6, 40.0, 0.0, edgeReach(wp, sh.z), 1.0) * SIGMA, sdf);
@@ -59,14 +60,21 @@ fn floorH(xz: vec2f) -> f32 { let C = colAt(xz, 0); return min(C.x, C.w + 330.0)
     }
     default: {
       // distance to the sea of clouds the bird skims (heaps piled high above it and towers may be
-      // entered): drives the gentle floor
+      // entered): drives the gentle floor. The large billows as the bake makes them, along the sea's
+      // slope; far above, a bound as high as when cloudSDF drew them (where the floor's lift sets in)
       var Cf = C;
       Cf.x = min(C.x, C.w + 330.0);
       let gx = floorH(bwp.xz + vec2f(64.0, 0.0)) - floorH(bwp.xz - vec2f(64.0, 0.0));
       let gz = floorH(bwp.xz + vec2f(0.0, 64.0)) - floorH(bwp.xz - vec2f(0.0, 64.0));
       let cs = inverseSqrt(1.0 + (gx * gx + gz * gz) / (128.0 * 128.0));
-      var b = (bh - (Cf.x + shellOf(C.y))) * cs;
-      if (b <= 0.0) { b = cloudSDF(bwp, bh, vec3f((bh - Cf.x) * cs, SEA_BS, 1.0), Cf, 0.0); }
+      var b = (bh - (Cf.x + shellOf(C.y, 2))) * cs;
+      if (b <= 0.0) {
+        let g = vec3f(-gx / 128.0, 1.0, -gz / 128.0) * cs;
+        let wq = vec3f(bwp.x + u.origin.x, bh, bwp.z + u.origin.y);
+        let s = C.y / 1.45;
+        let d = billowed(billowed((bh - Cf.x) * cs, g, wq, 1.0, s, SEA_BS, BILLOWS1), g, wq, 1.0, s, SEA_BS, BILLOWS2);
+        b = cloudSDF(bwp, bh, vec4f(d, SEA_BS, 1.0, 0.0), Cf, 0.0);
+      }
       bProbe.floorD = vec4f(b, 0.0, 0.0, 1.0);
     }
   }

@@ -328,10 +328,13 @@ const JUDGE = {
     return [right > 30 && left < -30, `bank ${left}° .. ${right}°`];
   },
   // held in a dive from just over the tops: into the heaps (the probe's distance to the cloud at
-  // the bird goes below 0), and the lift in cloud keeps it from sinking deep
+  // the bird goes below 0), and the lift in cloud keeps it from sinking deep into the sea (its
+  // distance to the sea's billows the floor keeps: heaps piled high over them may be flown into;
+  // the lift balances a held dive ~35 m over the billows, and without it the bird sank 53 m under)
   skim: (log) => {
     const deepest = Math.min(...log.map((r) => r[LOG.cloud] ?? Infinity));
-    return [deepest < 0 && deepest > -150, `into the cloud ${(-deepest).toFixed(0)} m deep at most`];
+    const under = Math.min(...log.map((r) => r[LOG.floor] ?? Infinity));
+    return [deepest < 0 && Number.isFinite(under) && under > -30, `into the cloud ${(-deepest).toFixed(0)} m deep at most; ${under < 0 ? `${(-under).toFixed(0)} m under the sea's billows the floor keeps at most` : `over the sea's billows the floor keeps, ${under.toFixed(0)} m at the lowest`}`];
   },
 };
 
@@ -498,7 +501,7 @@ const readLevels = async () => {
       for (let k = 0; k < bits.length; k++) col[k >> 2] = Math.imul(col[k >> 2] ^ bits[k], 16777619);
     }
     means.forEach((mean, c) => {
-      out[name + (c ? L.second ?? ' beyond' : '')] = { n: N, gi: L.gi, gj: L.gj, step: L.step, pending: L.pending, valid: L.valid, mean: base64(mean), col: col && base64(col) };
+      out[name + (c ? L.second ?? ' beyond' : '')] = { n: N, gi: L.gi, gj: L.gj, step: L.step, edge: L.edge, pending: L.pending, valid: L.valid, mean: base64(mean), col: col && base64(col) };
     });
   }
   // (the sun map's levels: each one's window, and per texel column along the sun's way and across
@@ -601,15 +604,16 @@ export function compareSunMaps(a, b) {
   return { compared, max, worst, p99: all.length ? all[Math.floor(0.99 * (all.length - 1))] : 0, over: (t) => all.filter((d) => d > t).length };
 }
 
-// Two pages' readLevels() of one level, over where both windows overlap but for their edges:
-// { compared, columnsDiffer, volumeMax, worst }. Texel (i & 255, j & 255) holds world cell (i, j).
+// Two pages' readLevels() of one level, over where both windows overlap but for their edges (the
+// level's `edge` columns, baked from the far side's: render/stream.js): { compared, columnsDiffer,
+// volumeMax, worst }. Texel (i & 255, j & 255) holds world cell (i, j).
 export function compareLevels(a, b) {
   const decode = (s, Type) => (s ? new Type(Uint8Array.from(Buffer.from(s, 'base64')).buffer) : null);
   const [ca, cb] = [a.col, b.col].map((s) => decode(s, Uint32Array));
   const [ma, mb] = [a.mean, b.mean].map((s) => decode(s, Float64Array));
-  const N = a.n ?? 256, wrap = (i) => ((i % N) + N) % N;
-  const i0 = Math.max(a.gi, b.gi) + 1, i1 = Math.min(a.gi, b.gi) + N - 1;
-  const j0 = Math.max(a.gj, b.gj) + 1, j1 = Math.min(a.gj, b.gj) + N - 1;
+  const N = a.n ?? 256, e = a.edge ?? 1, wrap = (i) => ((i % N) + N) % N;
+  const i0 = Math.max(a.gi, b.gi) + e, i1 = Math.min(a.gi, b.gi) + N - e;
+  const j0 = Math.max(a.gj, b.gj) + e, j1 = Math.min(a.gj, b.gj) + N - e;
   let compared = 0, columnsDiffer = 0, volumeMax = 0, worst = null;
   for (let j = j0; j < j1; j++) {
     for (let i = i0; i < i1; i++) {

@@ -152,7 +152,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let lv0 = levelAt(u.camPos.xz, 0.0, jit);
     let C0 = colAt(u.camPos.xz, lv0);
     let dm0 = macroAt(u.camPos, lv0);
-    if (dm0 - shellOf(C0.y) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec3f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
+    if (dm0 - shellOf(C0.y, lv0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec4f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
   }
   if (own) {
     t = 0.0;
@@ -193,7 +193,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let lv = levelAt(wp.xz, t, jit);
       let C = colAt(wp.xz, lv);
       let bs = billowAt(wp, lv);
-      let d = cloudSDF(wp, h, vec3f(macroAt(wp, lv), bs), C, lod);
+      let d = cloudSDF(wp, h, vec4f(macroAt(wp, lv), bs), C, lod);
       if (d > 0.0) {
         // out in the air: the last step's part past the surface taken back, and on, by the distance,
         // until clear of every cloud by OWN_CLEAR. A ray skimming a top from just under it dips in and
@@ -253,7 +253,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           lp = lightPath(wpL, wpL.y, -depth, lv, C, bs, lod, R, wFr);
           let S = 22.0 + t * 0.005;
           let up = wpL + vec3f(0.0, S, 0.0);
-          nUp = clamp((cloudSDF(up, up.y, vec3f(macroAt(up, lv), bs), C, lod) + depth) / S, -1.0, 1.0);
+          nUp = clamp((cloudSDF(up, up.y, vec4f(macroAt(up, lv), bs), C, lod) + depth) / S, -1.0, 1.0);
           sea = seaBounce(seaLitBelow(wpL.xz, wpL.y - C.x), u.ambSea, ambUp0);
           let oL = openLarge(wpL, lv);
           openL = oL.w;
@@ -333,14 +333,14 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let lv = levelAt(wp.xz, t, jit);
     let C = colAt(wp.xz, lv);
     let dm = macroAt(vec3f(wp.x, h, wp.z), lv);
-    let bound = dm - shellOf(C.y) - lvMargin(lv);
+    let bound = dm - shellOf(C.y, lv) - lvMargin(lv);
     if (bound > 0.0 && nRef == 0 && !startIn && tS < 0.0) { tPrev = t; dPrev = bound; t += max(bound * 0.95, min(minStep, 2.0 * bound + 2.5 * pixC) * (0.5 + rj)); continue; }
     // the detail the pixel resolves: its footprint over 52 m (t / 15000 at the 270-row trace), each
     // octave of billows fading as its cells shrink to a few pixels (cloudSDF)
     let lod = pixC * (1.0 / 52.0);
     nSdf += 1.0;
     let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
-    let d = cloudSDF(wp, h, vec3f(dm, bs), C, lod);
+    let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod);
     // the billowy tops of the sea and everything piled on it have crisp outlines, about a pixel of
     // the trace wide (no wider: it would alias); the deep troughs of the sea are soft far away (near
     // the camera within metres too: any wider looks out of focus)
@@ -462,10 +462,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let ws = select(smoothstep(SKY_T.x, SKY_T.y, Tn), 1.0, Sp.a <= 0.0);
         if (ws > 0.0) {
           let S = 22.0 + t * 0.005;
-          let nUp = clamp((cloudSDF(wpL + vec3f(0.0, S, 0.0), wpL.y + S, vec3f(macroAt(vec3f(wpL.x, wpL.y + S, wpL.z), lv), bs), C, lod) + depthL) / S, -1.0, 1.0);
+          let nUp = clamp((cloudSDF(wpL + vec3f(0.0, S, 0.0), wpL.y + S, vec4f(macroAt(vec3f(wpL.x, wpL.y + S, wpL.z), lv), bs), C, lod) + depthL) / S, -1.0, 1.0);
           let oL = openLarge(wpL, lv);
           let qo = wpL + normalize(oL.xyz - dir) * (2.5 * S);
-          let open = smoothstep(0.0, 0.8, (cloudSDF(qo, qo.y, vec3f(macroAt(qo, lv), bs), C, lod) + depthL) / (2.5 * S));
+          let open = smoothstep(0.0, 0.8, (cloudSDF(qo, qo.y, vec4f(macroAt(qo, lv), bs), C, lod) + depthL) / (2.5 * S));
           // (seen at a grazing angle, a surface sends more of the sky's light: from the bright horizon it
           // comes in grazing and leaves grazing; a flat top seen 10° down 1.6-2 times what it sends up, by
           // the reference, less on billows, whose faces tilt toward such a view)

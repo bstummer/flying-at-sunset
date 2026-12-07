@@ -6,9 +6,12 @@
 //   level's valid window), macroAt reads its distance volume, billowAt its billow scale (how big
 //   the billows of the nearest tower bubble are, the sea's elsewhere: read only where billows are
 //   built, never by the empty-space skipping), colAt its column data. A tower's
-//   largest lobes are in them already: the world's turrets (world/thermals.js).
+//   largest lobes are in them already: the world's turrets (world/thermals.js). In the two finer
+//   levels so are the large billows, baked in (chunks/billows.wgsl: the prototype's two passes,
+//   2.5 km swells and 1 km billows mostly on their crests, moving the surface along its normal).
 // - cloudSDF heaps billows on them, from the shape volume (tiled over 5120 m, looked up through a
-//   slow warp that never repeats and squashed vertically): lobes and turrets, signed distances to
+//   slow warp that never repeats and squashed vertically): where the level doesn't hold the large
+//   billows (the 2 km level, whose cells can't), lobes and turrets, signed distances to
 //   random spheres on two lattices (1280 and 640 m, bent out of round in the bake, the turrets
 //   sparse, of many sizes and mostly on the lobes' caps; both only on bubbles big enough to carry
 //   them, and a smaller bubble boils in turrets of half the size), each clipped to a shell above the surface

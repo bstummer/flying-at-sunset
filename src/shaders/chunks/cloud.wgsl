@@ -9,20 +9,24 @@ fn sunColorAt(h: f32) -> vec3f {
   return mix(u.sunCol[i], u.sunCol[i + 1], f - f32(i));
 }
 
-// the billows on the large shapes nearest p in level l: how big (m) and how lively (0..1). A volume
-// of its own, read only where the billows are built (the empty-space skipping reads the distance)
-fn billowAt(p: vec3f, l: i32) -> vec2f {
+// the billows on the large shapes nearest p in level l: how big (m), how lively (0..1), whether
+// cloudSDF draws the largest (1: the 2 km level; the finer have them baked in, chunks/billows.wgsl).
+// A volume of its own, read only where the billows are built (the empty-space skipping reads the distance)
+fn billowAt(p: vec3f, l: i32) -> vec3f {
   let a = u.lvA[l];
   let uvw = vec3f(p.x * a.x + a.y, p.z * a.x + a.z, p.y * a.w);
-  if (l == 0) { return textureSampleLevel(tBs0, sVol, uvw, 0.0).rg; }
-  if (l == 1) { return textureSampleLevel(tBs1, sVol, uvw, 0.0).rg; }
-  if (!inLv(p.xz, 2)) { return vec2f(SEA_BS, 1.0); }
-  return textureSampleLevel(tBs2, sVol, uvw, 0.0).rg;
+  if (l == 0) { return vec3f(textureSampleLevel(tBs0, sVol, uvw, 0.0).rg, 0.0); }
+  if (l == 1) { return vec3f(textureSampleLevel(tBs1, sVol, uvw, 0.0).rg, 0.0); }
+  if (!inLv(p.xz, 2)) { return vec3f(SEA_BS, 1.0, 1.0); }
+  return vec3f(textureSampleLevel(tBs2, sVol, uvw, 0.0).rg, 1.0);
 }
 // the large shapes in level l: the distance to them, and their billows
-fn shapeAt(p: vec3f, l: i32) -> vec3f { return vec3f(macroAt(p, l), billowAt(p, l)); }
+fn shapeAt(p: vec3f, l: i32) -> vec4f { return vec4f(macroAt(p, l), billowAt(p, l)); }
 
-fn shellOf(a: f32) -> f32 { return 400.0 * a + 160.0; }    // highest billows above the large shapes
+// how high cloudSDF's billows rise over level l's large shapes (a: C.y): the largest too where it
+// draws them; else its finer octave and domes (80a + 176), and 60 m as the baked billows leave the
+// field a looser bound than a distance
+fn shellOf(a: f32, l: i32) -> f32 { return select(80.0 * a + 240.0, 400.0 * a + 160.0, l == 2); }
 // how much of a finer octave grows where the sphere distance of the lobes is n: all of it on the
 // lobes (n < 0), none in the creases and the plain between them (n > w). Cauliflower: small
 // billows heaped on the caps of bigger ones, the folds between those deep and smooth.
@@ -44,13 +48,14 @@ fn ceilOver(b: f32, t: f32) -> f32 { return 1.0 + t * (0.45 * (b - 0.35) - 0.08)
 fn dome(ds: f32, a: f32, k: f32) -> f32 { return ds - a * (1.0 - smoothstep(0.0, k, ds)); }
 
 // Signed distance (m) to the cloud surface: the large shapes (sh.x, from a clipmap), lobes of bent
-// spheres heaped on them, and domes on those, down to metres; the lobes and turrets only where the
-// billows of the nearest bubble are big enough (sh.y, m), and on a tower's bubbles big enough for
-// the lobes the turrets as big as the lobes, carrying turrets half their size on their caps, each
-// clipped there under a ceiling the next finer domes billow; all of them lower where those have lost their life
-// (sh.z: old parts and wakes soften). C: column data. lod: the pixel's footprint over 52 m (0 =
-// full detail): each octave fades as its cells shrink from about 4 pixels to 2.
-fn cloudSDF(wp: vec3f, h: f32, sh: vec3f, C: vec4f, lod: f32) -> f32 {
+// spheres heaped on them where the level doesn't hold its large billows (sh.w: the 2 km level), and
+// domes on those, down to metres; the lobes and turrets only where the billows of the nearest
+// bubble are big enough (sh.y, m), and on a tower's bubbles big enough for the lobes the turrets as
+// big as the lobes, carrying turrets half their size on their caps, each clipped there under a
+// ceiling the next finer domes billow; all of them lower where those have lost their life (sh.z:
+// old parts and wakes soften). C: column data. lod: the pixel's footprint over 52 m (0 = full
+// detail): each octave fades as its cells shrink from about 4 pixels to 2.
+fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
   let dm = sh.x;
   // squashed lookup: billows are wider than tall (heaps, not balls); half a tile up, where the lobes
   // lay in every capture while they drifted
@@ -68,14 +73,18 @@ fn cloudSDF(wp: vec3f, h: f32, sh: vec3f, C: vec4f, lod: f32) -> f32 {
   // a tower's low pieces were angular rubble. By wL: a weight of the billows' size of its own put
   // the trace past a cliff of registers, +11%)
   let tb = wL * smoothstep(300.0, 1500.0, h - C.x - max(dm, 0.0));
-  // (on a tower each under a ceiling billowed by the next finer domes: ceilOver)
-  var ds = octave(dm, sf.x * 1280.0, 300.0 * A * wL, 300.0 * wL + 4.0, ceilOver(s.z, tb));
   // (the turrets heap on the lobes' caps: the lobes' flanks and the creases between them stay
   // broad, so the billows come in sizes, not as one bubbly texture. On a tower a bubble with
   // billows big enough for the lobes boils in turrets the lobes' own size, lifting them into a few
-  // great turrets: 640 m ones there, a carpet of beads from afar)
+  // great turrets: 640 m ones there, a carpet of beads from afar. Drawn only where the level lacks
+  // the large billows; the finer domes gather on their caps everywhere.)
   let tf = mix(sf.y * 640.0, sf.x * 1280.0, tb);
-  ds = octave(ds, tf, 160.0 * A * wT * mix(mix(0.3, 1.0, onCap(sf.x * 1280.0, 300.0)), 1.0, tb), 160.0 * wT + 4.0, ceilOver(s.w, tb));
+  var ds = dm;
+  if (sh.w > 0.0) {
+    // (on a tower each under a ceiling billowed by the next finer domes: ceilOver)
+    ds = octave(dm, sf.x * 1280.0, 300.0 * A * wL, 300.0 * wL + 4.0, ceilOver(s.z, tb));
+    ds = octave(ds, tf, 160.0 * A * wT * mix(mix(0.3, 1.0, onCap(sf.x * 1280.0, 300.0)), 1.0, tb), 160.0 * wT + 4.0, ceilOver(s.w, tb));
+  }
   // (then an octave of smaller ones, in one call: a bubble too small for those boils in turrets
   // half their size; on a tower the great turrets carry the 640 m ones on their caps, by how far the
   // two raised the surface there: the size between them and the 320 m domes, without which each
@@ -340,7 +349,7 @@ const CLOUD_SKY_GAIN = 1.4;
 // and how much of its fray resolves (the first two steps' density reads it: a thin edge's holes let
 // the sun in).
 struct LightPath { own: f32, other: f32, otherD: f32, nS: f32, muN: f32, muF: f32, near: f32, d0: f32, farM: f32, mw: f32 }
-fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec2f, lod0: f32, R: f32, fw: f32) -> LightPath {
+fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0: f32, R: f32, fw: f32) -> LightPath {
   // (each level of the sun map weighed where the march looks it up last, ~1.4 km toward the sun,
   // too: the fine one, and the coarse one where the fine one fades)
   let pM = wp0.xz + u.sunDir.xz * LIGHT_NEAR;
@@ -366,7 +375,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec2f, lod0:
     let h = h0 + u.sunDir.y * sm;
     // the first steps keep the detail of the view sample: bulges down to metres shade themselves
     // (all with the start's column data and billows: each step's own cost the trace 10-13%)
-    let d = cloudSDF(wp, h, vec3f(macroAt(vec3f(wp.x, h, wp.z), l), bs), C, lod0 + f32(max(i - 2, 0)) * 0.6);
+    let d = cloudSDF(wp, h, vec4f(macroAt(vec3f(wp.x, h, wp.z), l), bs), C, lod0 + f32(max(i - 2, 0)) * 0.6);
     if (i == 0) { lp.d0 = d; }
     else if (i == 1) { d1 = d; }
     else if (i == 2) { lp.nS = clamp((d - lp.d0) / 57.8, -1.0, 1.0); }
@@ -439,7 +448,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec2f, lod0:
   return lp;
 }
 // the optical depth toward the sun the march sees, through every cloud
-fn lightTau(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec2f, lod0: f32) -> f32 {
+fn lightTau(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0: f32) -> f32 {
   let lp = lightPath(wp0, h0, dView, l, C, bs, lod0, 40.0, 0.0);
   return lp.own + lp.other;
 }
