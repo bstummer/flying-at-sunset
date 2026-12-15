@@ -30,7 +30,7 @@ fn macroAt(p: vec3f, l: i32) -> f32 {
   if (!inLv(p.xz, 2)) { return 20000.0; }
   return textureSampleLevel(tVol2, sVol, uvw, 0.0).r;
 }
-// column data: sea surface with heaps, billow strength, fine billows, sea level without heaps
+// column data: sea surface with heaps, billow strength, the towers' footprints, sea level without heaps
 fn colAt(xz: vec2f, l: i32) -> vec4f {
   let a = u.lvA[l];
   let uv = vec2f(xz.x * a.x + a.y, xz.y * a.x + a.z);

@@ -62,9 +62,10 @@ fn detailAt(p: vec3f) -> vec3f { return DETAIL_ROT * p + u.detailOff; }
 // them, elsewhere the largest DOME_KEPT sizes DOME_OFF_CROWN of their height, each size below
 // DOME_STEP of the one above. Under them the fine billows (alligator noise, 28 and 14 m high). Each
 // size fades to its mean as its cells shrink to a few pixels (domeFade; the prototype's renderers
-// averaged many samples a pixel), the largest also where the nearest bubble's billows are small
-// (sh.y). Low between the domes less of the sky's light (gRelief), and the light's march toward the
-// sun sees only the largest (gSizes).
+// averaged many samples a pixel) and stays in the light (detailLight). Where the domes stand
+// (domeWhere): the largest less where the nearest bubble's billows are small, and SEA_DOME of its
+// height off the towers' footprints. Low between the domes less of the sky's light (gRelief), and the
+// light's march toward the sun sees only the largest (gSizes).
 const DOME_H = 0.45;
 const DOME_MEAN = 0.44;
 const DOME_ON = 0.6;
@@ -72,6 +73,15 @@ const DOME_STEP = 0.4;
 const DOME_OFF_CROWN = 0.85;
 const DOME_KEPT = 2.0;
 const FINE_MEAN = 0.38;
+// How much of size i stands here (bsz: the nearest bubble's billows; tower: the towers' footprints,
+// the column data's C.z): of the largest none on billows under 145 m (the sea's small heaps carry no
+// domes bigger than themselves), and on the open sea SEA_DOME of its height. Whole there, the sunlit sea
+// near the bird was a quilt of one size, cobbles, dough (the prototype's step 5c, c.3's review: its
+// deck carried none); with none, smooth drifts of snow, and popcorn of the smaller sizes on them.
+const SEA_DOME = 0.5;
+fn domeWhere(i: i32, bsz: f32, tower: f32) -> f32 {
+  return select(1.0, smoothstep(145.0, 340.0, bsz) * mix(SEA_DOME, 1.0, tower), i == 0);
+}
 // the domes of the tile's entry k (domeOff: where the render origin falls in it, and its cell) at a
 // turned point rp (m): the highest there, 0 to 1 (the 4 channels: 4 seeds); at the mip level nearest
 // the pixel's footprint lod (16 texels a cell: read finer, the reads scattered over the tile and the
@@ -105,6 +115,41 @@ fn domeFade(c: f32, lod: f32) -> f32 { return 1.0 - smoothstep(c / (104.0 * DOME
 // texture; grain in flight up a fifth on `giant`, as much at half their height)
 const DOME_TAIL = 0.35;
 fn domeKept(c: f32, lod: f32) -> f32 { return max(domeFade(c, lod), DOME_TAIL * (1.0 - smoothstep(c / (52.0 * DOME_PX), c / (26.0 * DOME_PX), lod))); }
+// Detail under a few pixels, in the light alone: what a size fading out of the shape (domeKept: drawn
+// under a few pixels, the domes are grain in flight) would do to the light, read at the mip level of
+// the pixel's footprint (its mean over the pixel: nothing to flicker), down to cells of about a pixel
+// (the tile's coarsest level holds a cell a texel). Without it the far towers were smooth lobes,
+// balloons and loaves, the middle sea a quilt of the one size left (c.3's review); the path tracer's
+// far towers keep a cauliflower of domes one to five pixels wide. Its faces rising toward the sun
+// dimmer, those falling toward it brighter (by the slope along the sun's way over the surface, as the
+// trace's rel lights the bulges the light's march sees: DETAIL_SUN), its crowns brighter and its creases
+// dimmer (DETAIL_CREASE: in the sun's light, in the sky's). In the tracer the shade between domes stays
+// luminous: with the slope's twice this and the light down to 0.3, a sunlit tower was mottled with
+// blue-grey cracks; with the sky's creases at 1.2, the sea in shade was gritty, rock or sand. x: the sun's
+// light's factor, y: the sky's. At the turned point rs the skin was drawn at, on large shapes of
+// normal n (crown, bsz, tower: cloudSkin's); skinLight finds them for a sample the trace lights.
+const DETAIL_SUN = 1.8;
+const DETAIL_CREASE = vec2f(1.0, 0.4);
+fn detailLight(rs: vec3f, n: vec3f, crown: f32, bsz: f32, tower: f32, lod: f32) -> vec2f {
+  let st = u.sunDir - n * dot(u.sunDir, n);
+  let sl = length(st);
+  let sT = DETAIL_ROT * (st / max(sl, 1e-4));
+  var tilt = 0.0;
+  var cav = 0.0;
+  // (the sizes that can be in the window: the largest whose cells are under 2 DOME_PX pixels and the
+  // two after it; the next is under 0.7 pixels, out of the window as the step to it comes)
+  let i0 = i32(max(ceil(log2(u.domeOff[0].w / (104.0 * DOME_PX * lod)) / log2(2.3)), 0.0));
+  for (var i = i0; i < min(i0 + 3, i32(DOME_SIZES)); i++) {
+    let c = u.domeOff[i].w;
+    let v = (1.0 - domeKept(c, lod)) * smoothstep(1.0, 1.8, c / (52.0 * max(lod, 1e-4))) * domeWhere(i, bsz, tower);
+    if (v <= 0.02) { continue; }
+    let w = v * mix(DOME_OFF_CROWN * pow(DOME_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
+    let h0 = domeAt(rs, i, lod);
+    tilt += w * DOME_H * (domeAt(rs + sT * (0.3 * c), i, lod) - h0) / 0.3;
+    cav += w * (h0 - DOME_MEAN);
+  }
+  return vec2f(clamp(1.0 - DETAIL_SUN * tilt * sl + DETAIL_CREASE.x * cav, 0.6, 1.6), clamp(1.0 + DETAIL_CREASE.y * cav, 0.7, 1.4));
+}
 // How far the skin moves level l's large shapes out at most (a: C.y): the domes still drawn (each 0.6
 // of its height over its mean, to DOME_PX / 2 pixels), the fine billows (at most 1.08 and 1.27 of
 // their height over theirs), in the 2 km level the large billows (farBillows)
@@ -169,7 +214,7 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
     let fade = domeKept(c, lod);
     // (a size not drawn stands at its mean)
     if (fade <= 0.0 || i >= gSizes) { relief += DOME_H * DOME_MEAN * c; continue; }
-    let f = select(fade, fade * smoothstep(145.0, 340.0, sh.y), i == 0);
+    let f = fade * domeWhere(i, sh.y, C.z);
     if (f <= 0.0) { relief += DOME_H * DOME_MEAN * c; continue; }
     let face = mix(DOME_OFF_CROWN * pow(DOME_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
     let w = face * mix(1.0 - DOME_ON, 1.0, smoothstep(0.0, 0.4, prev));
@@ -198,6 +243,16 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   }
   gSmall = small;
   return d;
+}
+// What the domes faded out of the shape do to the light at a point the trace lights (detailLight; p,
+// sh, C, lod as cloudSDF's; n the large shapes' normal there), where some size has begun to fade. (The
+// point the domes are read at is halfway to the large shapes, as cloudSkin's, without the 2 km level's
+// large billows: past 34 km, and only for the light.)
+fn skinLight(p: vec3f, sh: vec4f, C: vec4f, n: vec3f, lod: f32) -> vec2f {
+  if (lod * 104.0 * DOME_PX < u.domeOff[i32(DOME_SIZES) - 1].w) { return vec2f(1.0); }
+  let rs = DETAIL_ROT * (p - n * (0.5 * sh.x));
+  let crown = smoothstep(0.5, 0.85, sh.z) * mix(0.5, 1.0, smoothstep(-0.4, 0.3, n.y));
+  return detailLight(rs, n, crown, sh.y, C.z, lod);
 }
 // the same, looking up the large shapes and column data of level l
 fn sceneSDF(wp: vec3f, h: f32, l: i32, lod: f32) -> f32 {

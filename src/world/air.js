@@ -19,7 +19,7 @@
 //   winding bands; REST_O shifts the field (the spawn draw, cells.js).
 // - columnFields: the sea of clouds without its heaps: its level hb (swells, hills, narrow deep
 //   valleys and rolling billow mounds, higher and rougher where the air is restless), and for the
-//   shaders the billow strength amp (about 1: the sea always overturns) and the small billows' fine.
+//   shaders the billow strength amp (about 1: the sea always overturns).
 // - airAt: what a bubble rising from the sea meets above a place: the inversion capping the sea
 //   (weaker where the air is restless), buoyancy above it up to the level where it ends (higher where
 //   restless, and how high varies on its own too), the ceiling (11.6–13.4 km), the wind's shear,
@@ -28,7 +28,7 @@
 import { clamp, lerp, smoothstep } from '../math.js';
 import { WIND_ANG } from '../constants.js';
 import {
-  F_AMP, F_BAND, F_CAP, F_CEIL, F_DEEP, F_FINE, F_HILL, F_MOIST, F_MOUND, F_REST, F_ROUGH, F_SHEAR,
+  F_AMP, F_BAND, F_CAP, F_CEIL, F_DEEP, F_HILL, F_MOIST, F_MOUND, F_REST, F_ROUGH, F_SHEAR,
   F_SWELL, F_TURN, F_VAL, F_WARP, fbm,
 } from './noise.js';
 
@@ -56,7 +56,7 @@ export const warpAt = (x, z) => { warpOf(x, z, _aw); return [_aw.wx, _aw.wz]; };
 // The sea of clouds: the top of the moist layer under the inversion. It rolls in broad swells,
 // hills and narrow deep valleys, and lies higher and rougher where the air is restless. lod 0..2
 // drops the finest rolling mounds (coarse clipmap levels). hb: the sea level without heaps; amp:
-// billow strength; fine: strength of the small cauliflower billows
+// billow strength
 export function columnFields(x, z, lod, o) {
   warpOf(x, z, o);
   const wx = o.wx, wz = o.wz;
@@ -72,7 +72,6 @@ export function columnFields(x, z, lod, o) {
   const hb = 1650 + swell + hills + valley + 250 * rest + (billow - 0.38) * (220 + 700 * rest * (0.4 + rough));
   o.hb = hb > 1000 ? hb : 700 + 300 * Math.exp((hb - 1000) / 300);   // deep valleys level out softly
   o.amp = clamp(0.92 + 0.3 * rest + 0.6 * (fbm(x * 4.7e-5, z * 4.7e-5, 2, F_AMP) - 0.5), 0.65, 1.4);
-  o.fine = lerp(0.4, 1.3, smoothstep(0.34, 0.66, 0.7 * fbm(x * 1.56e-4, z * 1.56e-4, 3, F_FINE, 0.55) + 0.3 * fbm(x * 5.5e-5, z * 5.5e-5, 2, F_FINE + 4)));
   return o;
 }
 const _cf = {};

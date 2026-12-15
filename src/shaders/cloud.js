@@ -21,8 +21,12 @@
 //   liveliness) all of them, elsewhere less of the smaller. Under them the fine billows: the detail
 //   volume's alligator noise on cells of 225, 90 and 33 m (looked up turned, detailAt). Each size
 //   fades to its mean as its cells shrink from 2 DOME_PX pixels to DOME_PX (lod: the trace's pixel
-//   footprint, never finer than a 270-row trace's), and the largest only on bubbles whose billows are
-//   big enough. Low between the domes the trace gives less of the sky's light (gRelief). skinOut
+//   footprint, never finer than a 270-row trace's), and stays in the light (detailLight: read at the
+//   footprint's mip level, its faces toward the sun brighter and its creases dimmer, down to cells
+//   of about a pixel: the far towers' cauliflower without the grain of domes drawn that small). The
+//   largest stands only on bubbles whose billows are big enough, and half as high off the towers'
+//   footprints (the column data's B): on the open sea. Low between the domes the trace gives less of
+//   the sky's light (gRelief). skinOut
 //   bounds how far the skin moves a surface out, shellOf adds the stored shapes' looseness
 //   (empty-space skipping).
 // - densityFromSDF: density from the signed distance, ramping up over a few metres or about a pixel
