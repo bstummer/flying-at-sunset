@@ -14,7 +14,7 @@
 // screenshots/world/levels-<x>,<z>-<pair>.png.
 import { loadWorld, outPath, savePng } from './load.js';
 const W = await loadWorld();
-const LV = W.CLIP_LEVELS, CHUNK = [32, 32, 16], BUB_MAX = 4096;
+const LV = W.CLIP_LEVELS, CHUNK = [32, 32, 16], BUB_MAX = 8192;
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
 const pairs = (opt('--pairs') || '01,12').split(',').map(s => [+s[0], +s[1]]);
 const HALF = { '01': +(opt('--half01') || 10000), '12': +(opt('--half12') || 40000) };

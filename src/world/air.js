@@ -8,11 +8,12 @@
 // settle into domes when it runs out; the ceiling stops even the strongest. A convective cell keeps
 // sending bubbles up for a while, each rising through what the earlier ones left. Whatever stopped
 // rising drifts with the wind of its height, spreads, sags and evaporates. Most cells only heap up
-// the sea; the strong ones grow towers out of it, each a heap of turrets: thermal on thermal,
-// every one a third to a half the size of what it rose through, as a cumulus is built.
+// the sea; the strong ones grow towers out of it as high as their pulses rise, each a group of
+// turrets of different heights over a broad low body, as a cumulus is built.
 // air.js the air and the sea of clouds · thermals.js rising bubbles and what becomes of them ·
-// cells.js convective cells · shapes.js domes and bubbles · noise.js the seed and the noise ·
-// queries.js what the flight and the test views ask · columns.js what the GPU gets
+// cells.js convective cells · group.js a tower's turrets · shapes.js domes and bubbles · noise.js
+// the seed and the noise · queries.js what the flight and the test views ask · columns.js what
+// the GPU gets
 //
 // This module: the slow fields of the air (fbm, some domain-warped by warpOf).
 // - restAt: restlessness I, calm (0) .. ready to boil up into storms (1): broad patches and long

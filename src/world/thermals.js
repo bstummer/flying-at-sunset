@@ -20,7 +20,9 @@
 // broad where it leaves the sea, and all over the body and the head turrets of many sizes, packed
 // so that each shows as a cap among creases; it leans with the wind, goes from the top down and
 // softens as it ages. (The wake alone, a drum of lumps under one ball of a head with a few crowns
-// perched on it, was a bollard or a mushroom under a skin of bumps: PLAN.md.)
+// perched on it, was a bollard or a mushroom under a skin of bumps: PLAN.md.) Since the port's d
+// only its height is kept, how high a cell's tower stands by now (cells.js): the tower is a group
+// of turrets (world/group.js).
 // placeDome: the pieces of a low pulse become 2D domes raising the sea's surface, standing on what
 // they grew from, their flanks never steeper than ~60°. START_Y, nearStart: the start is kept clear.
 

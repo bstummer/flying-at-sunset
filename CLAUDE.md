@@ -198,8 +198,9 @@ For every change that can affect pixels:
   pose keeps its world with `weather` when the spawn draw moves.
 - The limits (`tools/measure.js`: banded and shimmering share of the frame) only warn; a warning is a
   question to look at the image, and a change that raises one says why when it is handed over. They are
-  set for the default 960×540: sunlit rims make `high2` warn, at 960×540 just over (0.517% since
-  the port's c.3), more at smaller sizes (PLAN.md, known issues). The measurements move with exposure, glow and the tone curve too: a change in them is
+  set for the default 960×540: sunlit rims made `high2` warn there just over (0.517% with the
+  port's c.3; 0.318% since d moved the start's world, and with it the view), more at smaller sizes
+  (PLAN.md, known issues). The measurements move with exposure, glow and the tone curve too: a change in them is
   a question for `shimmer.png` and `banding.png`, not a result.
 - After a deliberate change to the world, `node tools/world/fingerprint.js --write`, and say so in the
   commit.
@@ -261,7 +262,8 @@ src/
   flight/             the glider (flight.js, needs only the world), the chase camera (camera.js; the start's heading
                       and the bird's place in the frame by the screen's shape), where the bird starts (presets.js: the test views, ?preset, ?pose)
   world/              the CPU world generator: the air, thermals, cells (and the spawn draw: where the weather lies
-                      against the start), shapes, what the GPU and the flight get. No DOM, no GPU
+                      against the start), the towers' turrets (group.js), shapes, what the GPU and the flight get.
+                      No DOM, no GPU
   render/             WebGPU: the device and pipelines (gpu.js), static resources (setup.js), streamed volumes (stream.js),
                       the sun map and the lit map (sunmap.js; its grid, sungrid.js), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
                       (frame.js), dynamic resolution

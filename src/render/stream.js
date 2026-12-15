@@ -65,7 +65,7 @@ T.bakeB = texture(SCRATCH, SCRATCH, 'rgba16float', { depth: SCRATCH_NZ, dim: '3d
 T.tsvStage = buffer(TSV_ROW * 4 * TSVL.chunk * TSVL.nz);
 // the bubbles of the bakes of a frame, one after another (12 floats each): a frame's first starts
 // at 0 again, as the last frame's bakes are submitted before it writes any
-const BUB_MAX = 4096, BUB_ARENA = 4 * BUB_MAX;
+const BUB_MAX = 8192, BUB_ARENA = 4 * BUB_MAX;
 T.bub = buffer(BUB_ARENA * 48);
 let bubUsed = 0;
 export const bakeQueue = [];

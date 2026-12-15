@@ -5,20 +5,21 @@
 //   ("tiers") by size, 8, 16 and 32 km across.
 // - growCell: a cell sends up pulses through its life, weak as it builds up, strongest in its prime;
 //   no bubble bigger than R_TH (a bigger cell sends more of them). Each pulse is lifted alone first
-//   (thermals.js): if it rises past H_FLAT it is tall, a heap of turrets (3D bubbles: heap), else
-//   what it shed is grown and its pieces become 2D domes on the sea. Each 3D bubble carries how big
-//   its billows are (bs: its own size to half again, drawn per bubble: a turret carries lobes, the
-//   shaders grow them only on big ones) and how lively (act: young ones 1, fading with age, sooner
-//   in the body: old parts soften).
+//   (thermals.js): if it rises past H_FLAT it is tall, else what it shed is grown and its pieces
+//   become 2D domes on the sea. A tall pulse leaves a heap of turrets (heap), of which only its
+//   height is kept: a cell whose tall pulses stand GROUP_MIN over the sea is a tower at its middle
+//   as high as the tallest, turrets of different heights in a group, or a few in a strong cell (3D
+//   bubbles: world/group.js). Each 3D bubble carries how big its billows are (bs: the tower's, or
+//   its own size) and how lively (act: young heads 1, old feet less).
 // - subsidenceAt: air sinking around a stronger cell nearby holds weaker ones down (a stronger
 //   inversion, less buoyancy, a lower top), which spaces the towers. A cell's outflow also sets off
 //   younger cells near it, mostly downwind, two generations deep.
 // - tierCell grows the cells of one grid cell, dropping a cell's 3D bubbles if any comes near the
 //   bird's start, bubbles a bigger one holds (pruneBubbles) or the others hide between them
-//   (dropBuried; not for the coarsest level, whose towers have few turrets) and pieces that don't hang together with the sea (dropAdrift: cut off, they would
-//   evaporate first), and sums up each tower for the test
-//   views and the tools. Grid cells are cached (separately for the coarsest clipmap level, grown
-//   without the pieces under 600 m); worldGC forgets far ones. What a place holds never depends on
+//   (dropBuried; not for the coarsest level, whose towers are only their billows) and pieces that
+//   don't hang together with the sea (dropAdrift: cut off, they would evaporate first), and sums up
+//   each tower for the test views and the tools. Grid cells are cached (separately for the coarsest
+//   clipmap level, grown without the pieces under 600 m); worldGC forgets far ones. What a place holds never depends on
 //   what was asked before (tests/world.test.js). forEachDome, forEachSys: what lies over a box.
 // - The spawn draw (spawnDraw, once, in the world's worker): the weather (the restless air, REST_O,
 //   and the grids of sites, SITE_O) is moved against the sea until one of its strong cells stands
@@ -32,6 +33,7 @@ import { clamp, lerp, mulberry32, PI, sat } from '../math.js';
 import { cellRng, gauss, hashU, poisson } from './noise.js';
 import { airAt, REST_O, restAt, seaLevelAt, setRestOffset, warpAt } from './air.js';
 import { ellDist } from './shapes.js';
+import { group } from './group.js';
 import { H_FLAT, headUp, heap, lift, nearStart, placeDome, R_TH, replay, settle, setStartY, START_Y } from './thermals.js';
 
 // A cell is a place where bubbles keep rising for a while. Its potential P (m) is the size of the
@@ -53,11 +55,12 @@ const LIFT = 30;        // m/s: the rising air of the strongest living tower
 // (m) how far the grids are shifted against the sea: the spawn draw's, with the restless air's REST_O
 let SITE_O = [0, 0];
 // coarse: for the coarsest clipmap level, every pulse grown as for the others but without the pieces
-// under COARSE_R, which it can't hold (grown across its 524 km they would take seconds), and of a
-// tower's turrets only those of COARSE_T or more (its cells are 2 km: a body without turrets
-// keeps a wake's width, about what they add up to): its heaps and towers are the others'
-// (tools/world/levels.js)
-const COARSE_R = 600, COARSE_T = 1400;
+// under COARSE_R, which it can't hold (grown across its 524 km they would take seconds), and its
+// tower without what is smaller than its cells (world/group.js): its heaps and towers are the
+// others' (tools/world/levels.js)
+const COARSE_R = 600;
+// a tower: a cell's tall pulses rising GROUP_MIN m or more over the sea, as a group of turrets
+const GROUP_MIN = 1000;
 function growCell(c, coarse, out3, out2) {
   const A = c.A, rng = mulberry32(c.seed);
   const C = { A, age: c.age, depth: c.P < 1000 ? 2 : 3, log: null, paths: [], heads: [] };
@@ -77,7 +80,7 @@ function growCell(c, coarse, out3, out2) {
   const pr = Math.min(c.P, R_TH), gap = 240 * Math.pow(pr / 1000, 0.3) * Math.min(1, Math.pow(R_TH / c.P, 2));
   // the sea around it, as a plane (level, slope x, slope z, at x, z)
   const zc = A.zs, sea = [zc, (seaLevelAt(c.x + 500, c.z) - zc) / 500, (seaLevelAt(c.x, c.z + 500) - zc) / 500, c.x, c.z];
-  let k = 0;
+  let k = 0, towerTop = -1e9;
   for (let t = gap * rng(); t < c.age && k < 24; t += gap * lerp(0.6, 1.4, rng()), k++) {
     const u = t / c.life, a = rng() * 2 * PI, q = rng(), gs = gauss(rng), seed = (rng() * 4294967296) >>> 0;
     const s = u < 1 ? Math.pow(Math.sin(PI * u), 0.5) * Math.exp(0.3 * gs) : 0;
@@ -97,8 +100,8 @@ function growCell(c, coarse, out3, out2) {
     C.paths.push(path);
     if (!hd.still) C.heads.push(hd);
     // what it left, aged to the moment the world shows: a low pulse as domes on the sea (2D: heads
-    // and lobes, each on the dome of what it grew from), a tall one as a heap of turrets (3D
-    // bubbles, none under 420 m: the billows are that size)
+    // and lobes, each on the dome of what it grew from); a tall one as the heap of turrets it
+    // leaves (thermals.js), whose height decides how high the cell's tower stands
     const pieces = [];
     if (!tall) {
       replay(C, log, hd, list);
@@ -112,20 +115,21 @@ function growCell(c, coarse, out3, out2) {
         for (const p of pieces) placeDome(p, sea, out2);
       }
     } else {
-      heap(c, zs, log.filter(e => !Array.isArray(e)), hd, seed ^ 0x5bd1e995, coarse ? COARSE_T : 420, pieces);
-      for (const p of pieces) {
-        if (Math.max(p.rh, p.ryU) < 200 || p.y + p.ryU < zs - 150) continue;
-        const rmin = Math.min(p.rh * Math.min(p.an, 1 / p.an), p.ryU, p.ryD);
-        // how big the billows on it are: its own size to half again, each bubble its own (so a
-        // turret carries lobes and those carry turrets: shaders/cloud.js; one boils finer than its
-        // neighbour); and how lively they still are: the eddies die down as a piece ages, sooner in
-        // the body than in a turret (old parts soften)
-        const bs = p.rh * lerp(1, 1.6, hashU(Math.floor(p.x), Math.floor(p.z), 0xb105) / 4294967296);
-        const act = Math.exp(-p.age / 700) * (p.kind === 0 ? 0.8 : 1);
-        out3.push({ x: p.x, y: p.y, z: p.z, rh: p.rh, ryU: p.ryU, ryD: p.ryD, an: p.an, ang: p.ang, k: p.kf * rmin, bs, act,
-          br: Math.max(p.rh * Math.max(p.an, 1 / p.an), p.ryU, p.ryD), cell: c });
-      }
+      // (how high the heap of a tall pulse stands by now, and whether anything of it is left: the
+      // group's top, below)
+      heap(c, zs, log.filter(e => !Array.isArray(e)), hd, seed ^ 0x5bd1e995, 420, pieces);
+      for (const p of pieces) if (Math.max(p.rh, p.ryU) >= 200 && p.y + p.ryU >= zs - 150) towerTop = Math.max(towerTop, p.y + p.ryU);
     }
+  }
+  // the tower: turrets at the cell's middle, as high as its tallest heap stands
+  if (towerTop < zc + GROUP_MIN) return;
+  const gs = [];
+  group(c, zc, towerTop, c.seed ^ 0x6a09e667, coarse, gs);
+  for (const b of gs) {
+    // how big the billows on it are (as big as the group's, or its own size), each bubble its own;
+    // how lively they still are: young heads, old feet
+    const bs = Math.max(b.rh, b.bs) * lerp(1, 1.6, hashU(Math.floor(b.x), Math.floor(b.z), 0xb105) / 4294967296);
+    out3.push({ ...b, bs, act: 1 - b.age, br: Math.max(b.rh * Math.max(b.an, 1 / b.an), b.ryU, b.ryD), cell: c });
   }
 }
 // drop the bubbles (of out[from..]) that bigger ones around them already hold
@@ -142,27 +146,39 @@ function pruneBubbles(out, from) {
     if (!inside) out.push(b);
   }
 }
+// the bubbles of a list by where they lie, for finding their neighbours: each(b, fn) calls fn(j)
+// once for every bubble j of the list whose square in plan (centre ± br) shares a cell of GRID m
+// with b's (a tower's bubbles against every other: its many and its broad feet took seconds)
+const GRID = 2000;
+function boxGrid(list) {
+  const cells = new Map(), stamp = new Int32Array(list.length).fill(-1);
+  const span = (b, fn) => {
+    const i0 = Math.floor((b.x - b.br) / GRID), i1 = Math.floor((b.x + b.br) / GRID), j0 = Math.floor((b.z - b.br) / GRID), j1 = Math.floor((b.z + b.br) / GRID);
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn((i + 32768) * 65536 + j + 32768);
+  };
+  list.forEach((b, n) => span(b, k => { const l = cells.get(k); if (l) l.push(n); else cells.set(k, [n]); }));
+  let call = 0;
+  return (b, fn) => { call++; span(b, k => { for (const j of cells.get(k) ?? []) if (stamp[j] !== call) { stamp[j] = call; fn(j); } }); };
+}
 // drop the bubbles (of out[from..]) that lie wholly inside the others (a turret on the side
-// another body covers): nothing of them shows, and the bakes loop over every one. (Each against
-// its neighbours along x only: against every other, a cell took a third longer to grow.)
+// another body covers): nothing of them shows, and the bakes loop over every one
 const DIRS = [];
 for (let i = 0; i < 20; i++) { const y = 1 - (i + 0.5) / 10, r = Math.sqrt(1 - y * y), a = i * 2.39996; DIRS.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
 function dropBuried(out, from) {
-  const bub = out.splice(from).sort((a, b) => a.br - b.br), n = bub.length, gone = new Uint8Array(n);
-  const byX = bub.map((b, i) => i).sort((i, j) => bub[i].x - bub[j].x), at = new Int32Array(n);
-  byX.forEach((i, k) => { at[i] = k; });
-  const big = n ? bub[n - 1].br : 0;
+  const bub = out.splice(from).sort((a, b) => a.br - b.br), n = bub.length, gone = new Uint8Array(n), each = boxGrid(bub);
   for (let i = 0; i < n; i++) {
-    const b = bub[i], near = [], reach = b.br + big;
-    const take = j => { const o = bub[j]; if (!gone[j] && Math.abs(o.x - b.x) < o.br + b.br && Math.abs(o.z - b.z) < o.br + b.br && Math.abs(o.y - b.y) < o.br + b.br) near.push(o); };
-    for (let k = at[i] - 1; k >= 0 && b.x - bub[byX[k]].x < reach; k--) take(byX[k]);
-    for (let k = at[i] + 1; k < n && bub[byX[k]].x - b.x < reach; k++) take(byX[k]);
+    const b = bub[i], near = [];
+    // (only one whose bounding sphere reaches b's can hold a point of it)
+    each(b, j => { const o = bub[j], dx = o.x - b.x, dy = o.y - b.y, dz = o.z - b.z, r = o.br + b.br; if (j !== i && !gone[j] && dx * dx + dy * dy + dz * dz < r * r) near.push(o); });
     const ca = Math.cos(b.ang), sa = Math.sin(b.ang);
     let buried = near.length > 0;
     for (const d of DIRS) {
       const qx = d[0] * b.rh * b.an, qz = d[2] * b.rh / b.an, px = b.x + qx * ca - qz * sa, py = b.y + d[1] * (d[1] > 0 ? b.ryU : b.ryD), pz = b.z + qx * sa + qz * ca;
       let inside = false;
-      for (const o of near) if (ellDist(o, px, py, pz) < -40) { inside = true; break; }
+      for (const o of near) {
+        const dx = px - o.x, dy = py - o.y, dz = pz - o.z;
+        if (dx * dx + dy * dy + dz * dz < o.br * o.br && ellDist(o, px, py, pz) < -40) { inside = true; break; }
+      }
       if (!inside) { buried = false; break; }
     }
     if (buried) gone[i] = 1;
@@ -172,7 +188,7 @@ function dropBuried(out, from) {
 // a piece of cloud cut off from the rest, up in the air, is surrounded by dry air and evaporates
 // first: keep only the pieces (of out[from..]) that hang together, piece by piece, with the sea (zs)
 function dropAdrift(out, from, zs) {
-  const n = out.length - from, held = new Uint8Array(n), todo = [];
+  const n = out.length - from, held = new Uint8Array(n), todo = [], each = boxGrid(out.slice(from));
   // (does the surface of b, toward the centre of o, reach o?)
   const touch = (b, o) => {
     const dx = o.x - b.x, dy = o.y - b.y, dz = o.z - b.z, ca = Math.cos(b.ang), sa = Math.sin(b.ang);
@@ -183,11 +199,11 @@ function dropAdrift(out, from, zs) {
   for (let i = 0; i < n; i++) if (out[from + i].y - out[from + i].ryD < zs + 500) { held[i] = 1; todo.push(i); }
   while (todo.length) {
     const b = out[from + todo.pop()];
-    for (let j = 0; j < n; j++) {
+    each(b, j => {
       const o = out[from + j];
-      if (held[j] || Math.abs(o.x - b.x) > o.br + b.br || Math.abs(o.z - b.z) > o.br + b.br || Math.abs(o.y - b.y) > o.br + b.br) continue;
+      if (held[j] || Math.abs(o.x - b.x) > o.br + b.br || Math.abs(o.z - b.z) > o.br + b.br || Math.abs(o.y - b.y) > o.br + b.br) return;
       if (touch(b, o) || touch(o, b)) { held[j] = 1; todo.push(j); }
-    }
+    });
   }
   const keep = out.splice(from).filter((_, i) => held[i]);
   out.push(...keep);
@@ -245,8 +261,9 @@ export const SPAWN = { tries: 0 };
 // reach of that air m0..m1 m on, nothing of its grid cell stands within `clear` m of the start at
 // the bird's height, and the left edge of what stands over the bird's height lies at bearings a0..a1
 const FIRST = { pa: 3000, pb: 4500, a: 0.85, d: 13500, top: 8500, lift: 18, yaw: 0.45, m0: 6500, m1: 11200, clear: 6000, a0: 0.27, a1: 0.6 };
-// (the places a cell is tried at: how far off FIRST's bearing and distance)
-const PLACES = [[0, 0], [-0.1, -1000], [0.1, 1000], [-0.2, -1500]];
+// (the places a cell is tried at: how far off FIRST's bearing and distance; the last, to the right,
+// for a broad tower whose left edge the others put across the sun)
+const PLACES = [[0, 0], [-0.1, -1000], [0.1, 1000], [-0.2, -1500], [0.2, 1500]];
 // the weather as four numbers: REST_O, SITE_O (?weather; the worker hands the draw's to the page)
 export const weatherOf = () => [...REST_O, ...SITE_O];
 export function setWeather(w) {

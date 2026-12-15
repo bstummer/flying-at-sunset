@@ -458,6 +458,79 @@ first.
      ahead of the start), the rising air and the towers' summaries (`towersNear`: the presets, the
      survey, the spawn draw) follow it, and the fingerprint is written again; the survey before
      and after, a blind review against the target and the mass test's frames.
+     **d, built** (2026-12-15; `src/world/group.js`; `screenshots/compare/c4-before_vs_d-after/`, the
+     survey's `d-before-s7`/`-s3` and `d-after-s7`/`-s3` at c1-before's poses, the target's cameras
+     `d-before-t7near` ... `d-after-t3far`; the variants' files and the reviews' keys in
+     `screenshots/session-tools/d/` and `screenshots/keys/`). A cell whose tall pulses stand 1 km or
+     more over the sea is a tower of the bench's turrets at its middle. `heap` still runs, only for
+     its height: the weather decides how high a tower stands, how old it is and how it dies, as
+     before. What d designs, and how it came to that:
+     - **The bench's group as it is lost in the engine.** Ported faithfully (v0), every cell's tower
+       was a thin beaded spire: pawns and chess pieces far off, a pencil at t3 (the mass test's own
+       fault). An early blind round (8 scenes, the target's cameras and four views, heap, v0 and a
+       broader v0): heap first in 5, v0 in none and last in 5. In the tracer only the target tower
+       had been a group; here every cell is. And a world tower is as broad as the bench's whole cloud
+       of groups, not one of them (PLAN.md, 2026-11-29: size): heap's towers measured 8.1, 6.9, 6.9
+       and 4.2 km wide at 15, 40, 65 and 90% of their rise, v0-like groups 7.5, 5.1, 4.8 and 1.8.
+     - **So a strong cell is a few groups** (one to five by P, 1.4 P apart, round the lead at 0.6 to
+       0.86 of its height); in each the turrets step down from the lead to the foot, the lower the
+       farther out, most of them over half its height; each turret narrows from a broad foot (a
+       tall one's broader) to its head; the lead carries four to seven turrets high on its shoulders
+       (alone its head was a spire from afar); a small group's turrets are broader for their height.
+       Now 9.0, 6.6, 5.7 and 2.7 km wide: heap's breadth below, narrowing upward. Lean from the
+       shear (0.04 to 0.18 m a metre, to 0.35 in the most sheared air, toward its turn), the girth's
+       cap from P (2.4 to 3.4 km), the second turret clearly lower (0.62 to 0.85), the seed the
+       cell's. A second round (13 scenes, heap against two of these): a tie (7 to 6), heap credited
+       with whole-tower proportions, the groups with turrets: what the last steps were for.
+     - **The far level**: its 2 km cells eroded the groups' billows (their towers there 0.72 of the
+       middle level's height). Grown to half a cell, every billow passed the level's size cut and a
+       block gathered up to 16,000 bubbles (heap's: about 1,000; the stream keeps 8,192 and drops
+       the rest without a word), so there a main turret is one or two bodies round its stack and its
+       head, the lead's head grown over its shoulder turrets, the small ones left to the feet: the
+       towers' rise there 0.95 to 1.02 of the middle level's (heap's 0.88 to 0.99), the fullest
+       block 3,800 (seed 11). The stream's limit is 8,192 now (the middle level's fullest, 6,126).
+     - **Cost on the CPU**: a tower has about 240 bubbles where heap's had 56 (8 times in all), most
+       of the time spent seating the lobes and the rim (bounding spheres prune that search now, and
+       a grid finds the buried and the adrift). The spawn draw tries a fifth place, to the right, for
+       a broad tower whose left edge the others put across the sun (seed 13 held at none). It takes
+       0.2 to 1.4 s where it took 0.06 to 0.27 (seed 13: 4.5 s), in the worker while the pipelines
+       compile. Seed 7's start moved: the views by preset show another stretch of the world.
+     Measured (the views at the new start, so not like for like where they stand by preset): every
+     view within its limits, `high2` no longer warning (0.318%, at another place); the trace −12 to
+     +5% against c.3 (`tools/cost.js`, `screenshots/cost/d.json`), the world's bakes over 200 frames
+     +0 to +24%, the sun map −5 to −22%. The flights start 389 m apart (the start moved); `reach`
+     meets the first tower's rising air at 116 s, 7.6 km out, over 10 m/s for 74 s, 8.8 km up at
+     360 s (before: 126 s, 8.2 km, 91 s, 9.2 km). The far level agrees with the middle one: the big
+     towers' rise there ×1.01 to 1.02, the small ones' ×0.95 (`tools/world/levels.js`). The flight
+     check's `skim` now flies in the old start's world (`?weather`, `tools/flights.js`): the new
+     start's sea has no heap under its dive, and it met no cloud; there it goes 168 m into the heaps
+     and keeps 80 m over the floor's billows, as with c.3. **The page starts later**: the canvas at
+     7.1 to 7.3 s in the player check, where it came at 3.7 to 3.8 s (the branch before d, the same
+     day). The first frame waits for the
+     world round the start, grown in the worker: in Node on the desktop 6.2 s for the three levels'
+     windows and the draw, against heap's 2.9 (7.5 before two cuts that keep the world as reviewed:
+     the far level builds no grid to seat lobes it doesn't seat, and a bubble is tested as burying
+     another only where its bounding sphere reaches). `npm run verify` passes. At top speed, alone,
+     no frame over 50 ms (0 of 5,941, as before d), but the patches of domes round the bird take
+     4.1 s to come where they took 0.8; under verify's load (other pages beside it) 22 to 26 frames
+     over 50 ms, the longest 1,068 ms (the branch before d not measured so). The worker does about
+     five times the work: on a weaker CPU, a risk to watch with `?bench`.
+     **Reviewed: d wins** (2026-12-15; one opus reviewer, two ways only, d against the branch before
+     it, the same skin and light, judged on how the towers are built: the skin will be reworked, the
+     author, 2026-12-15, so no anchor from before the port). Twenty-one scenes: the first eight
+     survey frames of each seed, the target's four cameras, `start` at the old weather (`skim` left
+     out: its frame for d, taken with that weather in place of its own, was inside a cloud). d first in
+     13 (6 sure), heap in 7 (1 sure), one tie; built like real cloud 4.67 against 4.10, beautiful
+     5.86 against 5.10. d won near (t7near, close survey frames), at middle distance and at the
+     start; heap kept t3near and, a coin toss, t3far. (As in the mass test, the reviewer's own
+     sorting of the scenes into two ways mixed them up, and counted 10 to 10: the decoded rankings
+     are the result.) What still gives d away: towers of stacked billows of one size, far off thin
+     spires in rows of similar height, straight-sided thumbs, too little mass for the height. The
+     reviewer's one fix: every turret ending in its biggest, roundest billow, a head as wide as the
+     turret, the billows shrinking downward and outward from it, where d's taper narrows a turret
+     to a point. What gives heap away: bald domes and loaves far off, drums with flat tops, heads
+     wider than their necks. d was planned for two sessions: the second has that fix to build (the
+     heads), then e.
    - **e. The light on the skin** (c's track 4, above): the engine's profile stays (step 1; the
      outline isn't why the domes read as balls); over the domes, the light's reference
      (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`),

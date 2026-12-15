@@ -170,6 +170,17 @@ mip level), the sea's 440 m domes half as high off the towers' footprints; the t
 middle surfaces and hardly showed on far towers; the halved sea domes bared the large billows'
 ridges (mountains). Reverted (e5979ba is the code): the branch keeps c.3. By the step's rule
 (shape named first) d is next, under c.3's skin; both reviews ask for turrets carrying billows.
+**d, the builder** (2026-12-15, `src/world/group.js`): a cell's tower as the bench's turrets of
+different heights over a broad low body, as high as `heap` makes the cell's tall pulses (the weather
+keeps deciding height, age and death); a strong cell's a few groups round a lead, as broad as heap's
+towers below and narrowing upward, the lean from the shear, the girth's cap from the cell's
+strength; in the far level each turret a body or two and its head. **Reviewed against the branch
+before it, on how the towers are built** (the skin will be reworked, the author, 2026-12-15): d
+first in 13 of 21 scenes (6 sure), heap in 7 (1 sure), built 4.67 against 4.10, beautiful 5.86
+against 5.10. Left: turrets of stacked billows of one size narrowing to a point (spires far off,
+thumbs near): the reviewer's fix, a head as each turret's widest billow; 8 times the bubbles; the
+spawn draw 3 to 5 times slower, the page's canvas 7.1–7.3 s after loading (3.7–3.8 s before); new
+poses for the views beside near cloud (Known issues).
 In full: prototype/README.md, step 5c.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
@@ -484,7 +495,20 @@ until the author says otherwise.
   as a heap while stacks read as columns; the shaders grow lobes only on large bubbles, so small
   billows stay smooth; and HEAD's builder has sessions of tuning at that distance behind it, the
   cuts an afternoon. What both rounds liked in the cuts is what they miss in HEAD: larger billows
-  that merge, sky in clefts, towers unlike each other. Only far views were reviewed.
+  that merge, sky in clefts, towers unlike each other. Only far views were reviewed. Taken again
+  as the port's d (2026-12-15, below), at the world's breadth: won.
+- **The prototype's group as it is, one a cell** (2026-12-15, the port's d; its variants in
+  `screenshots/session-tools/d/`): `mass.mjs`'s groups as `swap.mjs --groups` built them, which won
+  the mass test where only the target tower was one, made every cell's tower a thin beaded spire
+  in the engine (pawns, chess pieces, a pencil): first in none of 8 scenes against heap, last in 5.
+  Why: a world tower is as broad as the bench's whole cloud of groups (heap's 6.9 km wide at mid
+  height, a group 5.1, at its top 4.2 against 1.8), and the far level's 2 km cells eroded its
+  billows (towers 0.72 of their height there). Broader turrets alone (vC) won near, lost far
+  (columns, thumbs); a group's turrets stepped down from its lead and a strong cell's several groups
+  (vG) tied heap (7 to 6), heap credited with whole-tower proportions: the build kept adds heap's
+  breadth below (prototype/README.md, step 5c). On the way: the far level's billows grown to half a
+  cell made its blocks gather up to 16,000 bubbles, past what the stream keeps (then 4,096, now
+  8,192), silently; a spawn draw on towers without lobes and rim, twice as fast, picked other starts.
 
 - **A smooth "sand dune" sea** (before the legs, the author): billow strength tied to restlessness
   (≈ 0 over most of the sea) and ridged noise (`1 − |n|`): smooth hills, sharp crests. The sea
@@ -1015,7 +1039,7 @@ fine-celled deck, not smooth mounds.
   256 m level first, +28 MB), a baked light volume (the whole cloud's light), a finer sun map and
   shadow volume; not finer near shapes (step 1) and not frame time. With the port (step 5), where
   its numbers ask: memory by tier; a pool of world workers by `navigator.hardwareConcurrency` (the prototype's clouds have
-  ~1,700 blobs, a world tower ~100 bubbles); more textures a shader where the adapter allows them
+  ~1,700 blobs, a world tower ~240 bubbles since d, 56 before); more textures a shader where the adapter allows them
   (16 in core, 32 to 48 on most desktops), the core layout as the fallback. Apart: `shader-f16`
   where present, to speed the trace on integrated GPUs. Not worth it: RAM (not a limit), capping
   120 Hz screens at 60, keeping the world between visits.
@@ -1047,9 +1071,21 @@ fine-celled deck, not smooth mounds.
 - **The world's worker**: the bakes' estimate (`bakeCost`) is one laptop's constants, scaled by what
   the bakes take where the device has timestamp queries (render/bakescale.js); without them a weaker
   GPU's frames take longer over a shift. Startup waits for the whole first bake (the canvas at
-  3.5–3.9 s in the player check). The generator allocates many small objects (`makeDome` and `lift`
-  dominate profiles). The patch of domes keeps ahead at top speed with ~25× to spare on the laptop;
-  on a far slower CPU the page would grow the cells under the bird itself: a stall. The worker
+  3.7–3.8 s in the player check before d, 7.1–7.3 s since: below). The generator allocates many small objects (`makeDome` and `lift`
+  dominate profiles). The patch of domes keeps ahead at top speed with ~25× to spare on the laptop
+  (before d); on a far slower CPU the page would grow the cells under the bird itself: a stall.
+  Since d (2026-12-15) a tower's groups take most of a cell's growing (seating the lobes and the
+  rim on the body), and the spawn draw, which grows a grid cell a try, takes 0.2 to 1.4 s on the
+  desktop CPU (0.06 to 0.27 before; seed 13, 465 tries, 4.5 s): a draw that judged its tries on
+  towers without lobes and rim was twice as fast but picked other starts. **The start is later
+  since d**: the canvas at 7.1–7.3 s in the player check (3.7–3.8 s on the branch before d, the
+  same day); the world round the start takes 6.2 s to grow in Node on the desktop against heap's
+  2.9 (the three levels' windows: the far level's 2.7 s, the middle's 2.0, the near's 1.2, the
+  draw 0.3). What would cut it, each changing the world a little: fewer swellings on the feet's
+  rims (most end buried), fewer tries to seat a lobe, a coarser seating grid (1 km: 0.1 s); or the
+  first frame waiting for the near levels alone. At top speed the patches of domes take 4.1 s to
+  come (0.8 before); under verify's load (other pages beside it) 22 to 26 frames went over 50 ms,
+  one 1,068 ms; alone none. The worker
   carries its own copy of the world's code (the page ≈ 19 KB larger).
 - **GPU memory** (counted from the formats): 169 MB made at the start that never shrinks (141 before
   the middle level's 256 m cells, 2026-12-03), and 55
@@ -1070,7 +1106,17 @@ fine-celled deck, not smooth mounds.
   (`skim`).
 - **Views placed by pose beside a near cloud** lost it to the port's c.1, the large shapes having
   moved: `past` and `gap` look over open sea, `entry` and `exit` are no longer in a billow's
-  edge. New poses (P in flight) once the port's builder (d) has placed the towers again.
+  edge. The builder (d) has placed the towers again: new poses are due (P in flight).
+- **Turrets that narrow to a point** (the port's d, its review, 2026-12-15): d's towers are stacks
+  of billows of one size that taper to their heads, so far off they read as thin spires in rows
+  of similar height and up close as straight-sided thumbs. The reviewer's fix: every turret ending
+  in its biggest, roundest billow, a head as wide as the turret, the billows shrinking downward
+  and outward from it, large ones carrying smaller (`src/world/group.js`, `girth`).
+- **The towers' bubbles** (since d): about 240 a tower (heap's 56), 8 times in all; a block of the
+  middle level gathers up to 6,100 (seeds 1 to 20 checked: 11, 12, 9 the fullest), the far level's
+  3,800; the stream keeps 8,192 a block and drops the rest without a word (nothing checks it in
+  `npm test`: a check over the seeds takes minutes). Every bake loops over a block's bubbles.
+  `heap` still runs for a tower's height alone (thermals.js): its turrets are thrown away.
 - **The floor in the billows' troughs** (since the port's c.1): the bench's billows draw the sea in
   as well as out (up to 183 m under its top) where the lattices only raised it, and the flight's
   soft floor by the CPU's sea top (60 m under it, `flight/flight.js`) holds a dive over the deepest
@@ -1229,8 +1275,9 @@ fine-celled deck, not smooth mounds.
   ~10 km off: 0.31% since leg 14, 0.48% since leg 15 (its camera higher: more of the crown), 0.56%
   since leg 17 (its outline lumpier; over the limit of 0.5%: `climb` warns), and 0.32% in
   `start-tablet` and 0.29% in `start-phone`, where the camera looks up at the same head. In
-  `high2` the far rims toward the sun, at the horizon: 0.46% after the port's c.2, 0.517% since
-  c.3 (its domes kept to 2 pixels: `high2` warns). The
+  `high2` the far rims toward the sun, at the horizon: 0.46% after the port's c.2, 0.517% with
+  c.3 (its domes kept to 2 pixels: `high2` warned); 0.318% since d, at another place (the start's
+  world moved with the spawn draw). The
   review's "smooth smear" there is not the crown: the high layer at 6.3 km lies between the camera
   and the tower (it shows in `?dbg=1` too; without it the crown's outline is clean against the sky).
   A tower 10 km tall would pierce it: towers clearing the layers around them is leg 20's (the TAAU

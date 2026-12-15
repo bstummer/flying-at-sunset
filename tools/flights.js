@@ -26,7 +26,9 @@ export const FLIGHTS = {
   turn: { script: 'turn' },
   weave: { script: 'weave' },
   // from just over the cloud tops, diving and held there: into the heaps, kept from sinking deep
-  skim: { preset: 'skim', script: 'holddive' },
+  // (in the world it was made in, ?weather, whose start has heaps under the dive: the spawn draw
+  // moved the start with the port's d, 2026-12-15, to a sea with none in the way)
+  skim: { preset: 'skim', script: 'holddive', weather: '-24574.92568569599,-38822.556838579796,-26521.19418553613,-43467.540377034544' },
   // on from the start to the first tower, then up it in its rising air (6 minutes at 1/10 s)
   reach: { script: 'reach', dt: '0.1', frames: '3600' },
 };
