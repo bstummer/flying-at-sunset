@@ -4,8 +4,8 @@
 // fillColumns: RGBA per column: R the sea's surface with its domes (a smooth max; every dome, those
 // small for the cells widened and lowered so their volume stays; then slope-limited to 2.2 cells
 // of rise per cell, which the volumes can hold), G the billow strength (raised under and around
-// big bubbles, where air rises vigorously), B the towers' footprints (1 under their bubbles), A the
-// sea's level without heaps.
+// big bubbles, where air rises vigorously), B the small billows' strength, A the sea's level
+// without heaps.
 // gatherBubbles: a block's bubbles as the bake reads them, 12 floats each (none smaller than minBR).
 
 import { smoothstep } from '../math.js';
@@ -14,9 +14,8 @@ import { domeBlend, domeProfile, smaxJS } from './shapes.js';
 import { forEachDome, forEachSys } from './cells.js';
 
 // Column data of a block of one clipmap level (cells of size `cell`, global cell indices gi0.., gj0..):
-// RGBA = sea surface with heaps, billow strength, the towers' footprints, sea level without heaps.
+// RGBA = sea surface with heaps, billow strength, fine billows, sea level without heaps.
 const APRON = 4;
-const TOWER_SKIRT = 600;   // how far round a tower's bubbles its footprint fades (m): about its foot's blend into the sea
 const _fc = {};
 export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
   // the sea surface is built with an apron around the block, so its slope limit agrees across
@@ -27,7 +26,7 @@ export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
     columnFields((g0i + i + 0.5) * cell, (g0j + j + 0.5) * cell, lod, _fc);
     hs[j * mi + i] = _fc.hb;
     const ci = i - A, cj = j - A;
-    if (ci >= 0 && cj >= 0 && ci < ni && cj < nj) { const p = (cj * ni + ci) * 4; out[p + 1] = _fc.amp; out[p + 2] = 0; out[p + 3] = _fc.hb; }
+    if (ci >= 0 && cj >= 0 && ci < ni && cj < nj) { const p = (cj * ni + ci) * 4; out[p + 1] = _fc.amp; out[p + 2] = _fc.fine; out[p + 3] = _fc.hb; }
   }
   const x0 = g0i * cell, z0 = g0j * cell, x1 = (g0i + mi) * cell, z1 = (g0j + mj) * cell;
   // heaps: on coarse cells small domes are widened and lowered (their volume stays; the coarsest
@@ -77,21 +76,6 @@ export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
         const d = Math.hypot((gi0 + i + 0.5) * cell - b.x, (gj0 + j + 0.5) * cell - b.z);
         if (d < R) { const p = (j * ni + i) * 4 + 1; out[p] = Math.max(out[p], 1.45 * (1 - smoothstep(0.9 * b.rh, R, d))); }
-      }
-    }
-  }, coarse);
-  // the towers' footprints: 1 under a bubble, fading out over TOWER_SKIRT (or a cell) round it (the
-  // skin's domes stand on the towers, not on the sea: shaders/chunks/cloud.wgsl)
-  const M = Math.max(TOWER_SKIRT, cell);
-  forEachSys(bx0 - M, bz0 - M, bx1 + M, bz1 + M, c => {
-    for (const b of c.bub) {
-      const rx = b.rh * Math.max(b.an, 1 / b.an), R = rx + M;
-      if (b.x + R < bx0 || b.x - R > bx1 || b.z + R < bz0 || b.z - R > bz1) continue;
-      const i0 = Math.max(0, Math.floor((b.x - R - bx0) / cell)), i1 = Math.min(ni - 1, Math.floor((b.x + R - bx0) / cell));
-      const j0 = Math.max(0, Math.floor((b.z - R - bz0) / cell)), j1 = Math.min(nj - 1, Math.floor((b.z + R - bz0) / cell));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const d = Math.hypot((gi0 + i + 0.5) * cell - b.x, (gj0 + j + 0.5) * cell - b.z);
-        if (d < R) { const p = (j * ni + i) * 4 + 2; out[p] = Math.max(out[p], 1 - smoothstep(rx, R, d)); }
       }
     }
   }, coarse);

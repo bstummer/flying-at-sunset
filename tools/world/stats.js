@@ -25,9 +25,9 @@ const f0 = v => (+v).toFixed(0), f2 = v => (+v).toFixed(2);
 }
 // the sea near the point
 {
-  const o = {}, amp = [], rest = [];
-  for (let j = 0; j < 60; j++) for (let i = 0; i < 60; i++) { W.columnFields(cx - 30000 + i * 1000, cz - 30000 + j * 1000, 0, o); amp.push(o.amp); rest.push(o.rest); }
-  console.log(`sea (60 km box): restlessness p10/50/90 ${f2(q(rest, .1))} ${f2(q(rest, .5))} ${f2(q(rest, .9))} | billow strength ${f2(q(amp, .1))} ${f2(q(amp, .5))} ${f2(q(amp, .9))}`);
+  const o = {}, amp = [], rest = [], fine = [];
+  for (let j = 0; j < 60; j++) for (let i = 0; i < 60; i++) { W.columnFields(cx - 30000 + i * 1000, cz - 30000 + j * 1000, 0, o); amp.push(o.amp); rest.push(o.rest); fine.push(o.fine); }
+  console.log(`sea (60 km box): restlessness p10/50/90 ${f2(q(rest, .1))} ${f2(q(rest, .5))} ${f2(q(rest, .9))} | billow strength ${f2(q(amp, .1))} ${f2(q(amp, .5))} ${f2(q(amp, .9))} | fine ${f2(q(fine, .5))}`);
   let nd = 0, hs = 0, big = 0;
   W.forEachDome(cx - 15000, cz - 15000, cx + 15000, cz + 15000, d => { nd++; hs += d.h; if (d.r > 1500) big++; });
   console.log(`domes on the sea (30 km box): ${nd}, mean height ${f0(hs / Math.max(nd, 1))} m, ${big} wider than 1.5 km`);

@@ -1,6 +1,6 @@
 // The world generator (src/world/), run as the page runs it: the recorded fingerprint, independence
 // from the order places are asked for, sound data for the GPU over seeds 1 to 20 (the coarsest
-// level's heaps those of the level before it, the towers' footprints under their bubbles), each seed's first tower ahead of the start (the
+// level's heaps those of the level before it), each seed's first tower ahead of the start (the
 // spawn draw), and towers that stand on their feet (none a mushroom, none hanging off its foot). A module graph holds one world (it reads ?seed as it loads), so each seed runs in a
 // worker thread of its own: this file is also the worker (the end of the file).
 
@@ -19,7 +19,7 @@ const CHUNK = [32, 32, 16];   // (render/stream.js's blocks)
 // What a worker measures of its seed's world.
 const JOBS = {
   // the column data the GPU gets, of a few blocks of every clipmap level: R the sea surface with
-  // its heaps, G the billow strength, B the towers' footprints, A the sea level without heaps
+  // its heaps, G the billow strength, B the fine billows, A the sea level without heaps
   columns(W) {
     const lo = [Infinity, Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity, -Infinity];
     let notFinite = 0, sunk = 0;
@@ -37,27 +37,6 @@ const JOBS = {
       }
     }
     return { lo, hi, notFinite, sunk };
-  },
-  // the towers' footprints (the column data's B) round the biggest tower near the start, in the two
-  // finer levels (8 and 32 km across): columns under a bubble's middle, and those under none of them
-  // (farther than its radius and 2 km from each), and how many of each are not 1 and not 0
-  footprints(W) {
-    const t = W.towersNear(0, 0, 40000).sort((a, b) => b.top - a.top)[0];
-    let under = 0, clear = 0, notUnder = 0, notClear = 0;
-    for (const l of [0, 1]) {
-      const L = W.CLIP_LEVELS[l], n = [64, 128][l], out = new Float32Array(n * n * 4);
-      const gi = Math.floor(t.x / L.cell) - n / 2, gj = Math.floor(t.z / L.cell) - n / 2;
-      W.fillColumns(L.cell, L.lod, gi, gj, n, n, out);
-      const bub = [];
-      W.forEachSys(gi * L.cell - 4000, gj * L.cell - 4000, (gi + n) * L.cell + 4000, (gj + n) * L.cell + 4000, (c) => bub.push(...c.bub));
-      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-        const x = (gi + i + 0.5) * L.cell, z = (gj + j + 0.5) * L.cell, v = out[(j * n + i) * 4 + 2];
-        const d = bub.map((b) => Math.hypot(x - b.x, z - b.z) / (b.rh * Math.max(b.an, 1 / b.an)));
-        if (d.some((e) => e < 0.5)) { under++; if (v < 0.999) notUnder++; }
-        if (bub.every((b) => Math.hypot(x - b.x, z - b.z) > b.rh * Math.max(b.an, 1 / b.an) + 2000)) { clear++; if (v > 0) notClear++; }
-      }
-    }
-    return { under, clear, notUnder, notClear };
   },
   // how high the heaps stand over the sea level, on average, in the coarsest level and the one before
   // it over the same four blocks of 32 km (the coarsest grows its own cells: tools/world/levels.js)
@@ -156,7 +135,7 @@ if (isMainThread) {
   });
 
   test('every seed, 1 to 20, gives the GPU sound column data and towers the trace can reach, standing on their feet', async () => {
-    const results = await measure(SEEDS, [['columns', 'footprints', 'towers', 'heaps', 'shape']]);
+    const results = await measure(SEEDS, [['columns', 'towers', 'heaps', 'shape']]);
     // (the columns are float32, as the GPU gets them)
     const within = (lo, hi, min, max) => lo >= Math.fround(min) && hi <= Math.fround(max);
     for (const seed of SEEDS) {
@@ -164,11 +143,7 @@ if (isMainThread) {
       assert.equal(c.notFinite, 0, `seed ${seed}: column values that are not finite`);
       assert.equal(c.sunk, 0, `seed ${seed}: heaps lower the sea instead of raising it`);
       assert.ok(within(c.lo[1], c.hi[1], 0.65, 1.45), `seed ${seed}: billow strength ${c.lo[1]} .. ${c.hi[1]}, outside 0.65 .. 1.45`);
-      assert.ok(within(c.lo[2], c.hi[2], 0, 1), `seed ${seed}: the towers' footprints ${c.lo[2]} .. ${c.hi[2]}, outside 0 .. 1`);
-      const f = results.find((r) => r.seed === seed && r.job === 'footprints').result;
-      assert.ok(f.under > 0 && f.clear > 0, `seed ${seed}: round the biggest tower, ${f.under} columns under its bubbles and ${f.clear} clear of them`);
-      assert.equal(f.notUnder, 0, `seed ${seed}: columns under a bubble's middle off the towers' footprints (the skin's largest domes half as high there)`);
-      assert.equal(f.notClear, 0, `seed ${seed}: columns clear of every bubble on a tower's footprint`);
+      assert.ok(within(c.lo[2], c.hi[2], 0.4, 1.3), `seed ${seed}: fine billows ${c.lo[2]} .. ${c.hi[2]}, outside 0.4 .. 1.3`);
       const t = results.find((r) => r.seed === seed && r.job === 'towers').result;
       assert.ok(t.count > 0, `seed ${seed}: no towers within 120 km`);
       assert.ok(t.drawn && t.first > 0, `seed ${seed}: no first tower ahead of the start (the spawn draw ${t.drawn ? 'held' : 'failed'}; living towers over 8.5 km near: ${t.first})`);

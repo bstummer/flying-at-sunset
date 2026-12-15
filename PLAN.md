@@ -162,9 +162,15 @@ bench's does (each dome's own terminator came from the march, and most of the co
 with a crust of domes now, but far off as smooth lobes (no small billows: they fade under a few
 pixels), and the sunlit near sea is quilted (the 440 m domes on the sea, which the bench's deck
 never had); c.3 wins in shade and backlight up close. Next (the author left the order to the
-session, 2026-12-07): c.4, the skin finished before d (the sea's skin as the bench's deck, and the
-detail under a few pixels kept in the light), then the same review; d once the skin beats the
-engine before the port. In full: prototype/README.md, step 5c.
+session, 2026-12-07): c.4, the skin finished before d. **c.4** (2026-12-15): the domes faded out
+of the shape kept in the light (their faces toward the sun, their creases, read at the footprint's
+mip level), the sea's 440 m domes half as high off the towers' footprints; the trace +7 to +14%.
+**Reviewed: lost, worse than c.3**: 16 of 20 to the engine before the port, real 3.70 against
+5.10. The detail drawn in the light read as a cellular crust (bread, cracked mud) on near and
+middle surfaces and hardly showed on far towers; the halved sea domes bared the large billows'
+ridges (mountains). Reverted (e5979ba is the code): the branch keeps c.3. By the step's rule
+(shape named first) d is next, under c.3's skin; both reviews ask for turrets carrying billows.
+In full: prototype/README.md, step 5c.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
@@ -654,7 +660,14 @@ until the author says otherwise.
   again and cost the trace 13 to 32% (the bench's march sees two sizes); fading the domes from 6 to 3
   pixels, grain in flight 1.4 times c.2's; the fine billows in three fetches of one channel, where
   two channels give two in one; the sun map's lod floor stopped keeping the domes out once a size was
-  kept to 2 pixels.
+  kept to 2 pixels. c.4 (2026-12-15) lost worse (16 to 4, real 3.70 against 5.10) and was reverted
+  (e5979ba): the sizes faded out of the shape kept in the light, read at the footprint's mip level
+  (faces toward the sun brighter, creases dimmer), read as a cellular crust, bread or cracked mud,
+  not as billows, and cost the trace 4 to 7% in code alone (in `cloudSkin`, a branch every caller
+  carried, 13 to 22%); the bench's deck (no domes on the sea) gave snow drifts, no 440 m domes on
+  the sea popcorn of the smaller on smooth masses, half of them bared the large billows' ridges.
+  The sea's heaps cover 70 to 86% of it near the start: no line between sea and heaps to keep domes
+  to.
 - **Billows of spheres** (before the legs, the author: "a 3D render of foam and clay"): four sphere
   lattices made every bulge a ball with its own highlight; detail only on the 640 m lobes' caps left
   the near sea smooth dough. Near the camera (80 and 40 m) a sphere clipped to its shell is a flat

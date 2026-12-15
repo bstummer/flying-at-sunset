@@ -397,6 +397,52 @@ first.
        their cauliflower without the grain of domes drawn under a pixel.
      Then the same review against `c1-before`. If c.4 wins, d, then e. If it still loses, its
      review decides as the rule above: d if it names shape first, e if it names the light.
+     **c.4, built** (2026-12-15; commit e5979ba, reverted in the next;
+     `screenshots/compare/c4-before_vs_c4-after/`, the survey's `c4-after-s7` and `-s3`):
+     - the detail in the light (`detailLight`): at the trace's lit samples near the surface, the
+       sizes fading out of the shape read at the footprint's mip level, down to cells of about a
+       pixel. Faces falling toward the sun brighter, those rising toward it dimmer (a second read
+       0.3 of a cell along the sun's way over the surface, as `rel` for the bulges the march sees),
+       crowns brighter and creases dimmer (1.0 in the sun's light, 0.4 in the sky's); the sun's light
+       kept to 0.6–1.6 of itself, the sky's to 0.7–1.4. Too faint to see at half these. At twice the
+       slope and down to 0.3, the sunlit towers were mottled with blue-grey cracks; with the sky's
+       creases at 1.2, the shaded sea was gritty, rock or sand.
+     - the sea: the towers' footprints in the column data's B (the fine billows' strength there had
+       no reader since c.3), the 440 m domes whole on the towers and half as high on the open sea.
+       The bench's deck, no domes on the sea, read as smooth drifts of snow crossed by the large
+       billows' creases, and the skim lost its billows. Without the 440 m alone, the smaller sizes
+       stood as popcorn on smooth masses beside the towers. The sea's heaps are no line to draw
+       either: near the start they cover 70 to 86% of it.
+     Cost (`tools/cost.js` against c.3): the trace +7 to +14%, of it the sea's change 1 to 4%;
+     worked out in `cloudSkin` (for every sample in cloud, a branch in every caller) 13 to 22%. The
+     detail was the code more than its reads: with no texture reads at all it still cost 4 to 7%.
+     Grain in flight about c.3's (`giant` 1.40% against 1.53, `down` 2.59 against 2.90, `high2`
+     2.09 against 1.95); at rest `high2` 0.584% (0.517), `sun` 0.263 (0.186), far rims toward the
+     sun and the middle sea, part of it the sea's change (`high2` 0.530 with it alone). Flights as
+     c.3's but the skim (31 m). In the quick looks the middle sea lost its quilt and the far
+     towers gained a texture.
+     **Reviewed: lost, worse than c.3** (2026-12-15; the same twenty scenes and brief, one opus
+     reviewer). The engine before the port won 16 of 20 (8 sure), c.4 4 (1 sure); real 3.70
+     against 5.10, beautiful 5.25 against 5.95 (c.3: 8 won, 4.40 against 4.95). What gave it away,
+     shape first:
+     - a cellular crust on near and middle surfaces: bread, sandstone, cracked mud, a quilt (seven
+       scenes). The detail's creases, drawn in the light where the domes faded out of the shape, read
+       as cracks in a solid, not as billows.
+     - large forms still smooth: eggs, dough, snowmen, rock spires (eight). The far towers' texture
+       hardly showed at the review's 640 x 360.
+     - the sea's large billows bared into sharp-rimmed ridges, a mountain range (three): the half
+       height took the sea's cover off them.
+     - in the light: grazing gold on the crust the colour of rock or bread, shade mottled like stone.
+     c.4 won where the engine before the port melts a face into wax (04) and three close calls. The
+     reviewer's one fix, for the better of the two: towers of a few large turrets each carrying
+     smaller billows, where one size of billow covers them now. **Reverted**: the branch keeps c.3.
+     By the rule above the review names shape first, so **d is next**, under c.3's skin: what both
+     reviews ask for (turrets carrying billows, broad calm areas between) is the builder's. The light
+     on the skin (e) after it: detail under a few pixels, if tried again, as light that spreads
+     (the tracer's luminous creases), not as creases drawn on.
+     (The set's files carried their dates, one variant's a week older than the other's; the
+     reviewer saw it, judged by the images, and grouped two scenes against the dates. A set's
+     frames get one date from now on.)
    - **d. The builder** (the mass test won; sessions 4 and 5, after c, so it is judged under the
      skin it was made with): a group of `mass.mjs` for each convective cell, in place of `heap`'s
      tower (`src/world/thermals.js`; both give the same ellipsoids), as `swap.mjs --groups` built

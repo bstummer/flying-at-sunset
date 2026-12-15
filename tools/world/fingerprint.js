@@ -45,7 +45,7 @@ export function fingerprint(W) {
       air.push(A.I, A.zs, A.ceil, A.moist, A.ux, A.uz, A.cap, A.dry, A.bmax, A.el);
       for (const lod of [0, 1, 2]) {
         W.columnFields(x, z, lod, o);
-        col.push(o.hb, o.amp, o.rest);
+        col.push(o.hb, o.amp, o.fine, o.rest);
       }
     }
     parts.air = summary(air);

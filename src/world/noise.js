@@ -44,4 +44,4 @@ export function poisson(rng, lam) {
   return n;
 }
 export const F_WARP = 16, F_REST = 32, F_BAND = 40, F_SHEAR = 48, F_TURN = 52, F_SWELL = 64, F_HILL = 80, F_VAL = 96,
-  F_MOUND = 112, F_ROUGH = 128, F_AMP = 144, F_CEIL = 176, F_MOIST = 184, F_CAP = 192, F_DEEP = 200;
+  F_MOUND = 112, F_ROUGH = 128, F_AMP = 144, F_FINE = 160, F_CEIL = 176, F_MOIST = 184, F_CAP = 192, F_DEEP = 200;

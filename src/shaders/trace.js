@@ -33,8 +33,7 @@
 // diffusion (light soaking into the cloud where the path toward the sun leaves it, as squarely as
 // it came in there: a lit side's creases fill, a tower's shade gets a few % of its lit side); the
 // smallest billows' own faces toward the sun,
-// over 5 m, near the camera, and farther out the domes too small to draw (chunks/cloud.wgsl's
-// detailLight: their faces toward the sun and their creases, read at the pixel's mip level); sky light by which way the surface faces (one SDF tap 22 m above and
+// over 5 m, near the camera; sky light by which way the surface faces (one SDF tap 22 m above and
 // more far away, and the light march: blue zenith on tops, the sea below under bellies, warm where
 // the lit map has it in the sun, golden or violet sky on the sides; shade takes the sky's blue,
 // grey inside cloud), as strong as the sky view gives it, as open as the sky is over it (between

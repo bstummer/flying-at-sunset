@@ -454,8 +454,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // the faces of the bulges the march sees, over 5 m toward the sun, against the face around
         // them: each bright where it turns to the sun, dimmer where it turns away (detail up close,
         // as in the far towers' lobes); the light inside spreads, so only the surface's first metres
-        let surf = exp(-pd / 12.0);
-        let rel = mix(1.0, clamp(1.0 + 0.9 * (clamp((lp.d0 - dL) / 5.0, -1.0, 1.0) - lp.nS), 0.3, 1.8), (1.0 - smoothstep(1500.0, 6000.0, t)) * surf);
+        let rel = mix(1.0, clamp(1.0 + 0.9 * (clamp((lp.d0 - dL) / 5.0, -1.0, 1.0) - lp.nS), 0.3, 1.8), (1.0 - smoothstep(1500.0, 6000.0, t)) * exp(-pd / 12.0));
         // which way the surface faces: up from one distance tap above, toward the sun from the
         // light march. Each bulge then catches its own sky light, even in shadow. And how open the
         // sky is over it: between the turrets and lobes and among the heaps, out along the large
@@ -468,9 +467,6 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // loop's start, an open top's, or of the cloud before: spots of zenith blue on a flank in
         // shade, in the shape of the edge's noise.)
         let ws = select(smoothstep(SKY_T.x, SKY_T.y, Tn), 1.0, Sp.a <= 0.0);
-        // (and, as near the visible surface, what the domes faded out of the shape do to the light, read
-        // at the pixel's footprint on the large shapes' normal: skinLight; deeper samples none)
-        var dl = vec2f(1.0);
         if (ws > 0.0) {
           let S = 22.0 + t * 0.005;
           let nUp = clamp((cloudSDF(wpL + vec3f(0.0, S, 0.0), wpL.y + S, vec4f(macroAt(vec3f(wpL.x, wpL.y + S, wpL.z), lv), bs), C, lod) + depthL) / S, -1.0, 1.0);
@@ -484,13 +480,12 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           // (how much of the sea below and of the cloud around is in the sun)
           let lit = seaLitBelow(wpL.xz, wpL.y - C.x);
           sky = mix(sky, vec4f(nUp, mix(0.6, 1.0, open) * (0.35 + 0.65 * oL.w) * graze, lit, (1.0 - oL.w) * lit), ws);
-          dl = mix(vec2f(1.0), skinLight(wpL, vec4f(macroAt(wpL, lv), bs), C, oL.xyz, lod), ws * surf);
         }
         // past the light march: the rest of this cloud, and the clouds beyond (sunScatter)
         let far = tsvTau(wpL, wpL.y);
         let pw = mix(powder, 1.0, 1.0 - exp(-pd * SIGMA));
         let sc = sunColorAt(h);
-        var sunL = sc * sunScatter(lp, far, phase, pw, depthL) * rel * dl.x;
+        var sunL = sc * sunScatter(lp, far, phase, pw, depthL) * rel;
         if (DBG && u.dbgMode >= 5) {
           // (5: the octaves alone, 6: the diffusion alone, 7: no sun)
           let ms = msScatterP(lp.own + far.x + lp.other, phase) * pw * exp(-beyond(lp, far));
@@ -501,7 +496,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // crease between walls at 30, 45 and 60° sends 0.8, 0.7 and 0.6 of an open top's, where the
         // distance out of it is 0.87, 0.71 and 0.5 of the way, tools/light/reference.js; where the sky
         // is closed, the walls that close it send light of their own)
-        let ao = mix(0.5, 1.0, exp(-pd / 55.0)) * sky.y * mix(1.0 - DOME_SHADE, 1.0, saturate(relief / 90.0)) * dl.y;
+        let ao = mix(0.5, 1.0, exp(-pd / 55.0)) * sky.y * mix(1.0 - DOME_SHADE, 1.0, saturate(relief / 90.0));
         // sky light by orientation: the deep blue zenith on tops, the sea below under bellies (warm
         // where it is sunlit, the sky's blue where it lies in shadow), the golden sun-side or the cool
         // violet anti-sun sky on the sides, and the sea's light on their lower half (more toward the
