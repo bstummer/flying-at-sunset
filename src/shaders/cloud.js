@@ -13,7 +13,8 @@
 //   cloudSkin draw them (farBillows), their noise from the dome tile.
 // - cloudSDF lays the skin on them (cloudSkin): the prototype's surface renderer's (the renderer its
 //   shapes were judged in, a crisp body in an approximate light, as this one is): packed domes in five
-//   sizes 2.3 apart from 440 m, each 0.45 of its cell high and drawn in by its mean, so they move the
+//   sizes 2.3 apart from 440 m, each 0.85 of its cell high on the towers and 0.45 on the sea (the
+//   prototype's path tracer's and its surface renderer's) and drawn in by its mean, so they move the
 //   surface in as well as out; looked up halfway toward the nearest point of the large shapes' surface
 //   (their normal from macroGrad), in a tile of 8 cells (shaders/noise-dome.wgsl, a seed a channel,
 //   the lattice's rows bent) turned as the detail volume is (domeAt: no surface cuts it along its
@@ -40,8 +41,10 @@
 //   (gSizes: a smaller dome is lit by which way it faces, as in the prototype's renderer); then
 //   three long steps through the large shapes): the optical depth through the point's own cloud and
 //   through clouds beyond it (past the first three steps, from the sun map: sunMapAt), whether the
-//   light came in close by and how squarely, all smooth weights. sunScatter: the octaves and the
-//   diffusion, fitted to a Monte Carlo of the medium (tools/light/). The trace's header describes
+//   light came in close by; and along the same path through the large shapes alone, the optical
+//   depth through its own cloud and how squarely the light came in, all smooth weights. sunScatter:
+//   the octaves (the first through the skin, the rest through the large shapes) and the diffusion
+//   (through the large shapes), fitted to a Monte Carlo of the medium (tools/light/). The trace's header describes
 //   the lighting.
 
 import { DOME_CELLS, SUN_COL_N } from '../constants.js';

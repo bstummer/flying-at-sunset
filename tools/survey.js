@@ -6,6 +6,7 @@
 //   node tools/survey.js [--label L] [--towers 8] [--seed 3] [--size 640x360]
 //   node tools/survey.js --label after --poses before     the cameras and the weather of another
 //                                                         survey: two builds or two worlds, view for view
+//   --query "exp=10&lx=3"                                 more URL parameters for every view (§7)
 //
 // Writes screenshots/survey/<label>/: NN-k.png (tower NN, side k), sheet-K.png (four towers a
 // sheet, a row each, both sides) and poses.json. A camera stands 3.2 times the tower's height from
@@ -26,7 +27,7 @@ function options(argv) {
   const o = { label: defaultLabel(), towers: '8', size: '640x360' };
   for (let i = 0; i < argv.length; i += 2) {
     const k = argv[i].replace(/^--/, '');
-    if (!['label', 'towers', 'seed', 'size', 'poses'].includes(k) || argv[i + 1] === undefined) throw new Error(`usage: node tools/survey.js [--label L] [--towers 8] [--seed N] [--size 640x360] [--poses <label>] (got ${argv[i]})`);
+    if (!['label', 'towers', 'seed', 'size', 'poses', 'query'].includes(k) || argv[i + 1] === undefined) throw new Error(`usage: node tools/survey.js [--label L] [--towers 8] [--seed N] [--size 640x360] [--poses <label>] [--query "a=1&b"] (got ${argv[i]})`);
     o[k] = argv[i + 1];
   }
   return o;
@@ -71,7 +72,7 @@ async function main() {
   try {
     const images = await pool(plan.views, 2, async (v) => {
       if (!v.pose) return null;
-      const r = await testRender(browser, { w, h, frames: 12, scale: 0.5, freeze: '', ...(plan.seed ? { seed: plan.seed } : {}), weather: plan.weather, pose: v.pose });
+      const r = await testRender(browser, { w, h, frames: 12, scale: 0.5, freeze: '', ...(plan.seed ? { seed: plan.seed } : {}), weather: plan.weather, pose: v.pose, ...Object.fromEntries(new URLSearchParams(o.query ?? '')) });
       for (const p of r.problems) { failed++; console.log(`  FAIL ${v.n}-${v.k} [${p.kind}] ${p.text}`); }
       if (!r.png) return null;
       writeFileSync(join(out, `${String(v.n).padStart(2, '0')}-${v.k}.png`), r.png);

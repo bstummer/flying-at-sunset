@@ -4,8 +4,10 @@
 // (lightDepth), through the light march (lightPath); and in colour, the sky's light too (traceUnder,
 // traceAmbient). The sun map and the shadow volume are left out (no other cloud: past the march's
 // first three steps the shaders take other clouds from the sun map), and so is the trace's reuse of
-// a sample's light deeper in. Keep it in step with those shaders: it is what the reference (mc.js)
-// judges.
+// a sample's light deeper in. The shaders march a second path through the large shapes alone, under
+// the skin's domes, for the higher orders and the diffusion (single scattering sees the domes): on
+// these shapes, which carry no skin, the two are one, so the model marches one. Keep it in step with
+// those shaders: it is what the reference (mc.js) judges.
 //
 //   import { traceRadiance, traceUnder } from './model.js';
 //   traceRadiance(slab([0, 1, 0], 800), viewDir(180, 30), { edgeW: 2 })
@@ -72,7 +74,8 @@ export function lightPath(sdf, p, dView) {
   }
   return { own, other, otherD, nS, muN: sat(0.5 * nS + 0.5 * nL), muF: (gOut + 0.01) / (wOut + 0.02), near, d0 };
 }
-// sunScatter: the octaves, and diffusion by where the light came in, D mu^1.4 / (1 + 0.11 tau mu)
+// sunScatter: the octaves, and diffusion by where the light came in, D mu^1.4 / (1 + 0.11 tau mu) (where
+// the light came in close by, mu the facing over 60 and 400 m; farther in, the slope where the path leaves)
 export function sunScatter(lp, far, ph, pw, depthIn) {
   const tau = lp.own + far[0], mu = Math.max(mix(lp.muF, lp.muN, lp.near), 1e-4);
   const diffu = DIFFUSE * Math.pow(mu, 1.4) / (1 + 0.11 * (tau * mu + lp.otherD)) * (1 - 0.55 * Math.exp(-profileDepth(depthIn) * SIGMA / 1.5));

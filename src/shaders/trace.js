@@ -31,7 +31,10 @@
 // shadow volume's; multiple scattering by octaves
 // (Wrenninge) with a two-lobe HG phase (silver linings, the glare off the tops toward the sun);
 // diffusion (light soaking into the cloud where the path toward the sun leaves it, as squarely as
-// it came in there: a lit side's creases fill, a tower's shade gets a few % of its lit side); the
+// it came in there: a lit side's creases fill, a tower's shade gets a few % of its lit side); single
+// scattering through the skin's largest domes (their shadows), the higher orders and the diffusion
+// through the large shapes alone (light spreads ~100 m between scatterings: the domes lit as the
+// body under them, their creases luminous, a terminator broad); the
 // smallest billows' own faces toward the sun,
 // over 5 m, near the camera; sky light by which way the surface faces (one SDF tap 22 m above and
 // more far away, and the light march: blue zenith on tops, the sea below under bellies, warm where

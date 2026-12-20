@@ -575,6 +575,80 @@ first.
      outline isn't why the domes read as balls); over the domes, the light's reference
      (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`),
      with the light a tower's body carries (step 4's left) moved here from after f.
+     **e.1, the light through the large shapes: done** (2026-12-20; the variants' frames
+     `e-<name>-*` and their sheets in `screenshots/session-tools/e/`, the keys in
+     `screenshots/keys/e1-*`, `e2-*`; the survey's `e-e1-s7`, `-s3` at c1-before's poses).
+     - **Why the skin read as plaster.** Taken apart (`?dbg=5..7` at the target's near cameras and
+       `close`), each of the light's three parts (the sun's low orders, its diffusion, the sky's)
+       shaded every lobe on its own, a ball with its dark crescent, and the diffusion drew thin
+       black lines where lobes met: each was taken through the skin, by every dome's depth and
+       facing. In a cloud light spreads ~100 m between scatterings (σ 0.07, g ≈ 0.85), so a dome's
+       crease and its shaded side are lit as the body under them is.
+     - **So the light march takes a second path through the large shapes alone**
+       (`chunks/cloud.wgsl`, `lightPath`), moved to pass through the point at its depth under the
+       skin and fading back to them over 250 m: the diffusion's depth and facing, and the octaves
+       past the first, come from it; single scattering keeps the domes' shadows. Without the move,
+       where a dome rose out of the large shapes or sank in, the diffusion switched in flat patches
+       with hard edges (leg 2's decals, back on the sea's heaps).
+     - **Under that light the tracer's taller domes work on the towers**: 0.85 of their cell (c.2's,
+       which the old light made a pile of balls) read as a heap of billows of several sizes. On the
+       sea they were foam, so there c.3's 0.45 stays, by the height over the sea's surface (200 to
+       900 m). Kept to the pixels they fade at now (4 of a 270-row trace).
+     - **Tried and dropped**: the diffusion 1.6 and 2.2 times the octaves (lit faces burnt to cream,
+       the towers' shade hardly lighter: most of it is other clouds' shadow); the sky's facing taken
+       4 times farther up and the facing wrapped (milky, the relief gone); the taller domes drawn to
+       2.5 pixels (below); the move taken from the march's first step, 5 m toward the sun, in place
+       of a read at the point (1 to 2% of the trace saved, the grain at near sunlit edges toward the
+       sun doubled: `skim`'s centre 2.15% against 1.11).
+     Three blind rounds, one opus reviewer each, the photographs first, letters drawn per scene:
+     - **13 scenes** (the target's four cameras, `start` at the old weather, four survey frames a
+       seed): d as committed, the light alone (B2), the light with the taller domes everywhere drawn
+       to 2.5 pixels (I). I first in 8 (all leaning) and last in 4 (the sea as foam); B2 first in 3,
+       never surely last; d last in 6. Real 4.1, 4.8, 4.9; beautiful 5.5, 6.3, 6.3 (d, B2, I).
+       What the reviewer called crust was d, smooth was B2, billow was I.
+     - **the same 13**: B2, the taller domes on the towers alone drawn to 2.5 pixels (J) and to 4
+       (K). J first in 6, B2 in 4 (last in 7), K in 3; real 4.5, 4.9, 4.8 (B2, J, K). K is kept: J's
+       grain in flight is 1.3 to 1.6 times K's (`giant` 1.33% against 0.95, `tower` 1.28 against
+       0.89), K's near d's (0.72, 0.82).
+     - **the full review, as d's** (21 scenes: the first eight survey frames of each seed, the
+       target's four cameras, `start`): **e.1 wins**, first in 14 (5 sure), d in 7 (none sure);
+       real 4.86 against 4.29, beautiful 5.81 against 5.24. d kept four of seed 3's survey frames
+       and t7far, where e.1's sea read as bright ovals (leopard spots), a shaded heap as grapes, a
+       shaded mound flecked with sunlit spots. (Its frames had the move taken 5 m on, the build
+       committed takes it at the point as K did: t7near's stills differ in 1.4% of their pixels by
+       more than 2 levels.)
+     Measured (the views against d's, `screenshots/compare/d-after_vs_e1-after/`): where a frame is
+     mostly shade, lighter (`side` under luma 96 in 34.8% of the frame, now 14.2%; its shade (76,85,109)
+     now (86,96,123)); `giant`'s tower a heap of billows, its lit face's contour rings gone; the far
+     towers on the horizon pale cones as before. Grain in flight lower where the light alone changed
+     (`start` 0.49% → 0.36, `down` 2.11 → 1.70, `close` 0.54 → 0.43), higher on the towers' taller
+     domes (`giant` 0.72 → 0.95, `tower` 0.82 → 0.89, `far` 0.34 → 0.56) and near the camera toward
+     the sun (`skim` 0.38 → 0.53, its centre 0.18 → 1.11; `entry` 0.26 → 0.49; `backlit` 0.39 →
+     0.51), where the sunlit edges of near heaps crinkle: single scattering alone draws the domes'
+     shadows there now (the light alone did most of it, B2's centre 1.07). At rest `high2` 0.263%
+     (0.318). The trace +11 to +17% (`tools/cost.js`, `screenshots/cost/e-K.json`: `start` +17,
+     `sun` +16, `side` +14, `tower` +16, `high2` +11, `close` +14), of it the light about 8 (B2
+     alone: `e-B2.json`) and the taller domes' wider shell the rest; the sun map and the bakes
+     unchanged. Flights: climb, dive, turn, weave and skim fly the same heights as before (`skim`
+     identical); `reach` parts by up to 4 m (the first tower's taller domes in the probe). `npm run
+     verify` passes; under its load the top-speed check had 29 of 5,606 frames over 50 ms, the
+     longest 1,800 ms (283 in a run before; d's 22 to 26, the longest 1,068). The world is as it was
+     (its fingerprint).
+     What every round still names first, in this order: **creases drawn as thin dark lines**
+     (rings round every dome of the sea's heaps seen at a grazing angle, veins on lit faces: the
+     packed domes meet in V-shaped creases, the shape's and not the light's: turned off one at a
+     time, neither the domes' shadows, the bulges' faces near the camera, the sky's tap above nor
+     its shade low between domes took them away); **the shade too dark or muddy** (navy seen from
+     above, brown or olive in a tower's core toward the sun); **light breaking into spots** (a rim
+     on every billow inside a backlit outline, glossy spots, flecks); lit faces one flat peach; and
+     of the shape, one size of billow everywhere and the sea's broad tops tiled. **Next in e**: the
+     creases (the domes' V a soft hollow, in the tile or where the domes meet), then the shade (the
+     light a tower's body carries in place of the gain, and its colour), then the sizes under a few
+     pixels; the far towers (rock, the handover's lattice) with them or after.
+     (Review tooling: in the full review the letters fell in blocks, d X for all of seed 7's frames
+     and Y for all of seed 3's. Bit 13 of the FNV hash hardly hears a name's last characters; the
+     reviewer picked each letter about equally within each block. The scripts mix the hash first
+     since.)
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders

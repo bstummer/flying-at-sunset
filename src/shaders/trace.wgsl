@@ -156,7 +156,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   }
   if (own) {
     t = 0.0;
-    var lp = LightPath(0.0, 0.0, 0.0, 0.0, 0.5, 0.5, 1.0, 0.0, 0.0, 0.0);
+    var lp = LightPath(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.5);
     var nUp = 1.0;
     var openL = 1.0;
     var graze = 1.0;
@@ -488,7 +488,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         var sunL = sc * sunScatter(lp, far, phase, pw, depthL) * rel;
         if (DBG && u.dbgMode >= 5) {
           // (5: the octaves alone, 6: the diffusion alone, 7: no sun)
-          let ms = msScatterP(lp.own + far.x + lp.other, phase) * pw * exp(-beyond(lp, far));
+          let ms = lowOrders(lp, far, phase) * pw * exp(-beyond(lp, far));
           sunL = sc * select(select(0.0, sunScatter(lp, far, phase, pw, depthL) - ms, u.dbgMode == 6), ms, u.dbgMode == 5);
         }
         // sky light only reaches the first few tens of metres (short scale also hides the
