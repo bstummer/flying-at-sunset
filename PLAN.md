@@ -180,7 +180,12 @@ first in 13 of 21 scenes (6 sure), heap in 7 (1 sure), built 4.67 against 4.10, 
 against 5.10. Left: turrets of stacked billows of one size narrowing to a point (spires far off,
 thumbs near): the reviewer's fix, a head as each turret's widest billow; 8 times the bubbles; the
 spawn draw 3 to 5 times slower, the page's canvas 7.1–7.3 s after loading (3.7–3.8 s before); new
-poses for the views beside near cloud (Known issues).
+poses for the views beside near cloud (Known issues). **d's second session** (2026-12-20): **no
+build beat d.** Heads as each turret's widest billow lost (balls set on towers); a heaped body of
+lower turrets round each group tied; crowns of smaller lobes on the heads, with the heaped body,
+won an early round 9 to 4 and tied the full one 10 to 10 (built 4.19 against 4.05, beautiful 5.38
+against 5.52) at 48% more bubbles a tower: d stays. Every round names first what no build moved:
+billows of one size, far towers like rock, every edge equally crisp; so e next.
 In full: prototype/README.md, step 5c.
 Then the light a tower's body carries, in place of the gain. Open
 with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
@@ -509,6 +514,16 @@ until the author says otherwise.
   breadth below (prototype/README.md, step 5c). On the way: the far level's billows grown to half a
   cell made its blocks gather up to 16,000 bubbles, past what the stream keeps (then 4,096, now
   8,192), silently; a spawn draw on towers without lobes and rim, twice as fast, picked other starts.
+- **Heads, a heaped body, crowns** (2026-12-20, the port's d, its second session; the variants
+  and `d2.patch` in `screenshots/session-tools/d2/`): each review's fix built in turn and reviewed
+  blind against d. Heads as each turret's widest, roundest billow: balls set on towers far off
+  (snowmen, pawns), first in 1 and 5 of 13 against d's 7. A heaped body of lower turrets round each
+  group, out to half its height: a tie (far off 5 to 9% of the pixels differ). Crowns of four to
+  six smaller lobes on the heads with that body: 9 to 4 over d in an early round, then 10 to 10 in
+  the full one of 21, at 48% more bubbles a tower and 15% more of the first frame's world work.
+  Why: what gives the towers away first, in every variant, is the skin and the light (billows of
+  one size, rock far off, edges equally crisp), which bubbles a few hundred metres either way don't
+  change. The build stays d's until the skin and the light (the port's e) show what it lacks.
 
 - **A smooth "sand dune" sea** (before the legs, the author): billow strength tied to restlessness
   (≈ 0 over most of the sea) and ridged noise (`1 − |n|`): smooth hills, sharp crests. The sea
@@ -1111,7 +1126,10 @@ fine-celled deck, not smooth mounds.
   of billows of one size that taper to their heads, so far off they read as thin spires in rows
   of similar height and up close as straight-sided thumbs. The reviewer's fix: every turret ending
   in its biggest, roundest billow, a head as wide as the turret, the billows shrinking downward
-  and outward from it, large ones carrying smaller (`src/world/group.js`, `girth`).
+  and outward from it, large ones carrying smaller (`src/world/group.js`, `girth`). Built, it
+  lost (balls set on towers), and a heaped body and crowns only tied (Decisions, 2026-12-20). A
+  weak cell's tall tower is narrow still (9.6 km high, 3 km wide: a finger): the heaped body,
+  which tied, built it broad.
 - **The towers' bubbles** (since d): about 240 a tower (heap's 56), 8 times in all; a block of the
   middle level gathers up to 6,100 (seeds 1 to 20 checked: 11, 12, 9 the fullest), the far level's
   3,800; the stream keeps 8,192 a block and drops the rest without a word (nothing checks it in

@@ -531,6 +531,46 @@ first.
      to a point. What gives heap away: bald domes and loaves far off, drums with flat tops, heads
      wider than their necks. d was planned for two sessions: the second has that fix to build (the
      heads), then e.
+     **d's second session: no build beats d** (2026-12-20; the variants' `group-*.js`, d2's
+     `d2.patch` and the rounds' results in `screenshots/session-tools/d2/`, the keys in
+     `screenshots/keys/d2-*`). One opus reviewer a round, the photographs first, d as committed
+     beside the variants, judged on the build; three early rounds of 13 scenes (the target's four
+     cameras, `start` at the old weather, four survey frames a seed), each trying the last one's fix,
+     then the full round of 21 as d's:
+     - **The heads**, d's fix: each turret a column ending in its widest, roundest billow, the
+       billows under it smaller (h1); broader heads, the billows growing toward them so no neck
+       shows (h3). **Lost**: d first in 7, h3 in 5, h1 in 1; built 4.69, 4.15, 3.85. At middle
+       distance and far each head read as a ball set on its tower (snowmen, pawns, eggs); they won
+       only close up. h1's towers were too top-heavy for the test besides (2.0 of 1.8).
+     - **A heaped body**, that round's fix: round each group lower turrets out to 0.42 to 0.56 of
+       its height, the farther out the lower, crowded to one side, with fewer lobes and rim
+       swellings (h5; h6 farther and more); a tall tower built at least as a middling cell's (a
+       weak cell's 9.6 km tower was 3 km wide, a finger); shoulder turrets lower, leaning out less
+       (they hung over the air as arms). **A tie**: d first in 6, h6 in 4, h5 in 3; built 4.15,
+       4.08, 4.15; far off the three differ in 5 to 9% of the pixels.
+     - **Crowns**, that round's fix (small tight billows crowning the top): four to six lobes, 0.33
+       to 0.52 of the head, over each head, on d (h7) and on h5 (h8). h8 first in 8 (five coin
+       tosses), h7 in 3, d in 2; built 4.35, 4.19, 4.0; h8 over d 9 to 4. h7 and d the reviewer
+       could not tell apart.
+     - **d2, h8 made whole**: the crown on the head's top and the head a fifth of itself lower (a
+       weak cell's tower was a mushroom for the test, seed 18's top over the ceiling), each turret of
+       the heaped body one body in the far level (its blocks came to 7,095 of the stream's 8,192), a
+       sixth place for the spawn draw (seed 4's broader first tower failed the five). **The full
+       review: a tie**, 10 of 21 each and one coin toss, built 4.19 against d's 4.05, beautiful 5.38
+       against 5.52; d2's one sure win the start. At 48% more bubbles a tower (p50 352 against
+       238), the first frame's world work +15% (7.1 s in Node against 6.2), the middle level's
+       fullest block 7,363 (seed 10; d's 5,316: the stream's limit would have to rise). **d stays.**
+     What every round names first, in every variant: towers coated in billows of one size, stacks
+     of equal balls, with no big ones carrying smaller (popcorn, dough, rock up close); far towers
+     like rock (flat faces, sharp edges, cones, tombstones); towers alike in height and spacing
+     (chess pieces); every edge equally crisp, nothing old. Moving bubbles moves the reviewers'
+     picks within coin tosses: these are the skin's and the light's. At middle distance the
+     builder's billows and the bake's passes (0.5 to 2.5 km) stand with nothing between them and
+     the domes, which fade there (c.3's finding); far off the far level draws smooth large shapes,
+     each lit with a crisp terminator. The rows are the weather's. So **e is next**, and with it
+     the sizes under a few pixels. (Review tooling: the full review of d drew its letters by a
+     hash's lowest bit, which is the parity of a scene name's odd characters, so no salt could
+     balance them; a higher bit since.)
    - **e. The light on the skin** (c's track 4, above): the engine's profile stays (step 1; the
      outline isn't why the domes read as balls); over the domes, the light's reference
      (`tools/light/reference.js`, `npm test`) and the near views (`close`, `skim`, `past`, `gap`),
