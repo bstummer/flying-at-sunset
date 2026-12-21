@@ -238,6 +238,54 @@ export async function gridFast(o) {
   return `made a light grid of ${g.dims.join(' x ')} points ${g.cell} m apart by a solve: ${took.join('; ')}`;
 }
 
+// The fine store of the light near the surface (shaders/chunks/paths-shell.wgsl), over the coarse grid (lightGrid): o as
+// gridBake's, and shell: { min (m), cell (m), dims, lim (m: a point made within this of the baked surface) }, paths (a point
+// a round), rounds -> what it took. Kept on the page for paths({ split: 'shell' }).
+let shellGrid = null;      // { min, cell, dims, lim, buffer, spare }
+function shellUniforms(s, run) {
+  const ab = new ArrayBuffer(64);
+  new Float32Array(ab, 0, 4).set([...s.min, s.cell]);
+  new Uint32Array(ab, 16, 8).set([...s.dims, s.dims[0] * s.dims[1] * s.dims[2], ...run]);
+  new Float32Array(ab, 48, 4).set([s.lim, 0, 0, 0]);
+  return ab;
+}
+export async function shellBake(o) {
+  const t0 = performance.now();
+  const M = await prepare(o.medium), s = o.shell;
+  if (!lightGrid || !skyTexture) throw new Error('the store is made over a coarse grid, in the piece\'s light (gridLoad or gridFast first)');
+  shellGrid?.buffer.destroy(); shellGrid?.spare.destroy();
+  const n = s.dims[0] * s.dims[1] * s.dims[2], S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC;
+  const bufs = [dev.createBuffer({ size: n * 16, usage: S }), dev.createBuffer({ size: n * 16, usage: S })];
+  let stand = null;
+  const fixed = [pathUniforms({ ...o, first: 0 }, M, 0), M.texture, common.mips, M.domes ?? null, ...M.forPaths, skyTexture, skySampler,
+    seaTexture ?? (stand ??= standIn()), seaMax ?? (stand ??= standIn()), common.domes, common.repeat];
+  const gridU = gridUniforms(lightGrid, [0, 0, 0, 0], [lightGrid.lim, 0, 0, 0]);
+  // a pass over every point in dispatches sized so that one takes ~0.2 s
+  const pass = async (entry, round, prev, next) => {
+    const pipeline = await computePipeline('paths-shell-field', entry);
+    let chunk = 4096;
+    for (let first = 0; first < n;) {
+      const count = Math.min(chunk, n - first), ts = performance.now();
+      const r = entry === 'csShellInit' ? [] : [...fixed];
+      r[12] = gridU; r[14] = lightGrid.buffer; r[22] = shellUniforms(s, [first, count, o.paths, round]); r[24] = next;
+      if (entry === 'csShell') r[23] = prev;
+      const b = bind(pipeline, r), enc = dev.createCommandEncoder(), cp = enc.beginComputePass();
+      cp.setPipeline(pipeline); cp.setBindGroup(0, b.group); cp.dispatchWorkgroups(Math.ceil(count / 64)); cp.end();
+      dev.queue.submit([enc.finish()]);
+      await dev.queue.onSubmittedWorkDone();
+      b.free();
+      first += count;
+      const dt = performance.now() - ts;
+      chunk = dt > 400 ? Math.max(256, chunk >> 1) : dt < 100 ? Math.min(65535 * 64, chunk * 2) : chunk;
+    }
+  };
+  await pass('csShellInit', 0, null, bufs[0]);
+  for (let r = 0; r < o.rounds; r++) await pass('csShell', r + 1, bufs[r % 2], bufs[(r + 1) % 2]);
+  stand?.destroy();
+  shellGrid = { ...s, buffer: bufs[o.rounds % 2], spare: bufs[(o.rounds + 1) % 2] };
+  return `made a store of ${s.dims.join(' x ')} points ${s.cell} m apart over the coarse grid, ${o.paths} paths a point a round, ${o.rounds} rounds, in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
+}
+
 // a grid baked before (its sums, gridSums') put back: o { min, cell, dims, lim }, its bytes handed over by the runner in
 // pieces (window.__gridSlab: first byte, bytes -> base64)
 export async function gridLoad(o) {
@@ -270,12 +318,14 @@ export async function paths(o) {
   const { w, h } = o;
   const P = o.piece;
   if (P && !skyTexture) throw new Error('the piece\'s light needs its sky first (setSky)');
-  if ((o.approx || o.split === 'hybrid') && !lightGrid) throw new Error('a frame from the light grid needs the grid first (gridBake)');
+  if ((o.approx || o.split === 'hybrid' || o.split === 'shell') && !lightGrid) throw new Error('a frame from the light grid needs the grid first (gridBake)');
+  if (o.split === 'shell' && !shellGrid) throw new Error('a frame from the store needs the store first (shellBake)');
   let stand = null;
   // (o.approx: the frame from the light grid, three ways: shaders/chunks/paths-grid.wgsl; o.split: the light by how many
   // times it scattered, 'orders', or the first scatterings exact and the rest the grid's, 'hybrid': shaders/chunks/paths-split.wgsl)
   const targets = o.split ? 4 : TARGETS;
-  const pipeline = o.split ? await drawPipeline('paths-split-' + M.shader, 'rgba16float', true, 4, o.split === 'orders' ? 'fsOrders' : 'fsHybrid')
+  const pipeline = o.split === 'shell' ? await drawPipeline('paths-shell-' + M.shader, 'rgba16float', true, 4, 'fsShellFrame')
+    : o.split ? await drawPipeline('paths-split-' + M.shader, 'rgba16float', true, 4, o.split === 'orders' ? 'fsOrders' : 'fsHybrid')
     : o.approx ? await drawPipeline('paths-grid-' + M.shader, 'rgba16float', true, TARGETS, 'fsApprox')
     : await drawPipeline((P ? 'paths-piece-' : 'paths-') + M.shader, 'rgba16float', true, TARGETS);
   const resources = (s) => {
@@ -284,7 +334,8 @@ export async function paths(o) {
       r[6] = skyTexture; r[7] = skySampler;
       r[8] = seaTexture ?? (stand ??= standIn()); r[9] = seaMax ?? (stand ??= standIn()); r[10] = common.domes; r[11] = common.repeat;
     }
-    if (o.approx || o.split === 'hybrid') { r[12] = gridUniforms(lightGrid, [0, 0, 0, 0], [lightGrid.lim, o.medium.g, o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
+    if (o.split === 'shell') { r[22] = shellUniforms(shellGrid, [0, 0, 0, 0]); r[23] = shellGrid.buffer; }
+    if (o.approx || o.split === 'hybrid' || o.split === 'shell') { r[12] = gridUniforms(lightGrid, [o.similar ? 1 : 0, 0, 0, 0], [lightGrid.lim, o.medium.g, o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
     return r;
   };
   // strips of about 90 000 pixels (a strip outlasting the GPU's watchdog fails the frame; a small frame cut as finely waits

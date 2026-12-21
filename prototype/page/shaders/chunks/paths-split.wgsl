@@ -8,7 +8,10 @@
 // - fsHybrid: the first N collisions exact (the sun's light at each, the sky past them), the rest the grid's light at the
 //   N-th, leaving evenly (fsApprox's iso), and the path ends; for N 1, 2, 3, 5 from one path. A collision in the sea goes
 //   on exactly for every N it comes at or before. With gu.lim.w over 0, paths whose first collision lies in the sea are
-//   left to the exact frame (all four 0; the third target's w counts them, as fsApprox's).
+//   left to the exact frame (all four 0; the third target's w counts them, as fsApprox's). With gu.run.x over 0, the path
+//   goes on in the similar cloud from its first collision (its extinction times 1 - g, scattering evenly: a step there is
+//   ~1 / (1 - g) of the cloud's own), and the grid is read at its second, third and fourth collisions, or never: the light
+//   past the first scattering carried through the cloud's own billows to where the grid holds.
 
 struct Out4 { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) c: vec4f, @location(3) d: vec4f }
 
@@ -119,9 +122,12 @@ fn cameraRay(pos: vec4f) -> vec3f {
   var sg = u.sun.w;
   var sd = u.deck.z;
   var g = u.bsize.w;
-  let similarAfter = i32(u.limits.w);
+  // (gu.run.x over 0: the path in the similar cloud from its first collision on, and the grid read at the second, third,
+  // fourth collision; the fourth frame's path all of it in the similar cloud, without the grid)
+  let sim = gu.run.x > 0u;
+  let similarAfter = select(i32(u.limits.w), 1, sim);
   let most = i32(u.limits.z);
-  let NS = array<i32, 4>(1, 2, 3, 5);
+  let NS = select(vec4i(1, 2, 3, 5), vec4i(2, 3, 4, 1 << 30), sim);
   var H = array<vec3f, 4>(vec3f(0.0), vec3f(0.0), vec3f(0.0), vec3f(0.0));
   var open = array<bool, 4>(true, true, true, true);     // still taking the path's light: not yet ended in the grid
   var first = -1.0;

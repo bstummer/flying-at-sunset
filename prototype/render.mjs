@@ -40,7 +40,8 @@
 // --gridfrom dir: the grid of an earlier --grid run (its grid.f32 and grid.json) in place of a bake; --gridfast [--solve N]
 // [--rounds R] [--fwd F] [--nofill] [--facebeam] [--omega W] [--dirs K]: the grid made by a solve in place of paths (page/shaders/chunks/grid-fast.wgsl);
 // --gridbox x0,y0,z0,x1,y1,z1: the grid kept to that box (m); --decklight r,g,b: the deck's light given (grids of other cells alike). --orders, --hybrid: the light split by how many times it scattered
-// (page/shaders/chunks/paths-split.wgsl, tools/split.mjs).
+// (page/shaders/chunks/paths-split.wgsl, tools/split.mjs); --shell C --shellbox ...: a fine store of the light near the surface
+// over the grid, its frames f1 (the store) and c1 (the grid alone) (page/shaders/chunks/paths-shell.wgsl).
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -75,10 +76,12 @@ const gridFrom = opt('gridfrom', ''), exactDir = opt('exact', '');
 // (--first N: the samples numbered from N, for a frame independent of one numbered from 0: two halves of a frame, whose
 // product measures its texture without the grain)
 const firstSample = +opt('first', 0);
-const split = args.includes('--orders') ? 'orders' : args.includes('--hybrid') ? 'hybrid' : null;
+const split = args.includes('--orders') ? 'orders' : args.includes('--hybrid') ? 'hybrid' : args.includes('--shell') ? 'shell' : null;
+// (--similar with --hybrid: the path in the similar cloud from its first collision, the grid at its 2nd, 3rd, 4th: s1, s2, s3; sall none)
+const similar = args.includes('--similar');
 const gridCell = gridFrom ? JSON.parse(readFileSync(join(gridFrom, 'grid.json'), 'utf8')).cell : +opt('grid', 0);
 if (gridCell && renderer !== 'paths') throw new Error('--grid: paths only');
-if (split && (renderer !== 'paths' || lightName !== 'piece' || (split === 'hybrid') !== !!gridCell)) throw new Error('--orders: paths --light piece; --hybrid: the same with --grid or --gridfrom');
+if (split && (renderer !== 'paths' || lightName !== 'piece' || (split !== 'orders') !== !!gridCell)) throw new Error('--orders: paths --light piece; --hybrid, --shell: the same with --grid or --gridfrom');
 if (!['disney', 'piece'].includes(lightName) || (lightName === 'piece' && renderer !== 'paths')) throw new Error('--light: disney, or piece (paths only)');
 const out = join(HERE, 'out', label);
 mkdirSync(out, { recursive: true });
@@ -274,6 +277,15 @@ try {
       writeFileSync(join(out, 'grid.f32'), g);
       writeFileSync(join(out, 'grid.json'), JSON.stringify({ min, cell: gridCell, dims, lim, paths: +opt('gridpaths', 512), layout: 'three vec4f a point: (light, paths), (luminance x direction, luminance), (luminance^2, 0, 0, 0)' }));
     }
+    if (split === 'shell') {
+      // the fine store near the surface over the grid (page/shaders/chunks/paths-shell.wgsl): --shell C, its cell (m); --shellbox
+      // x0,y0,z0,x1,y1,z1 (m); --shelllim L (m: its points within this of the baked surface, default 600); --shellpaths K a point
+      // a round (32); --shellrounds R (6)
+      const C = +opt('shell'), [x0, y0, z0, x1, y1, z1] = opt('shellbox').split(',').map(Number), v0 = cameraOf(views[0], cloud);
+      const shell = { min: [x0, y0, z0], cell: C, dims: [x1 - x0, y1 - y0, z1 - z0].map((d) => Math.floor(d / C) + 1), lim: +opt('shelllim', 600) };
+      console.log('  ' + await page.evaluate((o) => window.bench.shellBake(o), { medium, cam: v0.cam, look: v0.look, up: v0.up, fovx: fovx(v0), w: W, h: H, sun, ...PATHS, ...par,
+        piece: piece.uniforms, shell, paths: +opt('shellpaths', 32), rounds: +opt('shellrounds', 6) }));
+    }
     for (const viewName of views) {
       const view = cameraOf(viewName, cloud), name = `${cloud.name}-${view.name}`, t0 = Date.now();
       let pixels;
@@ -295,7 +307,7 @@ try {
         const CH = split ? 16 : 12, sum = new Float32Array(W * H * CH), limits = { ...PATHS, ...par };
         for (let done = 0; done < samples; done += 8) {
           const b = bytes(await page.evaluate((o) => window.bench.paths(o), { medium, cam: view.cam, look: view.look, up: view.up, fovx: fovx(view), w: W, h: H,
-            samples: Math.min(8, samples - done), first: done + firstSample, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000), approx: !!gridCell && !split, split, skipSea: !!exactDir }));
+            samples: Math.min(8, samples - done), first: done + firstSample, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000), approx: !!gridCell && !split, split, similar, skipSea: !!exactDir }));
           const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * CH);
           for (let t = 0; t < CH / 4; t++) for (let p = 0; p < W * H; p++) for (let c = 0; c < 4; c++) { const v = half[bits[(t * W * H + p) * 4 + c]]; if (Number.isFinite(v)) sum[p * CH + t * 4 + c] += v; }
         }
@@ -311,16 +323,16 @@ try {
           // it (the paths that met anything, how far the first collision lay, the haze's luminance (--orders), whether in the sea); --orders: all the light
           // (the frame's own name) and what scattered at most once, twice, three times; --hybrid: the first 1, 2, 3, 5
           // collisions exact, the rest the grid's, the paths that met the sea first the exact frame's with --exact
-          const exact = split === 'hybrid' && exactDir ? exactOf() : null;
+          const exact = split !== 'orders' && exactDir ? exactOf() : null;
           const shown = [];
-          (split === 'orders' ? ['', 'o1', 'o2', 'o3'] : ['n1', 'n2', 'n3', 'n5']).forEach((way, t) => {
+          (split === 'orders' ? ['', 'o1', 'o2', 'o3'] : split === 'shell' ? ['f1', 'c1'] : similar ? ['s1', 's2', 's3', 'sall'] : ['n1', 'n2', 'n3', 'n5']).forEach((way, t) => {
             const one = new Float32Array(W * H * 12);
             for (let p = 0; p < W * H; p++) {
               const sea = exact ? sum[p * CH + 11] : 0;
               for (let c = 0; c < 3; c++) one[p * 12 + c] = sum[p * CH + t * 4 + c] + (sea ? sea * exact.s[p * exact.ch + c] / exact.n : 0);
               one[p * 12 + 3] = sum[p * CH + 3]; one[p * 12 + 7] = sum[p * CH + 7]; one[p * 12 + 11] = sum[p * CH + 11]; one[p * 12 + 8] = sum[p * CH + 15];
             }
-            const f = { ...frame, channels: 12, split: { kind: split, way }, ...(split === 'hybrid' ? { grid: { cell: gridCell, from: gridFrom || null, way: 'iso' } } : {}) };
+            const f = { ...frame, channels: 12, split: { kind: split, way }, ...(split !== 'orders' ? { grid: { cell: gridCell, from: gridFrom || null, way: 'iso' } } : {}), ...(split === 'shell' ? { shell: { cell: +opt('shell'), box: opt('shellbox'), paths: +opt('shellpaths', 32), rounds: +opt('shellrounds', 6) } } : {}) };
             const at = join(out, way ? `${name}-${way}` : name);
             writeFileSync(at + '.f32', new Uint8Array(one.buffer));
             writeFileSync(at + '.json', JSON.stringify(f));

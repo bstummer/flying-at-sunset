@@ -911,10 +911,40 @@ first.
        with the least cloud, `--decklight` to give it, since a cell holding a sliver of the deck's top
        gave half; the solve dispatched in parts past 65535 workgroups.)
      So neither the first scatterings per pixel, nor the engine's medium, nor a finer diffusion
-     grid gives the billows their form. Next here: light near the surface that is neither diffusion nor
-     exact paths, such as the grid's light gathered at the point through the exact medium (a few
-     directions, the grid's light read where it holds, inside, the medium's own attenuation on the
-     way: the solve's gather, done per pixel), held to these frames.
+     grid gives the billows their form.
+     **The light carried through the billows: the similar cloud gives the billows' shading, a fine
+     store doesn't hold it** (2026-12-22; `out/sp-s*`, `sp-f*`, `sp-i48*`; `screenshots/session-tools/split/`,
+     the crops `cmp-*.png`, `store48-crop.png`, `store-inside-crop.png`). The grid's light gathered at
+     a point through the real cloud is the second exact scattering in expectation (n2 above): in the
+     real cloud a scattering's step is ~7 m, still in the layer the grid gets wrong. In the similar
+     cloud (`render.mjs --hybrid --similar`: the path goes on in it from its first collision, a step
+     ~54 m, the sun's light at each collision through the real billows) the grid is read at the 2nd,
+     3rd, 4th collision (s1, s2, s3) or never (sall).
+     - **Similar all the way gives the billows' soft crease shading** that the coarse grid loses (by eye
+       the nearest of all to the exact frames at 1 to 2 km; at the coarse scale 0.20 wrong with the sun
+       behind where the engine's split is 0.33 and five exact scatterings 0.26), but the finest texture
+       less (3-9 px 0.42 against five exact scatterings' 0.26: the small domes' own texture is the real
+       cloud's first scatterings'), against the light the rims (the pattern 0.70 to 0.77 as strong:
+       three exact scatterings keep them), and 3 to 11% dark (the sun's light scattered forward at the
+       first collision, which the similar cloud's beam holds, is not counted there). One to three
+       similar steps before the grid: between (close, sun behind: s1 0.46 / 0.34 / 0.29, s3 0.44 / 0.32 /
+       0.25; by eye s3's creases half the exact's). At the engine's medium s1, s3 and sall alike (0.43-0.56
+       / 0.30-0.41 / 0.18-0.33).
+     - **A fine store of that light near the surface** (`render.mjs --shell C --shellbox ...`,
+       `page/shaders/chunks/paths-shell.wgsl`: over the close view's box, its points within 600 m of
+       the baked surface, each round 64 similar paths a point of one step each, to the sun's light and
+       the last round's store, six rounds; 26 s at 48 m, 86 s at 32 m; a frame reads it at the first
+       collision as the engine reads its grid): the relief in the right places but not in their form.
+       Blended across the surface, edges at the store's cells (48 m: 0.58 / 0.39 / 0.27 wrong, 32 m
+       0.58 / 0.40 / 0.26, against the grid's 0.53 / 0.38 / 0.33); from its points in the cloud alone, the
+       edges go and the creases stay faint (0.61 / 0.42 / 0.27, 11% bright). The light a camera sees lies in the surface's first ~20 m
+       and changes fast with depth there, where a store's points lie up to a cell's diagonal in.
+     So the light near the surface has to be made at the visible point itself: the first collision
+     exact, a few steps in the similar cloud for the billows' shading (and a few real ones for the
+     finest texture and the rims against the light), the coarse grid after. Per pixel that is a short
+     path a sample, each step a march toward the sun: for the engine a question of cost and grain
+     (few paths a pixel, the history to gather them, the sun's light from cheaper sources than a
+     march), to be tried there.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders
@@ -1020,6 +1050,10 @@ node prototype/render.mjs paths sp-x15-b --orders ... --first 100000
 node prototype/tools/split.mjs orders prototype/out/sp-x15-a prototype/out/sp-x15-b
 node prototype/render.mjs paths sp-h15-a --hybrid --gridfrom prototype/out/gf-9f --exact prototype/out/sp-x15-b ... --first 0
 node prototype/tools/split.mjs against prototype/out/sp-x15-a prototype/out/sp-x15-b prototype/out/sp-h15-a prototype/out/sp-h15-b -n1,-n2,-n3,-n5
+# ... the path in the similar cloud from its first collision (frames -s1, -s2, -s3, -sall), and a fine store of its light
+# near the surface over a box (-f1; -c1 the coarse grid alone)
+node prototype/render.mjs paths sp-s15-a --hybrid --similar --gridfrom prototype/out/gf-9f --exact prototype/out/sp-x15-b ... --first 0
+node prototype/render.mjs paths sp-f48-a --shell 48 --shellpaths 64 --shellrounds 6 --shellbox -700,1200,-9000,5500,7400,-2800 --gridfrom prototype/out/gf-9f --exact prototype/out/sp-x15-b ... --views 300:2600:0.55 --first 0
 
 # the engine's light against the tracer's, like for like (step 4c): a view of the piece, its tower and its sea, the same
 # from the same camera in the tracer, and the two compared (npm run build first)

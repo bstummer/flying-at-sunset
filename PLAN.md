@@ -290,9 +290,20 @@ collisions are exact and the rest the grid's:
 - **A finer solve near the camera is not the way either**: 64 m rounds the billows a little; 32 m
   draws dark rings round each billow that the exact light hasn't. Diffusion is the wrong model in
   the surface's first tens of metres, where the light still runs mostly forward.
-Next, in the bench first: the near light that is neither diffusion nor exact paths, such as the
-grid's light gathered per pixel through the exact medium (a few directions from the point, the grid
-read inside where it holds, the medium's attenuation on the way), held to these frames.
+- **What does give it** (2026-12-22, the same bench): paths in the similar cloud (the extinction
+  times 1 - g, scattering evenly, steps ~54 m) from the visible point, the sun's light at each step
+  through the real billows. Followed all the way they give the billows' soft crease shading that the
+  grid loses (by eye the nearest to the exact frames; at the billows' scale 0.20 of the pattern wrong
+  where the engine's split is 0.33), though not the small domes' finest texture or the rims against
+  the light (those are the real cloud's first scatterings), and 3 to 11% dark. One to three steps
+  before the grid give part of it. A fine store of that light (48 or 32 m, made by such paths over a
+  box near the camera, 26 to 86 s on the laptop's NVIDIA) puts the relief in the right places but
+  not its form: the light a camera sees lies in the surface's first ~20 m and changes fast with
+  depth, where a store's points lie up to a cell's diagonal in.
+Next: the light near the surface made at the visible point itself, in the engine behind `?grid`:
+from the first lit sample, a short path a pixel in the similar cloud ending in the grid, gathered
+over frames by the history, the sun's light at its steps as cheaply as holds; its cost and grain are
+the open questions.
 
 Legs 18 to 22 below come from a review of 2026-11-25 (every view at 960×540, two reviewers) and the
 author's answers: no view passed as a photograph; toward the sun four or five passed as paintings;
