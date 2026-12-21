@@ -849,6 +849,27 @@ first.
      streams, the light reaching kilometres, so a block's grid solved again with its neighbours,
      from the last solve. The flatness, if it shows in the engine: a 64 m solve, or the surface's
      cells as lumps.
+     **The grid in the engine, first step: far off it holds, near it is flat** (2026-12-21; the
+     piece's `?grid`, `render/lightgrid.js`; its frames `screenshots/lg4/`, against e.3's
+     `screenshots/compare/e3-after_vs_lg4/`; the like-for-like `out/like-e3t/lg4-parts.png`). The
+     solve as here, on the near level's cells in a window round the camera, from the engine's own
+     field and skin; the sun's first scattering at each point through the trace's light march, its
+     domes and the sun map. Like for like at `tower`: the tower 0.83 to 1.01 of the tracer's light,
+     the sea 0.88 to 1.03, the texture 1.3 times (e.3: 0.57 to 0.92, 1.6 to 2.4 times). Two changes
+     from here, each from a number of that compare: the cloud at 0.15/m in the grid (the engine's
+     own 0.07 left the tower 0.76 to 0.84; the tracer's tower is 0.15, its sea 0.07); and a cell
+     taking the sun's light that enters its top face, where that is more than the beam half a cell
+     toward the sun lets in (that beam crossed the sea's top layer of cells at the low sun, its
+     billows a haze, and the light coming in through the layer's top was lost: the sun's part of
+     the shaded sea's light 0.44 of the tracer's at the median, then 0.56; the deck here is flat and
+     never showed it). The beam through all three faces toward the sun (`render.mjs --facebeam`,
+     its variants in `grid-fast.wgsl`'s faceBeam) was tried here first: against the path-traced grid
+     1.06 to 1.09 at the median and its sunlit cloud 1.33 to 1.45, where half a cell toward the sun
+     gives 0.95 and 1.11 (`out/gf-face`, `gf-face2`, `gf-face3`). Up close and in broad shade the
+     engine's frames go flat: a cell is 50 to 200 pixels near the camera and no dome has light of its
+     own (`close`'s flank an even wall, `belly` and `start`'s backlit tower a grey-blue card, `side`'s
+     sea pillows); `giant`'s body takes the gold into its shade. Next there: each dome's own light near
+     the camera, on top of the grid.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders

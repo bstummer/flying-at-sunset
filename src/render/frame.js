@@ -5,6 +5,7 @@
 //   is done, the lit map from it;
 // - sky: the sky view (192×108) and the ambient light, again whenever the camera has moved 10 m up
 //   or down; probe: light and cloud at the bird and the camera, read back later (render/probe.js);
+//   light: the light grid, baked where the camera is once it has wandered off its window (render/lightgrid.js);
 // - trace: the clouds at R.scale of the canvas, jittered each frame (shaders/trace.js);
 // - taau: upsampled to full resolution over the sky, the sun's disk, the cirrus and the two high
 //   layers (shaders/taau.js); drifting mist puffs while the camera is in cloud (shaders/mist.js);
@@ -22,6 +23,7 @@ import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
 import { BAKES, originOf, streamWorld, worldUniforms } from './stream.js';
 import { refreshLitMap, refreshSunMap, sunMapUniforms } from './sunmap.js';
+import { lightGridUniforms, refreshLightGrid } from './lightgrid.js';
 import { bloomLevels, R } from './targets.js';
 import { inCloud, mapProbe, readProbeAsync } from './probe.js';
 import { bird_ } from '../flight/flight.js';
@@ -97,6 +99,11 @@ export function render(time, dtFrame) {
   }), [PROBE_FIELDS]);
   tEnd();
   readProbeAsync();
+  // --- the light grid, baked where the camera is once it has wandered off its window (render/lightgrid.js)
+  tBegin('light');
+  refreshLightGrid(cam.pos, O, common, skyH * 0.001);
+  Object.assign(common, lightGridUniforms(O));
+  tEnd();
 
   // --- clouds (low res)
   tBegin('trace');

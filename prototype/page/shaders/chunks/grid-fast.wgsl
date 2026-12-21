@@ -30,11 +30,11 @@ struct FU {
   b: vec4f,     // x: a field distance past which a cell holds no cloud (m), y: the gather's step (m), z: the share of the light
                 // the beam keeps as scattered forward (similarity: g; delta-Eddington's g^2 left it 10% dark), w: 1 the
                 // forward light by the cell's fill
-  c: vec4f,     // the deck's light upward (radiance)
+  c: vec4f,     // the deck's light upward (radiance); w: 1 the beam into the cell's faces (render.mjs --facebeam, faceBeam)
 }
 @group(0) @binding(15) var<uniform> fu: FU;
 @group(0) @binding(16) var<storage, read_write> bSig: array<f32>;      // a cell's extinction (1/m)
-@group(0) @binding(17) var<storage, read_write> bBeam: array<f32>;     // T' at its sunward face
+@group(0) @binding(17) var<storage, read_write> bBeam: array<vec2f>;   // T' at its sunward face (x), and at its point (y; faceBeam: x the cell's share)
 @group(0) @binding(18) var<storage, read_write> bPhi: array<vec4f>;    // the diffuse light (fluence)
 @group(0) @binding(19) var<storage, read_write> bSkyJ: array<vec4f>;   // six faces: the upper sky's light in, w how much looks down
 @group(0) @binding(20) var<storage, read_write> bSrc: array<vec4f>;    // the source (radiance), w the beam at the cell's middle
@@ -158,10 +158,48 @@ fn faceJAt(k: u32, j: u32, y: f32) -> vec3f {
   bSig[i] = rho * u.sun.w + deckCell(p.y);
 }
 
+// (fu.c.w over 0: the beam into each of the cell's three faces toward the sun, marched from each face's middle, their mean
+// by how squarely the sun crosses each, taken as the beam at the sunward face is: what the cell takes out (x); the forward
+// light's from the cell's point (y). Tried for the engine's light grid, where from half a cell toward the sun alone the low
+// sun crossed the sea's top layer of cells as a haze and lost the light that comes in through its top: against the
+// path-traced grid here 1.06 at the median, its sunlit cloud 1.33, where half a cell toward the sun gives 0.95 and 1.11;
+// all three faces each kept along a mean chord, 1.09 and 1.45; with the forward light from the point, 1.08 and 1.38. The
+// engine keeps the beam half a cell toward the sun and takes the top face's where that lets in more.)
+fn beamFrom(p0: vec3f) -> f32 {
+  let s = u.sun.xyz;
+  let h = gu.gmin.w;
+  var p = p0;
+  var tau = 0.0;
+  for (var k = 0; k < 4000; k++) {
+    if (!inGrid(p) || tau > 16.0) { break; }
+    var st = 0.25 * h;
+    let d = fieldDist(p);
+    if (p.y > u.deck.y + h && d > fu.b.x) { st = 0.5 * (d - fu.b.x) + 0.25 * h; }
+    else { tau += sigNear(p) * (1.0 - fu.b.z) * st; }
+    p += s * st;
+  }
+  if (tau <= 16.0 && p.y < u.deck.y) { tau += u.deck.z * (1.0 - fu.b.z) * (u.deck.y - max(p.y, u.deck.x)) / max(s.y, 0.01); }
+  return exp(-tau);
+}
+fn faceBeam(i: u32) -> f32 {
+  let s = u.sun.xyz;
+  let h = gu.gmin.w;
+  let a = abs(s);
+  let sp = max(bSig[i] * (1.0 - fu.b.z), 1e-6);
+  var b = 0.0;
+  for (var k = 0u; k < 3u; k++) {
+    if (a[k] < 1e-4) { continue; }
+    var o = vec3f(0.0);
+    o[k] = sign(s[k]) * (0.5 * h + 0.01);
+    b += a[k] * beamFrom(gridPoint(i) + o);
+  }
+  return b / (a.x + a.y + a.z) * (1.0 - exp(-sp * h)) / (sp * h);
+}
 @compute @workgroup_size(64) fn csBeam(@builtin(global_invocation_id) id: vec3u) {
   if (id.x >= gu.run.y) { return; }
   let i = gu.run.x + id.x;
   if (i >= gu.dims.w) { return; }
+  if (fu.c.w > 0.5) { bBeam[i] = vec2f(faceBeam(i), beamFrom(gridPoint(i))); return; }
   let s = u.sun.xyz;
   let h = gu.gmin.w;
   let oneG = 1.0 - u.bsize.w;
@@ -178,7 +216,7 @@ fn faceJAt(k: u32, j: u32, y: f32) -> vec3f {
   }
   // (the deck past the grid, a flat slab)
   if (tau <= 16.0 && p.y < u.deck.y) { tau += u.deck.z * (1.0 - fu.b.z) * (u.deck.y - max(p.y, u.deck.x)) / max(s.y, 0.01); }
-  bBeam[i] = exp(-tau);
+  bBeam[i] = vec2f(exp(-tau));
 }
 
 @compute @workgroup_size(64) fn csSolve(@builtin(global_invocation_id) id: vec3u) {
@@ -195,7 +233,7 @@ fn faceJAt(k: u32, j: u32, y: f32) -> vec3f {
   let p = gridPoint(i);
   let D = 1.0 / (3.0 * sigDiffuse(sg, p.y) * oneG);
   let sb = sg * (1.0 - fu.b.z);
-  var num = sunColAt(p.y) * bBeam[i] * (1.0 - exp(-sb * h)) / h;
+  var num = sunColAt(p.y) * bBeam[i].x * select((1.0 - exp(-sb * h)) / h, sb, fu.c.w > 0.5);
   var den = 0.0;
   let kb = 1.0 / (h * (h / (2.0 * D) + 2.0));
   for (var k = 0u; k < 6u; k++) {
@@ -231,7 +269,7 @@ fn faceJAt(k: u32, j: u32, y: f32) -> vec3f {
   if (i >= gu.dims.w) { return; }
   let p = gridPoint(i);
   // (the beam at the cell's middle)
-  let tc = bBeam[i] * exp(-bSig[i] * (1.0 - fu.b.z) * 0.5 * gu.gmin.w);
+  let tc = select(bBeam[i].x * exp(-bSig[i] * (1.0 - fu.b.z) * 0.5 * gu.gmin.w), bBeam[i].y, fu.c.w > 0.5);
   bSrc[i] = vec4f(select(vec3f(0.0), (bPhi[i].rgb + sunColAt(p.y) * tc) / PI4, bSig[i] >= fu.a.z), tc);
 }
 

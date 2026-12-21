@@ -47,14 +47,21 @@
 // haziest). ?dbg=1..7 sets DBG: normals, sun visibility, the shadow volume and the sun map (the
 // light that gets through other clouds from a point), march cost, lighting (5
 // octaves, 6 diffusion, 7 sky light alone).
+// With ?grid (being built), the light grid's variant (trace-grid.wgsl; render/lightgrid.js): within its window a
+// cloud's light is the sun's first scattering at the point (its shadow through the march, the sun map and the shadow
+// volume; the prototype's tracer's phase function) and the grid's, all the rest of the light, trilinear; past it the
+// terms above, an open sea's lit share in the lit map's place (the grid takes its texture). ?dbg=5..7 then: the first
+// scattering, the grid's light, the grid baked with the sky's light alone. The body is chunks/trace-main.wgsl.
 
 import { U_CLIP, U_CLOUD } from './cloud.js';
+import { U_LIGHTGRID } from './light.js';
 
 export const U_TRACE = {
-  ...U_CLIP, ...U_CLOUD,
+  ...U_CLIP, ...U_CLOUD, ...U_LIGHTGRID,
   res: 'vec2f', jitter: 'vec2f', tanHalf: 'vec2f',
   camPos: 'vec3f', frame: 'f32', camRight: 'vec3f', hazeK: 'f32', camUp: 'vec3f', camFwd: 'vec3f', dbgMode: 'i32',
   ambSea: 'vec3f',
 };
 // (the debug views of ?dbg=N are compiled in only when asked for: setup.js sets DBG)
 export { default as FS_TRACE } from './trace.wgsl';
+export { default as FS_TRACE_GRID } from './trace-grid.wgsl';

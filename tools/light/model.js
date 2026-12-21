@@ -1,4 +1,4 @@
-// The trace's light of a shape (tools/light/), as chunks/cloud.wgsl and trace.wgsl compute it: the view
+// The trace's light of a shape (tools/light/), as chunks/cloud.wgsl and chunks/trace-main.wgsl compute it: the view
 // ray integrated through the outline's density ramp and the medium's profile, each sample lit by
 // sunScatter at the depth a skin LIGHT_SKIN thick reaches at the same optical depth along the view
 // (lightDepth), through the light march (lightPath); and in colour, the sky's light too (traceUnder,
@@ -85,7 +85,7 @@ export function sunScatter(lp, far, ph, pw, depthIn) {
   return (msScatterP(tau + lp.other, ph) * pw + diffu) * Math.exp(-far[1]);
 }
 
-// The sky's light on a sample, as trace.wgsl adds it (its `amb`): the sky's irradiance / π on a
+// The sky's light on a sample, as chunks/trace-main.wgsl adds it (its `amb`): the sky's irradiance / π on a
 // face up, toward the sun and away from it (the ambient buffer, sky: { up, sunSide, antiSun }), the
 // tints, the sea's bounce (sea: a deck lit by the low sun), by which way the surface faces (a tap S up, and
 // the light march's nS), how open it is (the large shapes', here the shape's own, at two larger

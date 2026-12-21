@@ -38,7 +38,7 @@
 // light leaving evenly, by the phase function's first moment, by half of it); --exposure: theirs fixed, else the meter's;
 // --exact dir: the paths that meet the sea first not traced, the exact frame of the same name in dir giving theirs;
 // --gridfrom dir: the grid of an earlier --grid run (its grid.f32 and grid.json) in place of a bake; --gridfast [--solve N]
-// [--rounds R] [--fwd F] [--nofill] [--omega W] [--dirs K]: the grid made by a solve in place of paths (page/shaders/chunks/grid-fast.wgsl).
+// [--rounds R] [--fwd F] [--nofill] [--facebeam] [--omega W] [--dirs K]: the grid made by a solve in place of paths (page/shaders/chunks/grid-fast.wgsl).
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -255,7 +255,7 @@ try {
         // (a field distance past which a cell holds no cloud: the domes' reach and most of a cell's diagonal)
         const skip = lim - 2 * Math.sqrt(3) * gridCell + 1.75 * gridCell;
         console.log('  ' + await page.evaluate((o) => window.bench.gridFast(o), { ...common, grid: { min, cell: gridCell, dims, lim, skip },
-          solve: +opt('solve', 100), rounds: +opt('rounds', 3), fwd: opt('fwd', null) == null ? undefined : +opt('fwd'), fill: args.includes('--nofill') ? 0 : 1, omega: +opt('omega', 1.9), thr: 1e-3, dirs: +opt('dirs', 32), step: gridCell / 2 }));
+          solve: +opt('solve', 100), rounds: +opt('rounds', 3), fwd: opt('fwd', null) == null ? undefined : +opt('fwd'), fill: args.includes('--nofill') ? 0 : 1, faceBeam: args.includes('--facebeam'), omega: +opt('omega', 1.9), thr: 1e-3, dirs: +opt('dirs', 32), step: gridCell / 2 }));
       } else {
         console.log('  ' + await page.evaluate((o) => window.bench.gridBake(o), { ...common, grid: { min, cell: gridCell, dims, lim }, paths: +opt('gridpaths', 512), per: 4 }));
       }

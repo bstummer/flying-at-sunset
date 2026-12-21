@@ -99,8 +99,8 @@ const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d', tLit: '2d',
   tVol0: '3d', tVol1: '3d', tVol2: '3d', tBs0: '3d', tBs1: '3d', tBs2: '3d', tCol0: '2d', tCol1: '2d', tCol2: '2d', tCol: '2d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistFog: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
-  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth',
-  oDome: 'rgba8unorm', oDetail: 'rgba8unorm',
+  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d',
+  oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float',
 };
 const TEX_KINDS = {
   '2d': ['texture_2d<f32>', { sampleType: 'float' }],
@@ -115,7 +115,9 @@ const texKind = kind => TEX_KINDS[kind] ? ['texture', ...TEX_KINDS[kind]]
 // use them); `uniform`: a shader that only reads it binds it as a uniform buffer (the trace reads
 // the ambient light in its hottest loop)
 const BUFFERS = { bAmb: { type: 'Ambient', uniform: true }, bExpo: { type: 'Exposure', uniform: true }, bProbe: { type: 'Probe' }, bBub: { type: 'array<vec4f>' }, bTsv: { type: 'array<u32>' }, bSunMap: { type: 'array<u32>' },
-  bSmTail: { type: 'array<vec2f>' }, bSmSeg: { type: 'array<vec2f>' } };
+  bSmTail: { type: 'array<vec2f>' }, bSmSeg: { type: 'array<vec2f>' },
+  bLgSig: { type: 'array<f32>' }, bLgBeam: { type: 'array<vec2f>' }, bLgPhi: { type: 'array<vec4f>' }, bLgSrc: { type: 'array<u32>' },
+  bLgGat: { type: 'array<u32>' }, bLgSky: { type: 'array<vec4f>' } };
 const BINDING = {};
 [...Object.keys(TEXTURES), ...Object.keys(BUFFERS)].forEach((n, k) => { BINDING[n] = 16 + k; });
 

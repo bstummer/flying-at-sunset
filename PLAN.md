@@ -247,6 +247,30 @@ engine's own first scattering, its cells' extinction from its field and skin, th
 whole level and as blocks stream. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
 motion; old cloud frayed.
+**The light grid in the engine, first step** (2026-12-21, behind `?grid`, the piece as e.3 without it):
+`render/lightgrid.js`, `shaders/light.js`: the prototype's solve on the near level's cells (128 m) in
+a 24.6 km window round the camera, up to 12.8 km, from the engine's own field and skin; the trace
+lights a cloud by it, the sun's first scattering at the point added (its shadow through the march's
+domes, the sun map and the shadow volume; the tracer's phase function), its own terms past the
+window. Against the tracer at `tower` (`prototype/out/like-e3t/`): the tower's light 0.83 to 1.01 of
+the tracer's from its darkest tenth to its brightest (e.3: 0.57 to 0.92), its texture 1.3 times the
+tracer's (e.3: 1.6 to 2.4), the sea's light 0.88 to 1.03; its shade still a little bluer. What it
+took: the grid takes the cloud at the tracer's extinction, 0.15 (at the trace's own 0.07 the tower was
+0.76 to 0.84), and a cell takes the sun's light that comes in through its top face where that is more
+(the low sun crossing the sea's top layer of cells, its billows a haze there, lost it: the sun's light
+on the shaded sea 0.44 of the tracer's at the median, then 0.56). **Far off it holds; up close and in
+broad shade it is flat**: a cell is 50 to 200 pixels near the camera, and no dome has light of its
+own: `close`'s sunlit flank an even peach wall, `start`'s backlit tower and `belly` a flat grey-blue
+card, `side`'s sea smooth pillows (the texture at `side` 10.4 → 2.9, at `close` 7.6 → 1.5), where
+`giant`'s body takes the diffused gold into its shade and the far towers keep their form. Grain lower
+in almost every view. Next: each dome's own light on top of the grid near the camera (a finer solve
+there, 64 or 32 m, or the surface's form at the point against its cell's), then a blind review
+against e.3; the bake spread over frames (now all of it in one frame, 0.75 to 0.8 s of the NVIDIA
+laptop's GPU: a hitch; the trace 9 to 11% cheaper in the window, its sky taps gone); memory (210 MB
+for the solve, more than integrated graphics should give). The trace is two variants of one body
+(`chunks/trace-main.wgsl`): without `?grid` it reads the lit map, as e.3 (every view identical);
+with it the grid takes the lit map's texture (all sixteen are taken), and past the window the
+trace's own terms take an open sea's lit share.
 
 Legs 18 to 22 below come from a review of 2026-11-25 (every view at 960×540, two reviewers) and the
 author's answers: no view passed as a photograph; toward the sun four or five passed as paintings;

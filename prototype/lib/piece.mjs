@@ -6,7 +6,7 @@
 //   the sea: a shell of even cloud of the piece's extinction (constants.js's SIGMA) round the planet, its top where a tower's
 //     foot stands in it
 //   the air: the haze (render/frame.js's HAZE_K, chunks/atmo.wgsl's HAZE_H), the molecules and aerosols (constants.js),
-//     and the film's saturation the piece's trace gives a cloud's light before the air (trace.wgsl's CLOUD_SAT)
+//     and the film's saturation the piece's trace gives a cloud's light before the air (chunks/trace-main.wgsl's CLOUD_SAT)
 //   the picture: the sky where the paths met nothing with the sun's disk (taau.wgsl's skyColor, without the high cirrus
 //     and layers), then the piece's post, copied (lib/piece-post.mjs: bloom, the meter, the sun's rays, final.wgsl)
 // Used by render.mjs (paths --light piece) and tools/develop.mjs.
@@ -17,7 +17,7 @@ import { loadSky } from '../../tools/light/sky.js';
 import { pixelFilter } from './develop.mjs';
 import { constant, param, piecePost } from './piece-post.mjs';
 
-const HAZE_K = param('HAZE_K', 'haze'), HAZE_H = constant('shaders/chunks/atmo.wgsl', 'HAZE_H'), CLOUD_SAT = constant('shaders/trace.wgsl', 'CLOUD_SAT');
+const HAZE_K = param('HAZE_K', 'haze'), HAZE_H = constant('shaders/chunks/atmo.wgsl', 'HAZE_H'), CLOUD_SAT = constant('shaders/chunks/trace-main.wgsl', 'CLOUD_SAT');
 
 // The sea the clouds stand in: its top (m: the generated cloud's base, cut flat at 1900 m and faded in over 300, lies under
 // it, as a tower's foot lies in the piece's sea, whose top is 1200 to 3100 m), how deep it is (under that, nothing sends light

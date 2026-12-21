@@ -144,7 +144,7 @@ export async function gridFast(o) {
   lightGrid?.buffer.destroy();
   const n = g.dims[0] * g.dims[1] * g.dims[2], S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC;
   lightGrid = { ...g, buffer: dev.createBuffer({ size: n * 48, usage: S }) };
-  const sig = dev.createBuffer({ size: n * 4, usage: S }), beam = dev.createBuffer({ size: n * 4, usage: S });
+  const sig = dev.createBuffer({ size: n * 4, usage: S }), beam = dev.createBuffer({ size: n * 8, usage: S });
   const phi = dev.createBuffer({ size: n * 16, usage: S }), skyJ = dev.createBuffer({ size: 96, usage: S });
   const src = dev.createBuffer({ size: n * 16, usage: S }), gat = dev.createBuffer({ size: n * 112, usage: S });
   const base = { 0: pathUniforms({ ...o, first: 0 }, M, 0), 1: M.texture, 2: common.mips, 3: M.domes, 4: M.forPaths[0], 5: M.forPaths[1],
@@ -156,7 +156,7 @@ export async function gridFast(o) {
   const group = async (entry, run, parity = 0) => {
     const pipeline = await computePipeline('grid-fast-field', entry), r = [];
     for (const b of USES[entry]) r[b] = b === 12 ? gridUniforms(g, run, [g.lim, 0, 0, 0])
-      : b === 15 ? new Float32Array([o.omega, parity, o.thr, o.dirs, g.skip, o.step, o.fwd ?? o.medium.g, o.fill ?? 0, ...deck, 0]) : base[b];
+      : b === 15 ? new Float32Array([o.omega, parity, o.thr, o.dirs, g.skip, o.step, o.fwd ?? o.medium.g, o.fill ?? 0, ...deck, o.faceBeam ? 1 : 0]) : base[b];
     return { pipeline, b: bind(pipeline, r) };
   };
   const dispatch = (enc, { pipeline, b }, groups) => {
