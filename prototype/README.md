@@ -744,6 +744,7 @@ engine/               the piece's world for this bench: its towers as blobs, its
                       generated cloud in its place (swap.mjs: the mass test)
 renders/              a few key frames copied out of out/, tracked: the best cloud, the look the engine aims at, and the
                       target's recipe frames, which are not (its README)
+refphotos/            five of the author's reference photographs, tracked, with their credits (its README)
 data/, out/           the downloaded data and everything rendered (git-ignored)
 ```
 

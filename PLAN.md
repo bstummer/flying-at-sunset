@@ -1084,6 +1084,9 @@ name (the list of links: `reference_images.txt`, the author's):
 19. Cumulus congestus and Stratus at sunset 101 Sugarmill Rd Meeandah P1250947.jpg
 20. Cumulus congestus at sunset 101 Sugarmill Rd Meeandah P1250950.jpg
 
+Five of them (3, 4, 6, 10, 17) are tracked in `prototype/refphotos/`, with their credits and
+licences; all twenty are in `screenshots/refphotos/` (git-ignored).
+
 What they share, as four reviewers read them: several turrets of clearly different heights and
 girths, clefts between them dark and reaching well down, some leaning; big billows carrying
 smaller ones over three or four sizes, shadow in the creases at every size, knobbly growth at
