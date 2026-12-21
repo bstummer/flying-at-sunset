@@ -122,7 +122,9 @@ device tier and a worker pool only where its numbers ask (Known issues: use more
 tower of seeds 7 and 3, near and far, from the engine's cameras with the towers round them, beat
 the engine's own frames in all four, blind (real 5.5 against 3.5, beautiful 5.75 against 5.25), on
 shape alone too; the engine kept the light (its cool shade, contrast and cast shadows against the
-tracer's peach and beige). The port goes ahead: the recipe's shapes into the engine's light. **The
+tracer's peach and beige). The port goes ahead: the recipe's shapes into the engine's light.
+**The look to aim for** (the author, 2026-12-21): the best cloud's frames
+(`prototype/renders/best-*`), not the target's. **The
 shelf, measured** (`prototype/tools/shelf.mjs`): the world's towers already stand on a body as
 broad as the bench's shelf made, so none is added (d waits on the target's frames).
 **The author's ruling** (2026-12-03, CLAUDE.md §2): the weather decides where clouds rise, how

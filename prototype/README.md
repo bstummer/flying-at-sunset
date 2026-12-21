@@ -33,7 +33,8 @@ put it ahead of Disney's (5.5 real and 6.8 beautiful against 4.6 and 5.5), and t
 size the piece shows it, it can pass as real (2026-11-30). The target is real and beautiful, not
 Disney's: reviews from here judge against the photographs, nothing labelled real (PLAN.md). What they still find: against the light an even bright stroke round every outline; too little
 relief between the domes; knobs of one size spread evenly; walls, boxes and pillars in some
-groups; every edge equally crisp.
+groups; every edge equally crisp. This cloud's frames are kept in [renders/](renders/), tracked:
+**the engine should look like them, not like the target's frames** (the author, 2026-12-21).
 
 **The look.** The surface renderer, in which every shape round was judged, reads as plaster beside
 a photograph. Drawn as a soft medium and path traced ([page/shaders/chunks/paths.wgsl](page/shaders/chunks/paths.wgsl)),
@@ -126,7 +127,8 @@ first.
    best recipe from the engine's cameras (`engine/capture.mjs`, `--views engine`), with the shelf
    and without, beside the engine's own frames in a blind review. If the recipe doesn't beat the
    engine on the world's own towers, stop and rethink before porting; if it does, these are the
-   frames each piece is held to (`tools/like.mjs`, crops).
+   frames each piece is held to (`tools/like.mjs`, crops). (The look the engine aims at is the best
+   cloud's, not the target's: the author, 2026-12-21, `renders/`.)
    **The target: done** (2026-12-03; `out/target/`: the sheet, the review and its key; how to make
    it again under Commands). The nearest tall tower of the survey of seeds 7 and 3 (rising 9 and
    11.3 km), from 10 to 12 km off its axis (6.5 to 7 km off its face) and from 40 to 41 km, the sun
@@ -740,6 +742,8 @@ disney/               fetch Disney's cloud data, read its VDB into a density vol
 engine/               the piece's world for this bench: its towers as blobs, its sea as a height texture, a view of the
                       piece with its camera and its frame of linear light (capture.mjs), a tower taken out and a
                       generated cloud in its place (swap.mjs: the mass test)
+renders/              a few key frames copied out of out/, tracked: the best cloud, the look the engine aims at, and the
+                      target's recipe frames, which are not (its README)
 data/, out/           the downloaded data and everything rendered (git-ignored)
 ```
 
