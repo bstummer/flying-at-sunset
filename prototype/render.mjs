@@ -32,6 +32,12 @@
 // edge0 the engine's profile, medium.js); --mass name=value,...: the generated cloud's massing changed (cloud/mass.mjs's
 // options: shelf, spread); --fovx F: an orbit's (A:H:D) horizontal field of view in degrees (the piece's angle a pixel: 74 over 960 px).
 // march --fit picture.png: the cheap light's numbers searched for the frame nearest a picture of the same view (lib/fit-cheap.mjs).
+// paths --light piece --grid C [--gridpaths N] [--exposure X]: the test of a baked light (page/shaders/chunks/paths-grid.wgsl):
+// a generated cloud's light past the sun's first scattering baked into a grid of C m over the cloud (N paths a point,
+// default 512; its sums kept as grid.f32), and each view drawn from it three ways, <name>-iso, -p1 and -p1h (the grid's
+// light leaving evenly, by the phase function's first moment, by half of it); --exposure: theirs fixed, else the meter's;
+// --exact dir: the paths that meet the sea first not traced, the exact frame of the same name in dir giving theirs;
+// --gridfrom dir: the grid of an earlier --grid run (its grid.f32 and grid.json) in place of a bake.
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -61,6 +67,9 @@ const bakeField = box ? { ...FIELD, cell, origin: [-box, FIELD.origin[1], -box],
   : { ...FIELD, cell, dims: FIELD.dims.map((n) => Math.ceil(n * FIELD.cell / cell)) };
 const fieldMedium = { ...MEDIUM, ...Object.fromEntries(opt('medium', '').split(',').filter(Boolean).map((kv) => { const [k, v] = kv.split('='); return [k, v.includes(':') ? v.split(':').map(Number) : +v]; })) };
 const lightName = opt('light', 'disney');
+const gridFrom = opt('gridfrom', ''), exactDir = opt('exact', '');
+const gridCell = gridFrom ? JSON.parse(readFileSync(join(gridFrom, 'grid.json'), 'utf8')).cell : +opt('grid', 0);
+if (gridCell && renderer !== 'paths') throw new Error('--grid: paths only');
 if (!['disney', 'piece'].includes(lightName) || (lightName === 'piece' && renderer !== 'paths')) throw new Error('--light: disney, or piece (paths only)');
 const out = join(HERE, 'out', label);
 mkdirSync(out, { recursive: true });
@@ -220,6 +229,33 @@ try {
       console.log(`${cloud.name}: top ${cloud.top.toFixed(0)} m, ${await page.evaluate((o) => window.bench.bake(o), { ...bakeField, blobs: cloud.blobs, passes: PASSES })}`);
       medium = fieldMedium;
     }
+    if (gridFrom) {
+      // a grid baked before (the same cloud and medium: the caller's to see to)
+      const j = JSON.parse(readFileSync(join(gridFrom, 'grid.json'), 'utf8')), g = readFileSync(join(gridFrom, 'grid.f32'));
+      await page.exposeFunction('__gridSlab', (at, n) => g.subarray(at, at + n).toString('base64'));
+      console.log('  ' + await page.evaluate((o) => window.bench.gridLoad(o), { min: j.min, cell: j.cell, dims: j.dims, lim: j.lim }));
+    } else if (gridCell) {
+      if (!piece || cloud.volume) throw new Error('--grid: a generated cloud in the piece\'s light');
+      // the grid over the blobs' box, with room for the bake's billows, the noise and the domes; a point baked within the
+      // domes' reach (medium-field.wgsl's mediumAt) and twice a cell's diagonal of the baked surface, either side
+      const M = 1500, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      for (const [x, y, z, rh, ryU, ryD, an] of cloud.blobs) {
+        const r = rh * Math.max(1, an) * 1.2;
+        [x - r, y - ryD, z - r].forEach((v, i) => { lo[i] = Math.min(lo[i], v - M); });
+        [x + r, y + ryU, z + r].forEach((v, i) => { hi[i] = Math.max(hi[i], v + M); });
+      }
+      const fmin = bakeField.origin, fmax = bakeField.origin.map((o, i) => o + bakeField.dims[i] * bakeField.cell);
+      const min = lo.map((v, i) => Math.max(v, fmin[i])), max = hi.map((v, i) => Math.min(v, fmax[i]));
+      const dims = min.map((v, i) => Math.floor((max[i] - v) / gridCell) + 1);
+      const m = fieldMedium, domeAll = m.domes ? (m.domeH ?? 0.45) * m.domes[0] * (1 - Math.pow(1 / 2.3, m.domes[1])) / (1 - 1 / 2.3) : 0;
+      const lim = 0.6 * (m.noise1[0] + m.noise2[0]) + 0.62 * domeAll + 2 * Math.sqrt(3) * gridCell;
+      const v0 = cameraOf(views[0], cloud);
+      console.log('  ' + await page.evaluate((o) => window.bench.gridBake(o), { medium, cam: v0.cam, look: v0.look, up: v0.up, fovx: fovx(v0), w: W, h: H, sun,
+        ...PATHS, ...par, piece: piece.uniforms, grid: { min, cell: gridCell, dims, lim }, paths: +opt('gridpaths', 512), per: 4 }));
+      const g = bytes(await page.evaluate(() => window.bench.gridSums()));
+      writeFileSync(join(out, 'grid.f32'), g);
+      writeFileSync(join(out, 'grid.json'), JSON.stringify({ min, cell: gridCell, dims, lim, paths: +opt('gridpaths', 512), layout: 'three vec4f a point: (light, paths), (luminance x direction, luminance), (luminance^2, 0, 0, 0)' }));
+    }
     for (const viewName of views) {
       const view = cameraOf(viewName, cloud), name = `${cloud.name}-${view.name}`, t0 = Date.now();
       let pixels;
@@ -241,18 +277,45 @@ try {
         const CH = 12, sum = new Float32Array(W * H * CH), limits = { ...PATHS, ...par };
         for (let done = 0; done < samples; done += 8) {
           const b = bytes(await page.evaluate((o) => window.bench.paths(o), { medium, cam: view.cam, look: view.look, up: view.up, fovx: fovx(view), w: W, h: H,
-            samples: Math.min(8, samples - done), first: done, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000) }));
+            samples: Math.min(8, samples - done), first: done, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000), approx: !!gridCell, skipSea: !!exactDir }));
           const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * CH);
           for (let t = 0; t < CH / 4; t++) for (let p = 0; p < W * H; p++) for (let c = 0; c < 4; c++) { const v = half[bits[(t * W * H + p) * 4 + c]]; if (Number.isFinite(v)) sum[p * CH + t * 4 + c] += v; }
         }
         const frame = { w: W, h: H, channels: CH, samples, view: { ...view, fovx: fovx(view) }, medium, sun, ...limits, light: lightName, ...(piece ? { piece: piece.uniforms } : {}), ...(sea ? { sea: { name: sea.name, place: sea.info.place, skin: opt('seaskin', '440:4:0.85') } } : {}) };
-        writeFileSync(join(out, name + '.f32'), new Uint8Array(sum.buffer));
-        writeFileSync(join(out, name + '.json'), JSON.stringify(frame));
-        if (piece) {
-          const shown = pieceDisplay(sum, frame, piece.skyAt);
-          pixels = shown.pixels;
-          console.log(`  (exposure ${shown.exposure.toFixed(1)})`);
-        } else pixels = develop(sum, frame, LIGHT);
+        if (gridCell) {
+          // the three ways as frames of their own: each its light in the first target (the only one a still is made of); with
+          // --exact, the paths that met the sea first given the exact frame's light there (the same in both)
+          let exact = null;
+          if (exactDir) {
+            const ej = JSON.parse(readFileSync(join(exactDir, name + '.json'), 'utf8')), eb = readFileSync(join(exactDir, name + '.f32'));
+            if (ej.w !== W || ej.h !== H) throw new Error(`--exact: ${name} is ${ej.w} x ${ej.h}, this frame ${W} x ${H}`);
+            exact = { s: new Float32Array(eb.buffer, eb.byteOffset, W * H * ej.channels), n: ej.samples, ch: ej.channels };
+          }
+          const shown = [];
+          ['iso', 'p1', 'p1h'].forEach((way, t) => {
+            const one = new Float32Array(W * H * CH);
+            for (let p = 0; p < W * H; p++) {
+              const sea = exact ? sum[p * CH + 11] : 0;
+              for (let c = 0; c < 3; c++) one[p * CH + c] = sum[p * CH + t * 4 + c] + (sea ? sea * exact.s[p * exact.ch + c] / exact.n : 0);
+              one[p * CH + 3] = sum[p * CH + 3];
+            }
+            const f = { ...frame, grid: { cell: gridCell, paths: +opt('gridpaths', 512), way } };
+            writeFileSync(join(out, `${name}-${way}.f32`), new Uint8Array(one.buffer));
+            writeFileSync(join(out, `${name}-${way}.json`), JSON.stringify(f));
+            const d = pieceDisplay(one, f, piece.skyAt, opt('exposure', null) == null ? {} : { exposure: +opt('exposure') });
+            writeFileSync(join(out, `${name}-${way}.png`), encodePng({ width: W, height: H, data: new Uint8Array(d.pixels) }));
+            shown.push(d);
+          });
+          pixels = shown[0].pixels;
+        } else {
+          writeFileSync(join(out, name + '.f32'), new Uint8Array(sum.buffer));
+          writeFileSync(join(out, name + '.json'), JSON.stringify(frame));
+          if (piece) {
+            const shown = pieceDisplay(sum, frame, piece.skyAt);
+            pixels = shown.pixels;
+            console.log(`  (exposure ${shown.exposure.toFixed(1)})`);
+          } else pixels = develop(sum, frame, LIGHT);
+        }
       }
       const image = { width: W, height: H, data: new Uint8Array(pixels) };
       writeFileSync(join(out, name + '.png'), encodePng(image));

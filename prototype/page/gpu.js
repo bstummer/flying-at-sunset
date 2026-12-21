@@ -6,8 +6,9 @@ const pipelines = new Map();
 
 export async function init() {
   const adapter = await navigator.gpu.requestAdapter();
-  // (the adapter's buffer limit: Dawn clears a new texture through a buffer, and the sun's depth volume is 320 MB)
-  dev = await adapter.requestDevice({ requiredLimits: { maxBufferSize: adapter.limits.maxBufferSize } });
+  // (the adapter's buffer limit: Dawn clears a new texture through a buffer, and the sun's depth volume is 320 MB; the
+  // storage limit: the light grid's sums, paths.js)
+  dev = await adapter.requestDevice({ requiredLimits: { maxBufferSize: adapter.limits.maxBufferSize, maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize } });
   // the runner fails a run on any line that starts so
   dev.addEventListener('uncapturederror', (e) => console.log('GPUERR ' + e.error.message));
 }
@@ -23,15 +24,16 @@ export async function computePipeline(name) {
   if (!pipelines.has(name)) pipelines.set(name, await dev.createComputePipelineAsync({ layout: 'auto', compute: { module: await shaderModule(name), entryPoint: 'cs' } }));
   return pipelines.get(name);
 }
-// a fullscreen shader's pipeline (entry points vs and fs), made once; `sum`: its targets add what is drawn to what is there;
-// `targets`: how many it draws into, all of one format
-export async function drawPipeline(name, format, sum, targets = 1) {
-  if (!pipelines.has(name)) {
+// a fullscreen shader's pipeline (entry points vs and fs, or `entry`), made once; `sum`: its targets add what is drawn to
+// what is there; `targets`: how many it draws into, all of one format
+export async function drawPipeline(name, format, sum, targets = 1, entry = 'fs') {
+  const key = entry === 'fs' ? name : `${name}:${entry}`;
+  if (!pipelines.has(key)) {
     const module = await shaderModule(name);
     const blend = sum ? { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'one' } } : undefined;
-    pipelines.set(name, await dev.createRenderPipelineAsync({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: Array.from({ length: targets }, () => ({ format, blend })) } }));
+    pipelines.set(key, await dev.createRenderPipelineAsync({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: entry, targets: Array.from({ length: targets }, () => ({ format, blend })) } }));
   }
-  return pipelines.get(name);
+  return pipelines.get(key);
 }
 // a pipeline's bind group: the resources in the order of the shader's bindings (a typed array or ArrayBuffer becomes a uniform
 // buffer; null: the shader has no such binding)

@@ -226,8 +226,19 @@ author's ruling of the same day: the best cloud's frames (`prototype/renders/bes
 photographs in the reviews. Left, first in both reviews: the shape (equal balls, dough, rock, spiky
 far towers); in the light, shade too saturated where it fills a frame, every sunlit billow a flat disc
 ringed by a dark crease, the sun map's seam, `t3far`'s lattice. In full: prototype/README.md, step 5e.
-Then e's next: the lit faces' creases filled with light in place of a ring per billow, the shade's
-saturation where it covers a frame, the far towers. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
+**The baked light, tested in the tracer** (2026-12-21): e's term-by-term changes each won narrowly, but
+the tracer turns the engine's own tower at `tower` into cloud where the engine's light makes lumps
+and rock (`prototype/out/like-e3t/base-like.png`): the engine lights each point from what is near it,
+the tracer lets light travel through the cloud. So in place of e's next terms (the author agreed to
+test it first, the same day): the light past the sun's first scattering baked once into a grid,
+the sun's first scattering at each point drawn as now. Tested first in the tracer on the best cloud
+(`render.mjs --grid`): the sun's first scattering exact, the rest read from a path-traced grid. **At
+128 m, the engine's near cells, the look holds** in all three views (sun beside, behind, against:
+1.9 to 3.3 levels from the exact frames on average, the light at the median 0.93 to 0.99 of theirs);
+at 256 m the creases between billows go dark with the sun behind. Not tested: the engine's own first
+scattering, and a grid made cheaply (path traced, 14 minutes for one cloud). Next: a cheap solve of
+the grid in the bench, held to the path-traced one; then the port. In full: prototype/README.md,
+step 5e. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
 motion; old cloud frayed.
 

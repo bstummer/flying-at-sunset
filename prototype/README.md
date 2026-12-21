@@ -768,6 +768,48 @@ first.
      stair-stepped shadows on `t3far`'s towers. **Next in e**: the lit faces' creases filled with
      light in place of a ring per billow, and the shade's saturation where it covers a frame; then
      the far towers. The shape's faults are d's and the builder's.
+     **The baked light, tested in the tracer: it holds at 128 m** (2026-12-21; `out/gt-256/`,
+     `gt-128/`, `gt-128-back/`, `gt-exact-back/`; the sheets and scripts in `screenshots/session-tools/gt/`).
+     Three sessions of e each swapped one of the light's fitted terms and won narrowly; none could give
+     what the tracer gives the engine's own tower at `tower` (`out/like-e3t/`): light that travels
+     through the cloud, so that its creases stay lit and its shade gets the body's diffused gold and
+     the sea's bounce (the author agreed to test it first, the same day). Before building that into
+     the engine, the test asked whether the look survives the split an engine could make: the sun's
+     first scattering exact at each point, everything past it read from a coarse grid baked once
+     (`page/shaders/chunks/paths-grid.wgsl`, `render.mjs --grid`). The bake traces 512 paths from
+     each grid point near the cloud in even directions, as the tracer follows a camera's path after
+     its first scattering: the light that reaches the point, all of it but the sun's unscattered
+     (the sky's, the sea's, the cloud's scattered light). A frame then follows each camera path to
+     its first collision; in the cloud, the sun's light there is exact (its shadow through every
+     dome, the phase function), the rest the grid's, trilinear, and the path ends. Paths that meet
+     the sea first take the exact frame's light. The grid's light leaves toward the camera evenly
+     (`iso`), or weighted by the phase function's first moment (`p1`), or by half of it (`p1h`). The
+     best cloud (seed 5) against its exact frames, `renders/best-s5-*` (the against-the-light one
+     traced again at 128 m cells, 256 samples):
+     - **128 m (the engine's near cells): the look holds** in all three views. Developed at 10, the
+       cloud's pixels lie 2.6 (sun beside), 3.3 (behind) and 1.9 (against) levels from the exact
+       frame's on average (`p1h`); its light, by 5-pixel boxes, at the 10th, 50th and 90th percentiles
+       0.86/0.99/1.09, 0.83/0.93/1.04 and 0.94/0.99/1.03 of the exact. The billows keep their form
+       (by their outlines and the sun's light on them), the creases their light, the backlit rims
+       their silver. What differs: the exact frame's grain, much of what reads in it as fine
+       cauliflower at 2x (the texture at 3 to 25 pixels 0.76 to 1.0 of the exact's, the grain
+       counted in it), and a faint mottle where the grid's sums are noisy (a point's mean 9.7%
+       uncertain at the median, 26% at the 90th percentile).
+     - **256 m: the sun beside holds** (3.6 levels), **behind not**: creases between the billows
+       0.75 to 0.88 of their light (4.7 levels; a dark pocket in the crop `c-behind.png`).
+     - The forward weighting matters little (`p1h` 0.0 to 0.4 levels nearer than `iso`; `p1` drew
+       relief inside the backlit body that the exact frame hasn't). 64 m was not tried: 128 m is
+       within the grid's own noise.
+     What it does not test, the two conditions for the engine: **its sun's first scattering**, exact
+     here, where the engine marches through the two largest dome sizes and its sun map, and **how
+     the grid is made**: path traced it took 14 minutes for this one cloud (495,000 of 2.4 million
+     points baked, the rest far from cloud), hundreds of times what the engine can spend on a world
+     it streams at flight speed. So next: in the bench, a cheap solve of the same grid (a diffusion or
+     propagation solve on the cells, or a few paths a point and a blur), held to this path-traced
+     grid and through `--gridfrom` to these frames; then the port, the grid in the near levels (one
+     to two 16-bit numbers a cell, the sun's light and the sky's, their colours known: 31 to 62 MB),
+     in place of the gains, the octaves past the first, the diffusion's fall, the sea's bounce and
+     most of the domes' own light.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders
@@ -789,7 +831,8 @@ check.mjs, check.json the bench against itself: every renderer must give the byt
 scene.mjs             Disney's scene (camera, sun, medium), its picture's sky, the fitted light, the cheap light's numbers
 research.md           the survey of the sources before the prototype (2026-11-27): background, its recommendation overtaken
 cloud/                a generated cloud, in Node: its mass (mass.mjs), its bake and its medium (recipe.mjs)
-page/                 the WebGPU page render.mjs drives: the bake, the three renderers, their shaders
+page/                 the WebGPU page render.mjs drives: the bake, the three renderers, their shaders, the baked light's
+                      test (paths-grid.wgsl)
 lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the piece's light
                       (piece.mjs) and its post, copied (piece-post.mjs), the cheap light's fit, an EXR read (exr.mjs)
 tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
@@ -852,6 +895,13 @@ node prototype/tools/post.mjs --views away,tower,sun,giant
 # flat deck's time; --strip keeps each draw under the GPU's watchdog)
 node prototype/engine/export-sea.mjs t41 37663,17799 --lines 0:13600,300:13600
 node prototype/render.mjs paths s5-world --light piece --seeds 5 --cell 128 --views 0:3700:0.8 --fovx 74 --size 480x270 --samples 256 --strip 10000 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85,base=1500 --mass shelf=2.5 --sea t41
+
+# the baked light's test (the port's e): the best cloud's light past the sun's first scattering baked into a grid of 128 m
+# (14 minutes; 256 m: 4), each view drawn from it (a minute or two), the paths that meet the deck first from the exact frame
+# of the same name; then another view from the same grid, against its own exact frame
+node prototype/render.mjs paths gt-128 --light piece --seeds 5 --cell 128 --views 0:2600:0.8,300:2600:0.8 --fovx 74 --size 960x540 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5 --grid 128 --gridpaths 512 --exposure 10 --exact prototype/out/r7-T-near
+node prototype/render.mjs paths gt-exact-back --light piece --seeds 5 --cell 128 --views 60:2600:1 --fovx 50 --size 648x360 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5
+node prototype/render.mjs paths gt-128-back --light piece --seeds 5 --cell 128 --views 60:2600:1 --fovx 50 --size 648x360 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5 --gridfrom prototype/out/gt-128 --exposure 10 --exact prototype/out/gt-exact-back
 
 # the engine's light against the tracer's, like for like (step 4c): a view of the piece, its tower and its sea, the same
 # from the same camera in the tracer, and the two compared (npm run build first)
