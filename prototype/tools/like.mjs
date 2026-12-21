@@ -3,7 +3,8 @@
 // --views engine --camera ...), both developed by the piece's post at the piece's exposure, side by side, and their light
 // compared where the tracer met the tower and where it met the sea.
 //   node prototype/tools/like.mjs <out/engine/view.json> <tracer frame.f32> [--sky out/engine/view-sky.json] [--out file.png]
-// (--sky: the same view with ?dbg=7, engine/capture.mjs --query dbg=7: the tower's light parted into the sun's and the sky's.)
+// (--sky: the same view with ?dbg=7, engine/capture.mjs --query dbg=7: the tower's light parted into the sun's and the sky's;
+// --parts-of sea: the sea's.)
 //   node prototype/tools/like.mjs <tracer frame A.f32> <tracer frame B.f32> [--exposure x] [--out file.png]
 // (Two tracer frames from one camera, as the flat deck and the world's sea in step 4b: A takes the engine's place, the classes
 // are those both frames share, and they are developed at --exposure, else at B's meter's.)
@@ -11,7 +12,8 @@
 // its paths met cloud first, none the sea), the sea (all met the sea first). Shapes differ in their detail (the bench's skin,
 // the engine's billows), so the light is compared as distributions over a class, not pixel by pixel: the luminance at the
 // 10th to 90th percentile of the tower in each, the colour of its brightest and darkest fifths, and by height (bands of
-// 1.5 km); and as a map of the ratio over blocks of 8 x 8 pixels (red: the engine brighter, blue: darker).
+// 1.5 km); the texture, how much the light varies at the billows' scale in each (the port's e.3: the engine's shade had
+// twice the tracer's); and as a map of the ratio over blocks of 8 x 8 pixels (red: the engine brighter, blue: darker).
 // Prints the table and writes the sheet (the engine, the tracer, the map) and <out>.json.
 
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -108,6 +110,7 @@ for (const [name, k] of [['tower', 1], ['sea', 2], ['sky', 3]]) {
 // they leave the first collision, given the film's saturation, times what the air lets through (paths-piece.wgsl's airT,
 // at the mean distance of the pixel's first collisions).
 let parts = null;
+const PN = opt('parts-of', 'tower'), PK = PN === 'sea' ? 2 : 1;
 if (opt('sky', '')) {
   const S = JSON.parse(readFileSync(opt('sky', ''), 'utf8')), sraw = readFileSync(opt('sky', '').replace(/\.json$/, '.f32')), sd = new Float32Array(sraw.buffer, sraw.byteOffset, S.w * S.h * 4);
   const f = S.w / w, engSky = new Float32Array(w * h * 4);
@@ -121,7 +124,7 @@ if (opt('sky', '')) {
   const airT = (t, h0, dy) => [0, 1, 2].map((i) => Math.exp(-(P.air[0] * layerOD(t, h0, dy, P.air[3]) + P.rayS[i] * layerOD(t, h0, dy, P.rayS[3]) + P.mie[0] * layerOD(t, h0, dy, P.mie[1]))));
   const film = (c) => { const l = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; return c.map((q) => l + (q - l) * SAT); };
   const px = [];
-  for (let p = 0; p < w * h; p++) if (cls[p] === 1) px.push(p);
+  for (let p = 0; p < w * h; p++) if (cls[p] === PK) px.push(p);
   let check = 0;
   const rows = px.map((p) => {
     const d = dirs[p], th = airT(dists[p], v.cam[1], d[1]), lt = 0.2126 * th[0] + 0.7152 * th[1] + 0.0722 * th[2];
@@ -147,6 +150,36 @@ if (opt('sky', '')) {
     mean: { eSun: mean(rows, 'eSun'), tSun: mean(rows, 'tSun'), eSky: mean(rows, 'eSky'), tSky: mean(rows, 'tSky') }, bands };
   stats.parts = parts;
 }
+// The texture: how much the light varies at the billows' scale, as the eye sees it (the developed frames' luma, 0-255): the
+// RMS of a box of 3 pixels less one of 9 (fine), and of 9 less 25 (coarse), over the class's pixels whose box of 25 is all
+// of that class (no outline counts). The tracer's grain (256 samples) adds to its fine band: px, a pixel less its box of 3,
+// is mostly grain in the tracer and the finest detail in the engine.
+const boxes = (px8) => {
+  const L = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) L[p] = 0.2126 * px8[p * 4] + 0.7152 * px8[p * 4 + 1] + 0.0722 * px8[p * 4 + 2];
+  const box = (A, r) => {
+    const t = new Float32Array(w * h), o = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) { s += A[y * w + i]; c++; } t[y * w + x] = s / c; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let s = 0, c = 0; for (let j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++) { s += t[j * w + x]; c++; } o[y * w + x] = s / c; }
+    return o;
+  };
+  return [L, box(L, 1), box(L, 4), box(L, 12)];
+};
+const texture = {};
+{
+  const same = (k) => { const c = new Float32Array(w * h); for (let p = 0; p < w * h; p++) c[p] = cls[p] === k ? 1 : 0; return c; };
+  const be = boxes(pe), bt = boxes(pt);
+  for (const [name, k] of [['tower', 1], ['sea', 2]]) {
+    const s = same(k), sb = (() => { const t = new Float32Array(w * h), o = new Float32Array(w * h), r = 12;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 1; for (let i = Math.max(0, x - r); i <= Math.min(w - 1, x + r); i++) m = Math.min(m, s[y * w + i]); t[y * w + x] = x < r || x >= w - r ? 0 : m; }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let m = 1; for (let j = Math.max(0, y - r); j <= Math.min(h - 1, y + r); j++) m = Math.min(m, t[j * w + x]); o[y * w + x] = y < r || y >= h - r ? 0 : m; }
+      return o; })();
+    const rms = (B, a, b) => { let q = 0, c = 0; for (let p = 0; p < w * h; p++) if (sb[p] > 0) { const d = B[a][p] - B[b][p]; q += d * d; c++; } return c ? Math.sqrt(q / c) : NaN; };
+    let n2 = 0; for (let p = 0; p < w * h; p++) n2 += sb[p] > 0 ? 1 : 0;
+    if (n2 >= 200) texture[name] = { pixels: n2, engine: [rms(be, 0, 1), rms(be, 1, 2), rms(be, 2, 3)], tracer: [rms(bt, 0, 1), rms(bt, 1, 2), rms(bt, 2, 3)] };
+  }
+  stats.texture = texture;
+}
 // the map: the ratio of the engine's light to the tracer's over blocks of 8 x 8 where the tracer met the tower or the sea
 const map = new Uint8Array(w * h * 4), B = 8;
 for (let by = 0; by < h; by += B) for (let bx = 0; bx < w; bx += B) {
@@ -168,7 +201,7 @@ const fmt = (a) => a.map((x) => x.toFixed(3)).join(' ');
 const tintOf = (c) => `r/g ${(c[0] / c[1]).toFixed(2)} b/g ${(c[2] / c[1]).toFixed(2)}`;
 console.log(`${E.view} (exposure ${E.expo.exposure.toFixed(2)}) against ${sumPath}`);
 for (const [name, s] of Object.entries(stats)) {
-  if (name === 'parts') continue;
+  if (name === 'parts' || name === 'texture') continue;
   console.log(`  ${name}, ${s.pixels} pixels: luminance at 10/30/50/70/90%  engine ${fmt(s.percentiles.map((p) => p.engine))}  tracer ${fmt(s.percentiles.map((p) => p.tracer))}  engine/tracer ${s.percentiles.map((p) => (p.engine / p.tracer).toFixed(2)).join(' ')}`);
   console.log(`    brightest fifth: engine ${tintOf(s.engine.bright)}, tracer ${tintOf(s.tracer.bright)}; darkest fifth: engine ${tintOf(s.engine.dark)}, tracer ${tintOf(s.tracer.dark)}`);
   for (const b of s.bands) console.log(`    ${(b.from / 1000).toFixed(1)}-${((b.from + 1500) / 1000).toFixed(1)} km (${b.pixels} px): engine ${fmt(b.engine)}  tracer ${fmt(b.tracer)}  luminance engine/tracer ${(luma(b.engine, 0) / luma(b.tracer, 0)).toFixed(2)}`);
@@ -178,9 +211,12 @@ if (stats.tower && stats.sky) {
   const c = (who) => stats.tower.percentiles[4][who] / stats.sky.percentiles[2][who];
   console.log(`  the tower's brightest tenth over the sky's median: engine ${c('engine').toFixed(2)}, tracer ${c('tracer').toFixed(2)}`);
 }
+for (const [name, t] of Object.entries(texture)) {
+  console.log(`  ${name}'s texture (${t.pixels} px), RMS levels px/fine/coarse: engine ${t.engine.map((x) => x.toFixed(1)).join(' ')}  tracer ${t.tracer.map((x) => x.toFixed(1)).join(' ')}  engine/tracer fine ${(t.engine[1] / t.tracer[1]).toFixed(2)} coarse ${(t.engine[2] / t.tracer[2]).toFixed(2)}`);
+}
 if (parts) {
   const L = (c) => luma(c, 0);
-  console.log(`  the tower's light parted (the tracer's parts and its frame ${(parts.check * 100).toFixed(1)}% apart on average):`);
+  console.log(`  the ${PN}'s light parted (the tracer's parts and its frame ${(parts.check * 100).toFixed(1)}% apart on average):`);
   console.log(`    the sun's, at 10/50/90%: engine ${fmt(parts.sun.engine)}  tracer ${fmt(parts.sun.tracer)}  engine/tracer ${parts.sun.engine.map((e, i) => (e / parts.sun.tracer[i]).toFixed(2)).join(' ')}`);
   console.log(`    the sky's, at 10/50/90%: engine ${fmt(parts.sky.engine)}  tracer ${fmt(parts.sky.tracer)}  engine/tracer ${parts.sky.engine.map((e, i) => (e / parts.sky.tracer[i]).toFixed(2)).join(' ')}`);
   console.log(`    means: the sun's engine ${fmt(parts.mean.eSun)} tracer ${fmt(parts.mean.tSun)}; the sky's engine ${fmt(parts.mean.eSky)} tracer ${fmt(parts.mean.tSky)}; the sky's share engine ${(L(parts.mean.eSky) / (L(parts.mean.eSky) + L(parts.mean.eSun))).toFixed(2)} tracer ${(L(parts.mean.tSky) / (L(parts.mean.tSky) + L(parts.mean.tSun))).toFixed(2)}`);

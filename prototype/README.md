@@ -710,6 +710,64 @@ first.
      shadow edge across a tower, smeared streaks on one wall. **Next in e**: the shade (lighter and
      greyer: the sky's light in it and the sea's, the reviewer's one change), the sea's spots seen
      from above, then the far towers.
+     **e.3, the shade: done** (2026-12-21; the variants' frames `e3-<name>`, their sheets, scripts and
+     both reviews' results in `screenshots/session-tools/e3/`, the keys `screenshots/keys/e3r1-key.txt`
+     and `e3r2-key.txt`; the reviews' frames `e-e3b-*` (e.2), `e-e3X-*`, `e-e3Z2-*`, `e-e3W1-*`,
+     `e-e3W2-*`). The look aimed at is the best cloud's frames, `renders/best-*` (the author, the same
+     day); the reviews had them beside the photographs, as renders of that look.
+     - **Against the path tracer at `tower`** (a like-for-like of its own: the view's tower 18 km off
+       and its sea, much of it in shade, `out/like-e3t/`; `tools/like.mjs` now measures the texture,
+       how much the light varies at the billows' scale, and parts the sea's light too, `--parts-of
+       sea`): the sea's light as the tracer's (1.03 to 1.13 from its darkest tenth to its brightest),
+       the tower's 0.57 to 0.92, darkest in its shade, where the sun's light at its darkest tenth was
+       0.07 of the tracer's (light diffused through the body and off the sunlit sea, which the tracer
+       counts as the sun's); the sky's light on the sea 1.2 to 1.5 times the tracer's and bluer (its
+       darkest fifth b/g 1.62 against 1.44: the trace's tints and the film's saturation); and twice
+       the tracer's texture (1.6 to 1.8 times at 3 to 9 pixels, 2.1 to 2.4 at 9 to 25). `?dbg=6` drew
+       the diffusion black in every cast shadow; `?dbg=7` lit each shaded dome as a ball of its own.
+     - **Tried, by the tracer's numbers**: the domes' own light on the sun's part alone (the crinkled
+       blue of `side`'s shade smoothed, the texture down a little); the sky's part unsaturated or
+       without its tints (the sea's shade the tracer's colour); the diffusion through the clouds past
+       the march by 1/(1 + kτ) in place of exp(-τ), a fill for cast shadows (at any k from 0.008 to
+       0.03 the sea's shadows went, a golden mud, the sea 1.4 to 1.5 times the tracer's: the heaps
+       that cast them are tens of optical depths, and the tracer's shadows on the sea hold almost no
+       sun); the diffusion's fall 0.02 (little); the sky's facing from the large shapes or the two
+       largest sizes, no shade between domes (little); the domes' own light directional, by a read a
+       quarter cell toward the sun along the surface, in place of crown and crease (a lit side to some
+       lumps, wrinkles up close: little, not reviewed). Much of the texture at 18 km is the shape's:
+       the tracer's tower is the same bubbles under the same domes, without the builder's billows.
+     - **Round 1** (one opus reviewer, the 21 scenes of e.1's and e.2's reviews): e.2 against the
+       smoother shade (the domes' own light on the sun's part, the sky's unsaturated) and the same
+       with the sunlit sea's bounce doubled (nearest the tracer at the towers' dark end without
+       brightening the sea). **e.2 first in all 21.** What the tracer measured as twice its texture,
+       the reviewer read as the shade's billows, the form that makes shaded cloud cumulus: smoothed,
+       it went pillows and dough; unsaturated where it meets the sun's warm diffusion, tan, khaki,
+       olive.
+     - **Round 2**: e.2 against its shade lifted, the sky's light 1.25 times (W2), and the same a
+       little less saturated (1.2 for 1.35, W1). **W2 first in 16, W1 in 5, e.2 last in 20**; real
+       3.95 and 3.95 against 3.52, beautiful 6.00 and 6.05 against 5.76 (a stricter reviewer than
+       e.2's with the best frames beside the photographs). W1 won where the shade was already a
+       saturated blue.
+     - **So** `CLOUD_SKY_GAIN` 1.75 (1.4), nothing else (`chunks/cloud.wgsl`; the trace, the camera's
+       own cloud, the mist and the probe alike): past the tracer's light on the sea (1.1 to 1.2 times
+       at `tower`), nearer it in the towers' shade (t7near's darkest tenth 0.86 of it, 0.80 before).
+     Measured (`screenshots/compare/e2-after_vs_e3-after/`): the shade lighter in every view (under
+     luma 96: `start` 35.5 → 30.1%, `tower` 38.5 → 34.1, `under` 23.7 → 17.2, `past` 23.9 → 16.3,
+     `belly` 9.5 → 4.7; `start`'s shade (76,76,91) → (81,82,99)), a little bluer; at most 12 to 20
+     levels anywhere. Grain in flight lower in most views (`start` 0.26 → 0.24%, `tower` 0.60 → 0.54,
+     `giant` 0.55 → 0.52, `close`'s domes 0.10 → 0.08), higher in `down`'s billows (0.91 → 1.26),
+     `under` (0.10 → 0.11) and `belly` (0.35 → 0.36); at rest `high2` 0.200% (0.199). The cost as
+     before (one constant). The flights identical. The world as it was.
+     What the reviews still name first: **shape** (towers of equal balls, no big billows carrying
+     smaller; dough up close; rock slabs in the shade from above; far towers as spikes or thumbs: no
+     lighting change fixes these, both reviewers); in the light, large shade too saturated, cobalt to
+     navy where a frame is mostly shade (`under` lifted but as blue), dirty creases (khaki inside lit
+     towers, navy bruises inside lit heads), every billow on a sunlit face a flat peach disc ringed by
+     a dark crease (the domes' own light: what makes the popcorn read so strong), dark ink outlines
+     on lit folds up close; the straight seam across a tower (the sun map), the lattice and
+     stair-stepped shadows on `t3far`'s towers. **Next in e**: the lit faces' creases filled with
+     light in place of a ring per billow, and the shade's saturation where it covers a frame; then
+     the far towers. The shape's faults are d's and the builder's.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders

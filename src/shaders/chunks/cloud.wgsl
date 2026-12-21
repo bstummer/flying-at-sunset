@@ -442,10 +442,14 @@ const AMB_K = 1.0;
 // and its lobes and the sea give each other); since the port's e.1 and e.2 (the light through the large shapes, the
 // diffusion's fall) the sun's light on the target's tower 1.7 times the path tracer's in red and green with 1.8 here, the
 // sky's blue as its. So a cloud's light is scaled by these where it is summed (the trace, the mist, the probe), not in
-// the formulas, which tools/light/model.js holds to the simple shapes: on the target's tower 0.9 to 1.2 times the path
-// tracer's light by distance, its darkest tenth 0.8 of it.
+// the formulas, which tools/light/model.js holds to the simple shapes. The sky's is past the path tracer's: with 1.4
+// (e.2) a tower's shade was 0.6 to 0.8 of the tracer's in its darker half, where the tracer has more of the sun's light
+// diffused through the body and bounced off the sea, and a blind review asked for lighter shade with its billows kept
+// (the port's e.3: 1.75 won 16 of 21 scenes, e.2 last in 20; the shade smoothed or greyed lost all 21). Now the target's
+// tower (t7near) is 0.86 to 1.44 times the tracer's light from its darkest tenth to its brightest; at the `tower` view
+// its tower 0.6 to 0.94 and its sea 1.1 to 1.2.
 const CLOUD_SUN_GAIN = 1.08;
-const CLOUD_SKY_GAIN = 1.4;
+const CLOUD_SKY_GAIN = 1.75;
 
 // The light's path toward the sun from a point (a short march with growing steps, each sampled at
 // its middle), from the distance field: the optical depth through the cloud the point is in (own)

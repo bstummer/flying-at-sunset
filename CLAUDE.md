@@ -233,8 +233,9 @@ For every change that can affect pixels:
   `traceAmbient`): a change to those formulas changes it too, and `reference.js` says how far it
   then is from a real cloud. On whole towers those formulas don't give the light a path tracer
   gives the same tower (the prototype's step 4c and the port's e.2, PLAN.md): the trace scales a cloud's light where it
-  sums it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN` in `chunks/cloud.wgsl`), and its diffusion falls slower
-  with depth there than through a slab (`DIFFUSE_FALL`), outside what `model.js` copies.
+  sums it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN` in `chunks/cloud.wgsl`; the sky's set past the path
+  tracer's by a blind review, the port's e.3), and its diffusion falls slower with depth there than
+  through a slab (`DIFFUSE_FALL`), outside what `model.js` copies.
 - The checks test the piece, and the tools themselves: the streaming check compares the streamed
   volumes with a fresh start's texel by texel, and the errors check proves the tools hear a WebGPU
   validation error and a lost device.

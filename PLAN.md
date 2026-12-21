@@ -214,8 +214,20 @@ twin to the reviewer, 4.86, but grain near the camera up to 3.7 times: not taken
 lower nearly everywhere; the trace +4 to +6%. Left, first in the review: the shade too dark and too
 saturated (navy, slate, khaki), creases as marks (leopard spots on the sunlit sea from above), every
 billow lit alike, towers as columns of equal balls. In full: prototype/README.md, step 5e.
-Then e's next: the shade (lighter and greyer: the sky's light in it and the sea's), the sea's spots
-seen from above, the far towers. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
+**e.3, the shade** (2026-12-21): like for like at `tower`, the engine's sea had the tracer's light,
+its tower 0.57 to 0.92 of it (darkest in the shade), and the shade twice the tracer's texture at the
+billows' scale and bluer. Smoothing and greying the shade by those numbers (the domes' own light kept
+off the sky's part, the sky's part unsaturated, with and without the sea's bounce doubled) **lost
+blind in all 21 scenes**: the reviewer read the shade's per-billow light as the form that makes it
+cumulus, and the greyed shade went khaki where it meets the sun's warm diffusion. The shade lifted
+with its billows kept, **`CLOUD_SKY_GAIN` 1.75** (1.4), **won** (first in 16, a less saturated twin in
+5, e.2 last in 20; real 3.95 against 3.52, beautiful 6.0 against 5.76). The look aimed at, by the
+author's ruling of the same day: the best cloud's frames (`prototype/renders/best-*`), beside the
+photographs in the reviews. Left, first in both reviews: the shape (equal balls, dough, rock, spiky
+far towers); in the light, shade too saturated where it fills a frame, every sunlit billow a flat disc
+ringed by a dark crease, the sun map's seam, `t3far`'s lattice. In full: prototype/README.md, step 5e.
+Then e's next: the lit faces' creases filled with light in place of a ring per billow, the shade's
+saturation where it covers a frame, the far towers. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
 motion; old cloud frayed.
 
@@ -852,6 +864,16 @@ until the author says otherwise.
   the dome tile (each little; the veins stayed through all); the domes' own light from the two
   largest sizes (balls with dark creases) or twice as strong (crumpled paper); every size of dome on
   every face (a twin to the reviewer; grain near the camera 1.5 to 3.7 times).
+- **The shade's own form** (the port's e.3, 2026-12-21): by the path tracer's numbers at `tower` the
+  shade had twice its texture and was bluer, and taking the domes' own light off the sky's part, the
+  sky's part unsaturated (the tracer's colour on the sea) and the sunlit sea's bounce doubled each came
+  nearer them; reviewed blind against e.2, they lost all 21 scenes. The shade's light, varying billow by
+  billow, is what reads as cumulus in shade (smoothed: pillows, dough), and the shade greyed by
+  saturation goes tan or khaki where the sun's warm diffusion meets it. The tracer's own shapes differ
+  (no builder's billows), so its texture is no target for the engine's. Also dropped: the diffusion
+  through clouds past the march by 1/(1 + kτ), a fill for cast shadows (any k from 0.008 to 0.03 took
+  the sea's shadows away, a golden mud; the tracer's hold almost no sun); the domes' own light
+  directional, by a read toward the sun along the surface (little); the diffusion's fall 0.02 (little).
 - **The scale of a surface's facing** (before leg 2's light; its rebuild kept the principle): over
   15 m every small crease went dark (pumice); the diffusion by the facing over 60 m darkened every
   crease (dough) and lit a tower's far side orange; a diffusion floor of 0.35 on faces turned from
@@ -1111,9 +1133,10 @@ fine-celled deck, not smooth mounds.
   where present, to speed the trace on integrated GPUs. Not worth it: RAM (not a limit), capping
   120 Hz screens at 60, keeping the world between visits.
 - **A whole cloud's light is a gain** (2026-12-01, the prototype's step 4c; since the port's e.2 the
-  sun's 1.08, the sky's 1.4, and the diffusion's fall with depth a quarter of a slab's, held like for
-  like on the target's tower: 0.8 to 1.4 times the path tracer's from its darkest tenth to its
-  brightest): the trace's light,
+  sun's 1.08 and the diffusion's fall with depth a quarter of a slab's, held like for like on the
+  target's tower; since e.3 the sky's 1.75, past the tracer on the sea, by a blind review: the
+  target's tower 0.86 to 1.44 times the path tracer's from its darkest tenth to its brightest, at
+  `tower` its sea 1.1 to 1.2): the trace's light,
   fitted to simple shapes, gives a whole tower half a path tracer's light, and `CLOUD_SUN_GAIN` 1.8
   and `CLOUD_SKY_GAIN` 1.4 make that up evenly, where the shortfall is not even (the sunlit faces
   0.55 of the reference, half-lit ones 0.4, the shade 0.2). The light a tower's body carries from
@@ -1172,7 +1195,8 @@ fine-celled deck, not smooth mounds.
   fills in under overhangs: 21 within 100 km, on 8 towers, the nearest the 33rd tower from the start.
 - **Creases drawn as dark lines** (the port's e.1 review, 2026-12-20, first in every round; the veins
   on sunlit towers gone with e.2, the octaves' shadow of the domes beside a point; the sea's spots
-  seen from above, the shade's navy and khaki left, first in e.2's review): thin
+  seen from above, the shade's navy and khaki left, first in e.2's review; e.3 lifted the shade, and
+  every sunlit billow a flat disc ringed by a dark crease was named first after the shape): thin
   dark rings round every dome of the sea's heaps seen at a grazing angle (a quilt, leopard spots,
   dried mud), veins on lit faces. The packed domes meet in V-shaped creases; the photographs' are
   hollows wider than deep, full of light. The light's terms each turned off left them (Decisions,
