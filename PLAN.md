@@ -235,10 +235,16 @@ the sun's first scattering at each point drawn as now. Tested first in the trace
 (`render.mjs --grid`): the sun's first scattering exact, the rest read from a path-traced grid. **At
 128 m, the engine's near cells, the look holds** in all three views (sun beside, behind, against:
 1.9 to 3.3 levels from the exact frames on average, the light at the median 0.93 to 0.99 of theirs);
-at 256 m the creases between billows go dark with the sun behind. Not tested: the engine's own first
-scattering, and a grid made cheaply (path traced, 14 minutes for one cloud). Next: a cheap solve of
-the grid in the bench, held to the path-traced one; then the port. In full: prototype/README.md,
-step 5e. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
+at 256 m the creases between billows go dark with the sun behind. Path traced, the grid took 14
+minutes for one cloud; **made by a solve** (`--gridfast`, the same day: the cells' mean extinction, the
+sun's beam marched in, the light it leaves diffusing between cells, a gather from 32 directions, three
+rounds with each face taking in what the air beside it gathered) **1.5 seconds, the look kept**: 2.7
+to 3.8 levels from the exact frames (the traced grid's 1.9 to 3.3), a little flatter (the shade
+between towers lighter, creases softer). What it took, and why each: prototype/README.md, step 5e.
+Next: the port, the grid baked with the near levels in place of the gains, the octaves past the
+first, the diffusion's fall, the sea's bounce and most of the domes' own light; untested there: the
+engine's own first scattering, its cells' extinction from its field and skin, the solve's cost on a
+whole level and as blocks stream. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
 motion; old cloud frayed.
 

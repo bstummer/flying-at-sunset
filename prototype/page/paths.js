@@ -121,6 +121,108 @@ export async function gridBake(o) {
   stand?.destroy();
   return `baked a light grid of ${g.dims.join(' x ')} points ${g.cell} m apart, ${o.paths} paths a point, in ${((performance.now() - t0) / 1000).toFixed(1)} s (${dispatches} dispatches)`;
 }
+// a buffer's bytes read back (an ArrayBuffer)
+async function readBuffer(buffer, offset, size) {
+  const b = dev.createBuffer({ size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+  const enc = dev.createCommandEncoder();
+  enc.copyBufferToBuffer(buffer, offset, b, 0, size);
+  dev.queue.submit([enc.finish()]);
+  await b.mapAsync(GPUMapMode.READ);
+  const out = b.getMappedRange().slice(0);
+  b.unmap(); b.destroy();
+  return out;
+}
+// The light grid by a solve (shaders/chunks/grid-fast.wgsl), in place of gridBake's paths: o as gridBake's, its grid with
+// skip (m: a field distance past which a cell holds no cloud), solve (iterations a solve: the first with the open sky's
+// light alone, the next with the deck's light it gave), rounds (of the solve, the source and the gather, each round's
+// faces taking in what the last gathered), fwd (the share of the light the sun's beam keeps as scattered forward; g), fill
+// (1: that forward light by how full of cloud a cell is), omega, thr (the least extinction of a solved cell, 1/m), dirs
+// (the gather's), step (m) -> what it took, pass by pass
+export async function gridFast(o) {
+  const M = await prepare(o.medium), P = o.piece, g = o.grid;
+  if (!P || !skyTexture) throw new Error('the light grid is made in the piece\'s light (setSky first)');
+  lightGrid?.buffer.destroy();
+  const n = g.dims[0] * g.dims[1] * g.dims[2], S = GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC;
+  lightGrid = { ...g, buffer: dev.createBuffer({ size: n * 48, usage: S }) };
+  const sig = dev.createBuffer({ size: n * 4, usage: S }), beam = dev.createBuffer({ size: n * 4, usage: S });
+  const phi = dev.createBuffer({ size: n * 16, usage: S }), skyJ = dev.createBuffer({ size: 96, usage: S });
+  const src = dev.createBuffer({ size: n * 16, usage: S }), gat = dev.createBuffer({ size: n * 112, usage: S });
+  const base = { 0: pathUniforms({ ...o, first: 0 }, M, 0), 1: M.texture, 2: common.mips, 3: M.domes, 4: M.forPaths[0], 5: M.forPaths[1],
+    6: skyTexture, 7: skySampler, 13: lightGrid.buffer, 16: sig, 17: beam, 18: phi, 19: skyJ, 20: src, 21: gat };
+  // (the bindings each pass reads: a layout made from the shader has those alone)
+  const USES = { csSky: [6, 7, 19], csDensity: [0, 1, 2, 3, 4, 5, 12, 15, 16], csBeam: [0, 1, 2, 12, 15, 16, 17],
+    csSolve: [0, 12, 15, 16, 17, 18, 19, 21], csSource: [0, 12, 15, 16, 17, 18, 20], csGather: [0, 1, 2, 6, 7, 12, 13, 15, 16, 20, 21] };
+  let deck = [0, 0, 0];
+  const group = async (entry, run, parity = 0) => {
+    const pipeline = await computePipeline('grid-fast-field', entry), r = [];
+    for (const b of USES[entry]) r[b] = b === 12 ? gridUniforms(g, run, [g.lim, 0, 0, 0])
+      : b === 15 ? new Float32Array([o.omega, parity, o.thr, o.dirs, g.skip, o.step, o.fwd ?? o.medium.g, o.fill ?? 0, ...deck, 0]) : base[b];
+    return { pipeline, b: bind(pipeline, r) };
+  };
+  const dispatch = (enc, { pipeline, b }, groups) => {
+    const cp = enc.beginComputePass();
+    cp.setPipeline(pipeline);
+    cp.setBindGroup(0, b.group);
+    cp.dispatchWorkgroups(groups);
+    cp.end();
+  };
+  const once = async (gr, groups) => {
+    const enc = dev.createCommandEncoder();
+    dispatch(enc, gr, groups);
+    dev.queue.submit([enc.finish()]);
+    await dev.queue.onSubmittedWorkDone();
+    gr.b.free();
+  };
+  // a pass over every cell in chunks sized so that one takes ~0.2 s
+  const chunked = async (entry) => {
+    let chunk = 16384;
+    for (let first = 0; first < n;) {
+      const count = Math.min(chunk, n - first), ts = performance.now();
+      await once(await group(entry, [first, count, 0, 0]), Math.ceil(count / 64));
+      first += count;
+      const dt = performance.now() - ts;
+      chunk = dt > 400 ? Math.max(1024, chunk >> 1) : dt < 100 ? Math.min(1 << 22, chunk * 2) : chunk;
+    }
+  };
+  const solve = async (iterations) => {
+    const red = await group('csSolve', [0, n, 0, 0], 0), black = await group('csSolve', [0, n, 0, 0], 1), groups = Math.ceil(n / 64);
+    for (let it = 0; it < iterations; it += 25) {
+      const enc = dev.createCommandEncoder();
+      for (let k = 0; k < Math.min(25, iterations - it); k++) { dispatch(enc, red, groups); dispatch(enc, black, groups); }
+      dev.queue.submit([enc.finish()]);
+      await dev.queue.onSubmittedWorkDone();
+    }
+    red.b.free(); black.b.free();
+  };
+  const took = [];
+  let t = performance.now();
+  const lap = (what) => { const now = performance.now(); took.push(`${what} ${((now - t) / 1000).toFixed(2)} s`); t = now; };
+  await once(await group('csSky', [0, 0, 0, 0]), 1); lap('sky');
+  await chunked('csDensity'); lap('density');
+  await chunked('csBeam'); lap('beam');
+  await solve(o.solve); lap('solve');
+  // the deck's light upward, from its top cell in a corner of the grid (far from the cloud): what leaves its top face by
+  // Marshak's condition, as an even radiance
+  {
+    const [nx, ny] = g.dims, h = g.cell;
+    const sigs = new Float32Array(await readBuffer(sig, 0, n * 4));
+    let top = -1;
+    for (let y = 0; y < ny; y++) if (sigs[nx * y + 1 + nx * ny] >= o.thr) top = y;
+    if (top < 0) throw new Error('the grid\'s corner holds no deck');
+    const at = 1 + nx * (top + ny * 1), s = sigs[at], D = 1 / (3 * s * (1 - o.medium.g));
+    const p = new Float32Array(await readBuffer(phi, at * 16, 16)), J = new Float32Array(await readBuffer(skyJ, 2 * 16, 16));
+    deck = [0, 1, 2].map((c) => { const F = (p[c] - 4 * J[c]) / (h / (2 * D) + 2); return (J[c] + F) / Math.PI; });
+    took.push(`the deck's light ${deck.map((v) => v.toFixed(3)).join(', ')} (its top cell ${top}, extinction ${s.toFixed(4)})`);
+  }
+  for (let r = 0; r < o.rounds; r++) {
+    await solve(o.solve); lap(r ? `solve, round ${r + 1}` : 'solve with the deck');
+    await chunked('csSource');
+    await chunked('csGather'); lap('source and gather');
+  }
+  for (const b of [sig, beam, phi, skyJ, src, gat]) b.destroy();
+  return `made a light grid of ${g.dims.join(' x ')} points ${g.cell} m apart by a solve: ${took.join('; ')}`;
+}
+
 // a grid baked before (its sums, gridSums') put back: o { min, cell, dims, lim }, its bytes handed over by the runner in
 // pieces (window.__gridSlab: first byte, bytes -> base64)
 export async function gridLoad(o) {

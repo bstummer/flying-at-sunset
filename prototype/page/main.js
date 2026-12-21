@@ -6,6 +6,7 @@
 //   setSky(sky)       the piece's sky, for paths in its light
 //   setSea(sea)       the world's sea for paths in its light, in place of the flat deck (null: the deck again)
 //   gridBake(options) the light past the sun's first scattering baked into a grid, for paths({ approx }) (paths.js)
+//   gridFast(options) the same grid by a solve (shaders/chunks/grid-fast.wgsl)
 //   gridLoad(grid)    a grid baked before, put back
 //   gridSums()        that grid's sums, raw
 // Pixels come back as base64 text.
@@ -15,12 +16,12 @@ import { makeCommon } from './common.js';
 import { bake } from './bake.js';
 import { surface } from './surface.js';
 import { march } from './march.js';
-import { paths, setSky, setSea, gridBake, gridLoad, gridSums } from './paths.js';
+import { paths, setSky, setSea, gridBake, gridFast, gridLoad, gridSums } from './paths.js';
 
 try {
   await init();
   await makeCommon();
-  window.bench = { bake, surface, march, paths, setSky, setSea, gridBake, gridLoad, gridSums };
+  window.bench = { bake, surface, march, paths, setSky, setSea, gridBake, gridFast, gridLoad, gridSums };
   window.__ready = true;
 } catch (e) {
   console.error('the page did not start: ' + e.message);

@@ -810,6 +810,45 @@ first.
      to two 16-bit numbers a cell, the sun's light and the sky's, their colours known: 31 to 62 MB),
      in place of the gains, the octaves past the first, the diffusion's fall, the sea's bounce and
      most of the domes' own light.
+     **The grid by a solve: 1.5 seconds, the look kept** (2026-12-21; `out/gf-9f/`, `gf-9b/`; the
+     sheets `f9-summary.png` and scripts in `screenshots/session-tools/gt/`: `gridcmp.mjs` point by
+     point against the traced grid, `gridslice.mjs`, `profile.mjs`). `render.mjs --grid 128 --gridfast`
+     makes the same grid without paths (`page/shaders/chunks/grid-fast.wgsl`), in the similar cloud
+     (extinction times 1 - g, scattering evenly, as the tracer's paths go on after their twelfth
+     scattering) on the grid's own cells: each cell's mean extinction (the domes in it), the sun's
+     beam marched in once, the light it leaves diffusing between cells (the diffusion equation,
+     Marshak's condition on faces to open air, 100 iterations of red-black over-relaxation), and a
+     gather from 32 directions at each point of what the cells send it and the sky or the deck past
+     them, with the light the beam holds scattered forward; three rounds, each round's faces taking in
+     the light the air beside them gathered. For the best cloud's 128 m grid (2.4 million cells,
+     495,000 points gathered) 1.5 s on the laptop's NVIDIA, where its paths took 834 s; no noise.
+     - **The frames**, drawn from it as from the traced grid, against the exact frames: 3.8 (sun
+       beside), 3.8 (behind) and 2.7 (against) levels off on average, where the traced grid's were
+       2.6, 3.3 and 1.9; the light at the 10th, 50th and 90th percentiles 0.82/0.99/1.20,
+       0.87/1.03/1.23 and 0.93/1.01/1.11 of the exact's. The look holds in all three; a little
+       flatter than the traced grid's: with the sun beside the shade between the towers lighter, with
+       it behind the creases softer.
+     - **Point by point**: above the deck, each fifth of the traced grid's brightness at 0.95 to 1.03
+       of it at the median, 0.78 to 1.25 at the 10th and 90th percentiles; its colour the traced
+       grid's (blue over red 0.76 at the median). The sunlit cells of thin cloud at the surface 1.11.
+     - **What it took**, each from a fault the traced grid showed: the beam dimmed by each cell's own
+       extinction, so that what it loses there is that cell's source (blended from the cells round
+       it, most of the sun's light was lost in cells of open air); a cell with any cloud in it
+       diffusing as the cloud, its domes dense (as a thin haze their light left at once: the sunlit
+       side 0.6 of the traced grid's); at the cloud's edge, the gather taking the cloud's light
+       weighted by extinction; each face taking in what the air beside it gathered from the
+       hemisphere it looks into, not the open sky's (the shaded side had been too bright, the sunlit
+       too dark; the gathered light's mean and flux in place of the hemisphere made it too bright);
+       the light scattered forward by how full of cloud a cell is (a few domes dim the beam by lumps
+       it mostly passes between). The similar cloud's beam (the share g kept forward) over
+       delta-Eddington's (g squared: 10% dark everywhere). The grid's light leaving evenly (`iso`)
+       is nearer the exact frames than weighted forward: three numbers a cell.
+     What is left for the port: the engine's own first scattering, still untested; its cells'
+     extinction from its own field and skin; and the cost on its levels, a whole near level (7.3
+     million cells) about three of these, more on integrated graphics: once per block as the world
+     streams, the light reaching kilometres, so a block's grid solved again with its neighbours,
+     from the last solve. The flatness, if it shows in the engine: a 64 m solve, or the surface's
+     cells as lumps.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders
@@ -832,7 +871,7 @@ scene.mjs             Disney's scene (camera, sun, medium), its picture's sky, t
 research.md           the survey of the sources before the prototype (2026-11-27): background, its recommendation overtaken
 cloud/                a generated cloud, in Node: its mass (mass.mjs), its bake and its medium (recipe.mjs)
 page/                 the WebGPU page render.mjs drives: the bake, the three renderers, their shaders, the baked light's
-                      test (paths-grid.wgsl)
+                      test (paths-grid.wgsl) and its grid by a solve (grid-fast.wgsl)
 lib/                  the page in headless Chromium (page.mjs), a path-traced frame developed (develop.mjs), the piece's light
                       (piece.mjs) and its post, copied (piece-post.mjs), the cheap light's fit, an EXR read (exr.mjs)
 tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
@@ -902,6 +941,8 @@ node prototype/render.mjs paths s5-world --light piece --seeds 5 --cell 128 --vi
 node prototype/render.mjs paths gt-128 --light piece --seeds 5 --cell 128 --views 0:2600:0.8,300:2600:0.8 --fovx 74 --size 960x540 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5 --grid 128 --gridpaths 512 --exposure 10 --exact prototype/out/r7-T-near
 node prototype/render.mjs paths gt-exact-back --light piece --seeds 5 --cell 128 --views 60:2600:1 --fovx 50 --size 648x360 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5
 node prototype/render.mjs paths gt-128-back --light piece --seeds 5 --cell 128 --views 60:2600:1 --fovx 50 --size 648x360 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5 --gridfrom prototype/out/gt-128 --exposure 10 --exact prototype/out/gt-exact-back
+# ... the same grid by a solve (1.5 s), and the views from it
+node prototype/render.mjs paths gf-9f --light piece --seeds 5 --cell 128 --views 0:2600:0.8,300:2600:0.8 --fovx 74 --size 960x540 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5 --grid 128 --gridfast --exposure 10 --exact prototype/out/r7-T-near
 
 # the engine's light against the tracer's, like for like (step 4c): a view of the piece, its tower and its sea, the same
 # from the same camera in the tracer, and the two compared (npm run build first)

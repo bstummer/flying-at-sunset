@@ -37,7 +37,8 @@
 // default 512; its sums kept as grid.f32), and each view drawn from it three ways, <name>-iso, -p1 and -p1h (the grid's
 // light leaving evenly, by the phase function's first moment, by half of it); --exposure: theirs fixed, else the meter's;
 // --exact dir: the paths that meet the sea first not traced, the exact frame of the same name in dir giving theirs;
-// --gridfrom dir: the grid of an earlier --grid run (its grid.f32 and grid.json) in place of a bake.
+// --gridfrom dir: the grid of an earlier --grid run (its grid.f32 and grid.json) in place of a bake; --gridfast [--solve N]
+// [--rounds R] [--fwd F] [--nofill] [--omega W] [--dirs K]: the grid made by a solve in place of paths (page/shaders/chunks/grid-fast.wgsl).
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -249,9 +250,15 @@ try {
       const dims = min.map((v, i) => Math.floor((max[i] - v) / gridCell) + 1);
       const m = fieldMedium, domeAll = m.domes ? (m.domeH ?? 0.45) * m.domes[0] * (1 - Math.pow(1 / 2.3, m.domes[1])) / (1 - 1 / 2.3) : 0;
       const lim = 0.6 * (m.noise1[0] + m.noise2[0]) + 0.62 * domeAll + 2 * Math.sqrt(3) * gridCell;
-      const v0 = cameraOf(views[0], cloud);
-      console.log('  ' + await page.evaluate((o) => window.bench.gridBake(o), { medium, cam: v0.cam, look: v0.look, up: v0.up, fovx: fovx(v0), w: W, h: H, sun,
-        ...PATHS, ...par, piece: piece.uniforms, grid: { min, cell: gridCell, dims, lim }, paths: +opt('gridpaths', 512), per: 4 }));
+      const v0 = cameraOf(views[0], cloud), common = { medium, cam: v0.cam, look: v0.look, up: v0.up, fovx: fovx(v0), w: W, h: H, sun, ...PATHS, ...par, piece: piece.uniforms };
+      if (args.includes('--gridfast')) {
+        // (a field distance past which a cell holds no cloud: the domes' reach and most of a cell's diagonal)
+        const skip = lim - 2 * Math.sqrt(3) * gridCell + 1.75 * gridCell;
+        console.log('  ' + await page.evaluate((o) => window.bench.gridFast(o), { ...common, grid: { min, cell: gridCell, dims, lim, skip },
+          solve: +opt('solve', 100), rounds: +opt('rounds', 3), fwd: opt('fwd', null) == null ? undefined : +opt('fwd'), fill: args.includes('--nofill') ? 0 : 1, omega: +opt('omega', 1.9), thr: 1e-3, dirs: +opt('dirs', 32), step: gridCell / 2 }));
+      } else {
+        console.log('  ' + await page.evaluate((o) => window.bench.gridBake(o), { ...common, grid: { min, cell: gridCell, dims, lim }, paths: +opt('gridpaths', 512), per: 4 }));
+      }
       const g = bytes(await page.evaluate(() => window.bench.gridSums()));
       writeFileSync(join(out, 'grid.f32'), g);
       writeFileSync(join(out, 'grid.json'), JSON.stringify({ min, cell: gridCell, dims, lim, paths: +opt('gridpaths', 512), layout: 'three vec4f a point: (light, paths), (luminance x direction, luminance), (luminance^2, 0, 0, 0)' }));

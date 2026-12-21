@@ -19,10 +19,11 @@ async function shaderModule(name) {
   for (const m of (await module.getCompilationInfo()).messages) console.log(`WGSL ${name}:${m.lineNum}:${m.linePos} ${m.type} ${m.message}`);
   return module;
 }
-// a compute shader's pipeline (entry point cs), made once
-export async function computePipeline(name) {
-  if (!pipelines.has(name)) pipelines.set(name, await dev.createComputePipelineAsync({ layout: 'auto', compute: { module: await shaderModule(name), entryPoint: 'cs' } }));
-  return pipelines.get(name);
+// a compute shader's pipeline (entry point cs, or `entry`), made once
+export async function computePipeline(name, entry = 'cs') {
+  const key = entry === 'cs' ? name : `${name}:${entry}`;
+  if (!pipelines.has(key)) pipelines.set(key, await dev.createComputePipelineAsync({ layout: 'auto', compute: { module: await shaderModule(name), entryPoint: entry } }));
+  return pipelines.get(key);
 }
 // a fullscreen shader's pipeline (entry points vs and fs, or `entry`), made once; `sum`: its targets add what is drawn to
 // what is there; `targets`: how many it draws into, all of one format
