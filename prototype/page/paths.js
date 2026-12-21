@@ -115,7 +115,7 @@ export async function gridBake(o) {
       dispatches++;
       first += count;
       const dt = performance.now() - ts;
-      chunk = dt > 400 ? Math.max(256, chunk >> 1) : dt < 100 ? Math.min(1 << 22, chunk * 2) : chunk;
+      chunk = dt > 400 ? Math.max(256, chunk >> 1) : dt < 100 ? Math.min(65535 * 64, chunk * 2) : chunk;
     }
   }
   stand?.destroy();
@@ -137,7 +137,8 @@ async function readBuffer(buffer, offset, size) {
 // light alone, the next with the deck's light it gave), rounds (of the solve, the source and the gather, each round's
 // faces taking in what the last gathered), fwd (the share of the light the sun's beam keeps as scattered forward; g), fill
 // (1: that forward light by how full of cloud a cell is), omega, thr (the least extinction of a solved cell, 1/m), dirs
-// (the gather's), step (m) -> what it took, pass by pass
+// (the gather's), step (m), deckLight (optional: the deck's light given, rgb, in place of what its top cell gives: a cell
+// holding a sliver of its top gave half) -> what it took, pass by pass
 export async function gridFast(o) {
   const M = await prepare(o.medium), P = o.piece, g = o.grid;
   if (!P || !skyTexture) throw new Error('the light grid is made in the piece\'s light (setSky first)');
@@ -181,18 +182,26 @@ export async function gridFast(o) {
       await once(await group(entry, [first, count, 0, 0]), Math.ceil(count / 64));
       first += count;
       const dt = performance.now() - ts;
-      chunk = dt > 400 ? Math.max(1024, chunk >> 1) : dt < 100 ? Math.min(1 << 22, chunk * 2) : chunk;
+      chunk = dt > 400 ? Math.max(1024, chunk >> 1) : dt < 100 ? Math.min(65535 * 64, chunk * 2) : chunk;
     }
   };
   const solve = async (iterations) => {
-    const red = await group('csSolve', [0, n, 0, 0], 0), black = await group('csSolve', [0, n, 0, 0], 1), groups = Math.ceil(n / 64);
+    // (in parts of at most 65535 workgroups, a dispatch's most along x: a 32 m grid has more cells than one covers)
+    const part = 65535 * 64, parts = [];
+    for (let first = 0; first < n; first += part) {
+      const count = Math.min(part, n - first);
+      parts.push({ red: await group('csSolve', [first, count, 0, 0], 0), black: await group('csSolve', [first, count, 0, 0], 1), groups: Math.ceil(count / 64) });
+    }
     for (let it = 0; it < iterations; it += 25) {
       const enc = dev.createCommandEncoder();
-      for (let k = 0; k < Math.min(25, iterations - it); k++) { dispatch(enc, red, groups); dispatch(enc, black, groups); }
+      for (let k = 0; k < Math.min(25, iterations - it); k++) {
+        for (const p of parts) dispatch(enc, p.red, p.groups);
+        for (const p of parts) dispatch(enc, p.black, p.groups);
+      }
       dev.queue.submit([enc.finish()]);
       await dev.queue.onSubmittedWorkDone();
     }
-    red.b.free(); black.b.free();
+    for (const p of parts) { p.red.b.free(); p.black.b.free(); }
   };
   const took = [];
   let t = performance.now();
@@ -204,15 +213,21 @@ export async function gridFast(o) {
   // the deck's light upward, from its top cell in a corner of the grid (far from the cloud): what leaves its top face by
   // Marshak's condition, as an even radiance
   {
-    const [nx, ny] = g.dims, h = g.cell;
+    const [nx, ny, nz] = g.dims, h = g.cell;
     const sigs = new Float32Array(await readBuffer(sig, 0, n * 4));
-    let top = -1;
-    for (let y = 0; y < ny; y++) if (sigs[nx * y + 1 + nx * ny] >= o.thr) top = y;
-    if (top < 0) throw new Error('the grid\'s corner holds no deck');
-    const at = 1 + nx * (top + ny * 1), s = sigs[at], D = 1 / (3 * s * (1 - o.medium.g));
+    // (of the four corners' columns the one whose cloud reaches least high, and in it the top cell at the sea's top: a grid
+    // kept to a box, render.mjs --gridbox, can have a turret in a corner, whose cells stood for the deck's)
+    let best = null;
+    for (const [cx, cz] of [[1, 1], [nx - 2, 1], [1, nz - 2], [nx - 2, nz - 2]]) {
+      let hi = -1, top = -1;
+      for (let y = 0; y < ny; y++) if (sigs[cx + nx * (y + ny * cz)] >= o.thr) { hi = y; if (g.min[1] + y * h <= P.deck[1] + 0.5 * h) top = y; }
+      if (top >= 0 && (!best || hi < best.hi)) best = { hi, top, at: cx + nx * (top + ny * cz) };
+    }
+    if (!best) throw new Error('the grid\'s corners hold no deck');
+    const { top, at } = best, s = sigs[at], D = 1 / (3 * s * (1 - o.medium.g));
     const p = new Float32Array(await readBuffer(phi, at * 16, 16)), J = new Float32Array(await readBuffer(skyJ, 2 * 16, 16));
-    deck = [0, 1, 2].map((c) => { const F = (p[c] - 4 * J[c]) / (h / (2 * D) + 2); return (J[c] + F) / Math.PI; });
-    took.push(`the deck's light ${deck.map((v) => v.toFixed(3)).join(', ')} (its top cell ${top}, extinction ${s.toFixed(4)})`);
+    deck = o.deckLight ?? [0, 1, 2].map((c) => { const F = (p[c] - 4 * J[c]) / (h / (2 * D) + 2); return (J[c] + F) / Math.PI; });
+    took.push(`the deck's light ${o.deckLight ? 'given, ' : ''}${deck.map((v) => v.toFixed(3)).join(', ')} (its top cell ${top}, extinction ${s.toFixed(4)})`);
   }
   for (let r = 0; r < o.rounds; r++) {
     await solve(o.solve); lap(r ? `solve, round ${r + 1}` : 'solve with the deck');
@@ -255,10 +270,13 @@ export async function paths(o) {
   const { w, h } = o;
   const P = o.piece;
   if (P && !skyTexture) throw new Error('the piece\'s light needs its sky first (setSky)');
-  if (o.approx && !lightGrid) throw new Error('a frame from the light grid needs the grid first (gridBake)');
+  if ((o.approx || o.split === 'hybrid') && !lightGrid) throw new Error('a frame from the light grid needs the grid first (gridBake)');
   let stand = null;
-  // (o.approx: the frame from the light grid, three ways: shaders/chunks/paths-grid.wgsl)
-  const pipeline = o.approx ? await drawPipeline('paths-grid-' + M.shader, 'rgba16float', true, TARGETS, 'fsApprox')
+  // (o.approx: the frame from the light grid, three ways: shaders/chunks/paths-grid.wgsl; o.split: the light by how many
+  // times it scattered, 'orders', or the first scatterings exact and the rest the grid's, 'hybrid': shaders/chunks/paths-split.wgsl)
+  const targets = o.split ? 4 : TARGETS;
+  const pipeline = o.split ? await drawPipeline('paths-split-' + M.shader, 'rgba16float', true, 4, o.split === 'orders' ? 'fsOrders' : 'fsHybrid')
+    : o.approx ? await drawPipeline('paths-grid-' + M.shader, 'rgba16float', true, TARGETS, 'fsApprox')
     : await drawPipeline((P ? 'paths-piece-' : 'paths-') + M.shader, 'rgba16float', true, TARGETS);
   const resources = (s) => {
     const r = [pathUniforms(o, M, s), M.texture, common.mips, M.domes ?? null, ...M.forPaths];
@@ -266,13 +284,13 @@ export async function paths(o) {
       r[6] = skyTexture; r[7] = skySampler;
       r[8] = seaTexture ?? (stand ??= standIn()); r[9] = seaMax ?? (stand ??= standIn()); r[10] = common.domes; r[11] = common.repeat;
     }
-    if (o.approx) { r[12] = gridUniforms(lightGrid, [0, 0, 0, 0], [lightGrid.lim, o.medium.g, o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
+    if (o.approx || o.split === 'hybrid') { r[12] = gridUniforms(lightGrid, [0, 0, 0, 0], [lightGrid.lim, o.medium.g, o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
     return r;
   };
   // strips of about 90 000 pixels (a strip outlasting the GPU's watchdog fails the frame; a small frame cut as finely waits
   // on its longest path strip after strip, and leaves the GPU idle)
   const strips = Math.max(1, Math.ceil(w * h / (o.strip ?? 90000)));
-  const sums = await sumFrames(pipeline, w, h, o.samples, strips, resources, TARGETS);
+  const sums = await sumFrames(pipeline, w, h, o.samples, strips, resources, targets);
   let raw = '';
   for (const sum of sums) { raw += atob(await readBack(sum, w, h, 8)); sum.destroy(); }
   stand?.destroy();

@@ -870,6 +870,51 @@ first.
      own (`close`'s flank an even wall, `belly` and `start`'s backlit tower a grey-blue card, `side`'s
      sea pillows); `giant`'s body takes the gold into its shade. Next there: each dome's own light near
      the camera, on top of the grid.
+     **The light split by scatterings: the form is in light that has diffused, and the grid can't
+     hold it near the camera** (2026-12-21; `out/sp-*`; the sheets `summary-close.png` and
+     `orders-*.png` in `screenshots/session-tools/split/`, with the runs' scripts). Measured before
+     guessing again in the engine. The best cloud (seed 5) from 8 km off its face with the sun beside
+     and behind, from 1 to 2 km with each (`0:2600:0.45`, `300:2600:0.55`), and against the light;
+     each frame twice, 128 samples from independent numbers (`render.mjs --first`), so that
+     `tools/split.mjs` measures a frame's pattern without its grain (the product of the two halves'
+     band-passed light keeps what both draw), at 3-9, 9-25 and 25-75 px. `render.mjs --orders` splits
+     a frame's light by how many times it scattered (`page/shaders/chunks/paths-split.wgsl`);
+     `--hybrid` follows the first 1, 2, 3, 5 collisions exactly and reads the rest from a grid there
+     (the paths that meet the sea first: the exact frame's).
+     - **What the camera sees has scattered many times.** In the tracer's phase function (and the
+       engine's: g 0.877, a scattering turns the light by about 30°), the light that scattered one to
+       three times is 2.6 to 3.9% of the cloud's light with the sun beside or behind, near and close;
+       four times or more 96 to 97%, and that draws 81 to 99% of the pattern at every scale (sun
+       behind 95 to 99%, beside 81 to 91%). Alone, the first scatterings draw crisp sun and black shadow
+       on every dome, popcorn and plaster (what the engine's old per-pixel dome light imitated); the soft
+       rounding of each billow is light that has diffused through its outer tens of metres
+       (`<view>-orders.png`: all, once, two or three times, more, each in grey at one mean). Against the
+       light the first three are 7% of the light and draw 59% of the finest pattern, the rims (the
+       trace's first scattering already has them), the body again the rest.
+     - **The engine's flatness is the grid's**: the exact first scattering and this bench's own 128 m
+       solve (`out/gf-9f`) go as flat up close as the engine's frames. Of the exact frame's pattern
+       (fine / mid / coarse) this split gets wrong 0.53 / 0.38 / 0.33 at 1 to 2 km with the sun behind,
+       0.63 / 0.46 / 0.41 beside; at 8 km 0.54 / 0.35-0.40 / 0.12-0.14 (the coarse holds, as the grid
+       test found). Exact scatterings help slowly: three 0.34-0.44 / 0.29-0.35 / 0.11-0.33, five
+       0.26-0.36 / 0.25-0.31 / 0.10-0.27; at the engine's medium, with its own grid, five 0.20-0.23 at
+       the finest. Against the light three take the finest from 0.49 to 0.29 (the rims).
+     - **The engine's medium** (0.07, its edge: `--medium extinction=0.07,edge0=0.5,edge=40`) in the
+       exact light: the pattern 0.80-0.86 / 0.87-0.92 / 0.91-0.97 as strong as the best cloud's,
+       against the light 1.03 to 1.16. A tenth to a fifth of the form, not most of it.
+     - **A finer solve near the camera** (`--gridbox`: the close view's near cloud, 6.2 km a side;
+       each its first scattering exact): 128 m 0.70 / 0.64 / 0.59 wrong, 64 m 0.69 / 0.61 / 0.54,
+       32 m 0.81 / 0.70 / 0.59 (the box's cut, where its sides keep the light in, costs all three
+       alike: the whole 128 m grid 0.53 / 0.38 / 0.33). 64 m rounds the billows a little; 32 m draws
+       dark rings and blotches round each, a pattern the exact light hasn't. Diffusion is the wrong
+       model in the surface's first tens of metres, where the light still runs mostly forward, and a
+       cell that fine resolves just that layer. (For these: the deck's light from the corner column
+       with the least cloud, `--decklight` to give it, since a cell holding a sliver of the deck's top
+       gave half; the solve dispatched in parts past 65535 workgroups.)
+     So neither the first scatterings per pixel, nor the engine's medium, nor a finer diffusion
+     grid gives the billows their form. Next here: light near the surface that is neither diffusion nor
+     exact paths, such as the grid's light gathered at the point through the exact medium (a few
+     directions, the grid's light read where it holds, inside, the medium's own attenuation on the
+     way: the solve's gather, done per pixel), held to these frames.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders
@@ -898,7 +943,9 @@ lib/                  the page in headless Chromium (page.mjs), a path-traced fr
 tools/                develop a frame again, measure a render against a reference, hold the tracer to Mitsuba's render and
                       the copied post to the piece and the tracer in the piece's light to the light's Monte Carlo (mc-check.mjs),
                       set an engine's frame and the tracer's side by side (like.mjs), measure how broad a
-                      body a tower stands on (shelf.mjs), cut a crop and lay pictures out on a sheet
+                      body a tower stands on (shelf.mjs), measure a frame's light by how many times it
+                      scattered and a variant's pattern against a reference's without the grain (split.mjs),
+                      cut a crop and lay pictures out on a sheet
 disney/               fetch Disney's cloud data, read its VDB into a density volume
 engine/               the piece's world for this bench: its towers as blobs, its sea as a height texture, a view of the
                       piece with its camera and its frame of linear light (capture.mjs), a tower taken out and a
@@ -964,6 +1011,15 @@ node prototype/render.mjs paths gt-exact-back --light piece --seeds 5 --cell 128
 node prototype/render.mjs paths gt-128-back --light piece --seeds 5 --cell 128 --views 60:2600:1 --fovx 50 --size 648x360 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5 --gridfrom prototype/out/gt-128 --exposure 10 --exact prototype/out/gt-exact-back
 # ... the same grid by a solve (1.5 s), and the views from it
 node prototype/render.mjs paths gf-9f --light piece --seeds 5 --cell 128 --views 0:2600:0.8,300:2600:0.8 --fovx 74 --size 960x540 --samples 256 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --mass shelf=2.5 --grid 128 --gridfast --exposure 10 --exact prototype/out/r7-T-near
+
+# the light split by how many times it scattered (step 5e): each frame in two halves of independent samples, then its
+# orders' shares and pattern; the first N collisions exact and the rest a grid's, against the exact frame (5 minutes a near
+# view and half at 128 samples; screenshots/session-tools/split/run*.sh for every run)
+node prototype/render.mjs paths sp-x15-a --orders --light piece --seeds 5 --cell 128 --mass shelf=2.5 --exposure 10 --medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85 --views 300:2600:0.55 --fovx 74 --size 960x540 --samples 128 --first 0
+node prototype/render.mjs paths sp-x15-b --orders ... --first 100000
+node prototype/tools/split.mjs orders prototype/out/sp-x15-a prototype/out/sp-x15-b
+node prototype/render.mjs paths sp-h15-a --hybrid --gridfrom prototype/out/gf-9f --exact prototype/out/sp-x15-b ... --first 0
+node prototype/tools/split.mjs against prototype/out/sp-x15-a prototype/out/sp-x15-b prototype/out/sp-h15-a prototype/out/sp-h15-b -n1,-n2,-n3,-n5
 
 # the engine's light against the tracer's, like for like (step 4c): a view of the piece, its tower and its sea, the same
 # from the same camera in the tracer, and the two compared (npm run build first)

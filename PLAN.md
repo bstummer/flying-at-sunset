@@ -263,14 +263,36 @@ broad shade it is flat**: a cell is 50 to 200 pixels near the camera, and no dom
 own: `close`'s sunlit flank an even peach wall, `start`'s backlit tower and `belly` a flat grey-blue
 card, `side`'s sea smooth pillows (the texture at `side` 10.4 → 2.9, at `close` 7.6 → 1.5), where
 `giant`'s body takes the diffused gold into its shade and the far towers keep their form. Grain lower
-in almost every view. Next: each dome's own light on top of the grid near the camera (a finer solve
-there, 64 or 32 m, or the surface's form at the point against its cell's), then a blind review
-against e.3; the bake spread over frames (now all of it in one frame, 0.75 to 0.8 s of the NVIDIA
+in almost every view. Next: the light near the camera (measured below: not a finer solve, not the
+first scatterings per pixel), then a blind review against e.3; the bake spread over frames (now all of it in one frame, 0.75 to 0.8 s of the NVIDIA
 laptop's GPU: a hitch; the trace 9 to 11% cheaper in the window, its sky taps gone); memory (210 MB
 for the solve, more than integrated graphics should give). The trace is two variants of one body
 (`chunks/trace-main.wgsl`): without `?grid` it reads the lit map, as e.3 (every view identical);
 with it the grid takes the lit map's texture (all sixteen are taken), and past the window the
 trace's own terms take an open sea's lit share.
+**Why the grid goes flat up close, measured** (2026-12-21, in the bench: prototype/README.md, step 5e;
+the sheets in `screenshots/session-tools/split/`). The best cloud's exact frames from 1 to 8 km and
+against the light, their light split by how many times it scattered, and frames whose first N
+collisions are exact and the rest the grid's:
+- **What the camera sees has scattered many times.** With the phase function of the tracer and the
+  engine (g 0.877), light that scattered one to three times is 2.6 to 3.9% of a cloud's light with
+  the sun beside or behind; four times or more 96 to 97%, drawing 81 to 99% of the light's pattern at
+  every scale. Alone, the first scatterings draw crisp sun and black shadow on every dome (popcorn,
+  plaster: what the engine's old per-pixel dome light imitated); the soft rounding of each billow is
+  light diffused through its outer tens of metres. Against the light the first three draw the rims,
+  which the trace's first scattering already has.
+- **The flatness is the grid's, not the port's**: the bench's own 128 m solve with the exact first
+  scattering goes as flat up close. Exact scatterings per pixel help slowly (five still leave a
+  quarter to a third of the pattern wrong at 1 to 2 km, each a march per pixel): **the first few
+  bounces per pixel are not the way** (ruled out by these numbers, 2026-12-21).
+- **The engine's medium** (0.07, its softer edge) costs a tenth to a fifth of the pattern in the
+  exact light: not the cause.
+- **A finer solve near the camera is not the way either**: 64 m rounds the billows a little; 32 m
+  draws dark rings round each billow that the exact light hasn't. Diffusion is the wrong model in
+  the surface's first tens of metres, where the light still runs mostly forward.
+Next, in the bench first: the near light that is neither diffusion nor exact paths, such as the
+grid's light gathered per pixel through the exact medium (a few directions from the point, the grid
+read inside where it holds, the medium's attenuation on the way), held to these frames.
 
 Legs 18 to 22 below come from a review of 2026-11-25 (every view at 960×540, two reviewers) and the
 author's answers: no view passed as a photograph; toward the sun four or five passed as paintings;
