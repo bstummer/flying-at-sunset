@@ -20,22 +20,22 @@
 // lights a surface near it, with variations deep in; how much light gets through it goes out with
 // the depth (the high layers lie behind it; the history keeps it, shaders/taau.wgsl), and
 // the depth the history is reprojected by is that of what shows through it.
-// Light (sunScatter, shaders/cloud.js, fitted to a Monte Carlo of the medium, tools/light/; then scaled for whole
-// clouds, which it gives about half the light a path tracer does: CLOUD_SUN_GAIN, CLOUD_SKY_GAIN, chunks/cloud.wgsl): all of
+// Light (sunScatter, shaders/cloud.js, fitted to a Monte Carlo of the medium, tools/light/; then set for whole clouds
+// against a path tracer's light on the same tower: CLOUD_SUN_GAIN, CLOUD_SKY_GAIN, DIFFUSE_FALL, chunks/cloud.wgsl): all of
 // it, the sky's too, taken as at a cloud's edge LIGHT_SKIN thick, whatever the outline's ramp (the
 // same at any resolution of the trace); lightPath marches 6 growing
-// steps toward the sun, the first with the view sample's detail (domes of metres shade
-// themselves), then on through its cloud's large shapes; other clouds' shadows
+// steps toward the sun, the first with the view sample's detail (which way a face turns, the
+// shadows of clouds near by), then on through its cloud's large shapes; other clouds' shadows
 // past its first ~90 m come from the sun map (render/sunmap.js: near ones as the march's own,
 // those past ~1.4 km a plain multiplier); past the map's window and past the march's reach, the
 // shadow volume's; multiple scattering by octaves
 // (Wrenninge) with a two-lobe HG phase (silver linings, the glare off the tops toward the sun);
 // diffusion (light soaking into the cloud where the path toward the sun leaves it, as squarely as
-// it came in there: a lit side's creases fill, a tower's shade gets a few % of its lit side); single
-// scattering through the skin's largest domes (their shadows), the higher orders and the diffusion
-// through the large shapes alone (light spreads ~100 m between scatterings: the domes lit as the
-// body under them, their creases luminous, a terminator broad); the
-// smallest billows' own faces toward the sun,
+// it came in there: a lit side's creases fill, a tower's shade gets light from its lit faces around);
+// all of the sun's light through the large shapes alone (light spreads ~100 m between scatterings:
+// the domes lit as the body under them, their creases luminous, a terminator broad), and the domes'
+// own light on top, their crowns brighter and creases darker by how far they stand out (gLumps, to
+// 1.5 pixels: cauliflower where they fade); the smallest billows' own faces toward the sun,
 // over 5 m, near the camera; sky light by which way the surface faces (one SDF tap 22 m above and
 // more far away, and the light march: blue zenith on tops, the sea below under bellies, warm where
 // the lit map has it in the sun, golden or violet sky on the sides; shade takes the sky's blue,

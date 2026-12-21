@@ -649,6 +649,65 @@ first.
      and Y for all of seed 3's. Bit 13 of the FNV hash hardly hears a name's last characters; the
      reviewer picked each letter about equally within each block. The scripts mix the hash first
      since.)
+     **e.2, the sun's light through the large shapes, the domes' own light: done** (2026-12-21;
+     the variants' frames `e2-<name>-*`, their sheets and scripts in `screenshots/session-tools/e2/`,
+     the key in `screenshots/keys/e2r1-key.txt`; the review's frames `e-base-*` (e.1), `e-U8-*`,
+     `e-KT8-*`).
+     - **Against the path tracer, like for like** (step 4c's tools on the target's t7near tower as
+       the world builds it now: `prototype/out/like-e1t7/`): the tracer's light on the tower runs 2.8
+       times from its darkest tenth to its brightest, e.1's 7 times; by distance the sun's light in
+       red and green 1.6 to 1.8 times the tracer's, the sky's blue as its. And at full size the
+       tracer's tower is cauliflower down to its smallest domes where e.1's is smooth lobes, dough:
+       the sizes the light's march leaves out showed only by their outlines, and under 4 pixels
+       faded. (The same at `giant` failed: the export's reach left out the near tower that fills the
+       frame.)
+     - **The veins round every billow** on a sunlit tower (`giant`; the creases' dark lines of e.1's
+       review, on the towers) were the octaves' shadow of the clouds past the point's own: taken
+       from the march through the skin, the next dome cast it (`?dbg=5` drew them; the diffusion and
+       the sky's light didn't).
+     - **So**: all of the sun's light through the large shapes (`chunks/cloud.wgsl`: `lowOrders` by
+       `ownL` and `otherL`; the sun map looked up as surely inside as their path is); the sun's gain
+       1.08 (1.8); the diffusion falling with depth at 0.03 where a slab's is 0.11 (`DIFFUSE_FALL`:
+       light diffusing in from the sunlit faces around reaches deep into a whole tower; outside
+       `tools/light/model.js`, as the gains); and the domes' own light (`gLumps`): the sizes the
+       march leaves out, and what fades of the two it sees, light a face's first metres by how far
+       they stand out of their mean, read at the pixel's mip, until a cell is 1.5 pixels. On the
+       target's tower the light is now 0.8 to 1.4 times the tracer's from its darkest tenth to its
+       brightest, by distance 0.9 to 1.2.
+     - **Tried and dropped**: the sun's light ×0.5 with the sky's ×1.2 to 1.5 (nearest the tracer in
+       the shade, but the frames lost their gold: `side`'s shade powder blue, `down`'s lit lobes
+       pink); each remaining term that lights a dome on its own turned off (the edge's leak, the
+       powder, the bulges' faces near the camera, the sky's facing by the large shapes and its shade
+       between domes), a profile three times softer and creases three times rounder in the tile
+       (the veins stayed through all of them; each changed little); the domes' own light from the
+       two largest sizes too (balls with dark creases again) or at twice the strength (crumpled
+       paper, blue creases); every size of dome on every face, the crown rule dropped (the reviewer
+       saw it as a twin of the build kept, and grain near the camera rose: `under` 0.10 → 0.37%,
+       `close` 0.43 → 0.64).
+     - **Reviewed blind** (one opus reviewer, the photographs first, the 21 scenes of e.1's full
+       review, three ways: e.1, the new light with every size everywhere, the new light with the
+       crown rule): the new light first in 16 of 21 (8 each), e.1 in 5; real 4.86 and 4.76 against
+       4.19, beautiful 5.57 and 5.62 against 5.52. e.1 kept near frames full of sunlit cloud, where
+       the domes' own light broke into spots. The crown rule is kept.
+     Measured (`screenshots/compare/e1-after_vs_e2-after/`): grain in flight lower in nearly every
+     view (`start` 0.36 → 0.26%, `skim`'s centre 1.11 → 0.08, `entry` 0.49 → 0.22, `giant` 0.95 →
+     0.55, `high2` 1.18 → 0.83, `mound` 0.52 → 0.23), higher only in `close`'s domes (0.06 → 0.10),
+     `belly` (0.32 → 0.35) and `down`'s billows (0.70 → 0.91); at rest `high2` 0.199% (0.263). The
+     shade lighter where a frame is mostly shade (`side` under luma 96 14.2% → 5.3%, its shade (86,
+     96,123) → (95,105,134); `mound` 36 → 25%). The trace +4 to +6% (`screenshots/cost/e2.json`),
+     the sun map and the bakes unchanged. The flights identical. The world as it was. `npm run
+     verify` passes; under its load the top-speed check had 31 of 5,728 frames over 50 ms, the
+     longest 567 ms.
+     What the review still names first: **the shade too dark and too saturated** (navy, cobalt,
+     slate like rock, khaki or olive in a tower's core), where the photographs' is a luminous mid
+     grey-blue; **creases drawn as marks** (pale spots ringed by dark grooves on the sunlit sea seen
+     from above, leopard or cobblestone; blue veins); every billow lit alike, no bright sunward
+     bulge to a turret; towers as columns of equal balls; neither relief the photographs' (the fine
+     one foam or sponge, the smooth one pillows), their crisp cauliflower on sunward tops over
+     softer bodies. Seen in all three ways: a lattice on `t3far`'s towers, the sun map's straight
+     shadow edge across a tower, smeared streaks on one wall. **Next in e**: the shade (lighter and
+     greyer: the sky's light in it and the sea's, the reviewer's one change), the sea's spots seen
+     from above, then the far towers.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders

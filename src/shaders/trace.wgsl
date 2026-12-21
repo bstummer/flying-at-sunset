@@ -156,7 +156,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   }
   if (own) {
     t = 0.0;
-    var lp = LightPath(0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.5);
+    var lp = LightPath(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.5);
     var nUp = 1.0;
     var openL = 1.0;
     var graze = 1.0;
@@ -341,9 +341,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     nSdf += 1.0;
     let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
     let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod);
-    // (how high the skin's domes rise here, and how far the sizes the light's march leaves out move
-    // the surface: cloudSDF's)
+    // (how high the skin's domes rise here, how far they stand out of their mean (their own light), and
+    // how far the sizes the light's march leaves out move the surface: cloudSDF's)
     let relief = gRelief;
+    let lumps = gLumps;
     let small = gSmall;
     // the billowy tops of the sea and everything piled on it have crisp outlines, about a pixel of
     // the trace wide (no wider: it would alias); the deep troughs of the sea are soft far away (near
@@ -515,7 +516,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         if (DBG && (u.dbgMode == 5 || u.dbgMode == 6)) { amb *= 0.0; }
         // (the cloud's light with a colour film's saturation: golden-hour orange on the lit faces, the
         // sky's blue in the shade; the air's veil keeps the sky's own colour)
-        let Lc = sunL * CLOUD_SUN_GAIN + amb * CLOUD_SKY_GAIN;
+        // (the domes' own light, their crowns and creases, in the face's first metres: chunks/cloud.wgsl's gLumps)
+        let lumpL = mix(1.0, clamp(1.0 + LUMP_LIGHT * lumps, 0.3, 1.7), exp(-pd / 30.0));
+        let Lc = (sunL * CLOUD_SUN_GAIN + amb * CLOUD_SKY_GAIN) * lumpL;
         Sn = vec4f(0.985 * max(mix(vec3f(luma(Lc)), Lc, CLOUD_SAT), vec3f(0.0)), dens * wl);
       }
     }

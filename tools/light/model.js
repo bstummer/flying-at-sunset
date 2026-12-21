@@ -5,9 +5,11 @@
 // traceAmbient). The sun map and the shadow volume are left out (no other cloud: past the march's
 // first three steps the shaders take other clouds from the sun map), and so is the trace's reuse of
 // a sample's light deeper in. The shaders march a second path through the large shapes alone, under
-// the skin's domes, for the higher orders and the diffusion (single scattering sees the domes): on
-// these shapes, which carry no skin, the two are one, so the model marches one. Keep it in step with
-// those shaders: it is what the reference (mc.js) judges.
+// the skin's domes, for all of the sun's light (the skin's path sets which way a face turns and the
+// shadows of clouds near by), and light the domes by their own relief: on these shapes, which carry no
+// skin, the two paths are one, so the model marches one. Left out as well, as the gains: the trace's
+// slower fall of the diffusion with depth on whole clouds (chunks/cloud.wgsl's DIFFUSE_FALL; here the
+// slab's 0.11). Keep it in step with those shaders: it is what the reference (mc.js) judges.
 //
 //   import { traceRadiance, traceUnder } from './model.js';
 //   traceRadiance(slab([0, 1, 0], 800), viewDir(180, 30), { edgeW: 2 })
@@ -74,7 +76,8 @@ export function lightPath(sdf, p, dView) {
   }
   return { own, other, otherD, nS, muN: sat(0.5 * nS + 0.5 * nL), muF: (gOut + 0.01) / (wOut + 0.02), near, d0 };
 }
-// sunScatter: the octaves, and diffusion by where the light came in, D mu^1.4 / (1 + 0.11 tau mu) (where
+// sunScatter: the octaves, and diffusion by where the light came in, D mu^1.4 / (1 + 0.11 tau mu) (a slab's
+// fall, two-stream; where
 // the light came in close by, mu the facing over 60 and 400 m; farther in, the slope where the path leaves)
 export function sunScatter(lp, far, ph, pw, depthIn) {
   const tau = lp.own + far[0], mu = Math.max(mix(lp.muF, lp.muN, lp.near), 1e-4);

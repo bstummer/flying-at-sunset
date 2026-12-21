@@ -199,7 +199,8 @@ For every change that can affect pixels:
 - The limits (`tools/measure.js`: banded and shimmering share of the frame) only warn; a warning is a
   question to look at the image, and a change that raises one says why when it is handed over. They are
   set for the default 960×540: sunlit rims made `high2` warn there just over (0.517% with the
-  port's c.3; 0.318% since d moved the start's world, and with it the view; 0.263% with e.1), more at smaller sizes
+  port's c.3; 0.318% since d moved the start's world, and with it the view; 0.263% with e.1, 0.199%
+  with e.2: below the limit), more at smaller sizes
   (PLAN.md, known issues). The measurements move with exposure, glow and the tone curve too: a change in them is
   a question for `shimmer.png` and `banding.png`, not a result.
 - After a deliberate change to the world, `node tools/world/fingerprint.js --write`, and say so in the
@@ -230,9 +231,10 @@ For every change that can affect pixels:
   it (a crease darker than an open top in both). The trace's light is `tools/light/model.js`, a
   copy of the shaders' (`sunScatter`, `lightPath`, the skin, the profile's depths, the sky light:
   `traceAmbient`): a change to those formulas changes it too, and `reference.js` says how far it
-  then is from a real cloud. On whole towers those formulas give about half the light a path tracer
-  gives the same tower (the prototype's step 4c, PLAN.md): the trace scales a cloud's light where it
-  sums it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN` in `chunks/cloud.wgsl`), outside what `model.js` copies.
+  then is from a real cloud. On whole towers those formulas don't give the light a path tracer
+  gives the same tower (the prototype's step 4c and the port's e.2, PLAN.md): the trace scales a cloud's light where it
+  sums it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN` in `chunks/cloud.wgsl`), and its diffusion falls slower
+  with depth there than through a slab (`DIFFUSE_FALL`), outside what `model.js` copies.
 - The checks test the piece, and the tools themselves: the streaming check compares the streamed
   volumes with a fresh start's texel by texel, and the errors check proves the tools hear a WebGPU
   validation error and a lost device.
