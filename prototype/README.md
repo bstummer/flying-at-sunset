@@ -939,12 +939,40 @@ first.
        0.58 / 0.40 / 0.26, against the grid's 0.53 / 0.38 / 0.33); from its points in the cloud alone, the
        edges go and the creases stay faint (0.61 / 0.42 / 0.27, 11% bright). The light a camera sees lies in the surface's first ~20 m
        and changes fast with depth there, where a store's points lie up to a cell's diagonal in.
-     So the light near the surface has to be made at the visible point itself: the first collision
-     exact, a few steps in the similar cloud for the billows' shading (and a few real ones for the
-     finest texture and the rims against the light), the coarse grid after. Per pixel that is a short
-     path a sample, each step a march toward the sun: for the engine a question of cost and grain
-     (few paths a pixel, the history to gather them, the sun's light from cheaper sources than a
-     march), to be tried there.
+     The similar paths above turned at the first collision, all of them, which was the fault: next.
+     **The light along the camera's ray: a formula in place of paths** (2026-12-22; `out/sp-d15-*`,
+     `sp-e15-*`, `sp-k15-*`, `sp-fit-*`, `sp-fits-*`; the crops `delta-behind.png`, `k-all.png` in
+     `screenshots/session-tools/split/`, the fits `fitlight.mjs`, `fitlight2.mjs` there). A scattering
+     sends the light on nearly straight, so what a camera sees of the light that wandered about in a
+     cloud comes from some way in along its ray, through a billow's edge from what lies behind it: turned
+     at the first collision, it all came from the surface's first metres and every fold was a hard-edged
+     disc. `render.mjs --delta` goes on along the ray in the similar cloud to where the light turns;
+     `--eddington` by delta-Eddington (a share g² straight on, the rest by a phase of g / (1 + g): 29 m
+     a turn at 0.15). The close view, sun behind (24 to 32 samples a pixel, two halves):
+
+     | | wrong at 3-9 / 9-25 / 25-75 px | levels off |
+     |---|---|---|
+     | the first scattering and the grid at the surface | 0.53 / 0.38 / 0.33 | 8.7 |
+     | five exact scatterings, then the grid | 0.26 / 0.25 / 0.26 | 7.5 |
+     | similar, turned at the first collision, all the way | 0.42 / 0.29 / 0.20 | 7.2 |
+     | similar, along the ray (`--delta`), all the way | 0.50 / 0.38 / 0.23 | 6.4 |
+     | **delta-Eddington along the ray, all the way** | **0.30 / 0.22 / 0.11** | **4.1** |
+     | the same, the grid where it first turns | 0.43 / 0.36 / 0.31 | 8.5 |
+     | the same by the formula (`--formula 0.061:0.6`), no paths | 0.44 / 0.35 / 0.26 | 8.4 |
+
+     With the sun beside, the grid at the surface 0.63 / 0.46 / 0.41, where the light first turns 0.49 /
+     0.35 / 0.32, with the formula 0.62 / 0.38 / 0.29. The formula is what the grid misses within its cells
+     (`--fit`: the light at 2.9 million points where it first turns, by a path each, against the grid's
+     there): it goes by how much cloud lies toward the sun from the point against from its cells, 0.061
+     of the sunlight times exp(-0.6 t) less the same of the cells' beam (t the similar cloud's optical
+     depth), alike in four views (0.05 to 0.07; against the light too few points say). By eye it is worth
+     more than its numbers: at 8 km the cauliflower that the grid at the surface makes pillows of, up close
+     soft folds and creases. The sky's light has no such rule: over a grid solved without the sun
+     (`--gridsky`, `--fit sky`), how open a point is, up or to the sides, explains next to nothing the
+     grid doesn't have; the grid's is 13% low.
+     **In the engine** (`?grid`, `chunks/lightgrid.wgsl`): like for like at `tower` (`out/engine/deep1`)
+     the tower 0.88 / 0.87 / 1.00 / 1.05 / 1.07 of the tracer's light from its darkest tenth to its
+     brightest, the sea 1.03 / 0.96 / 0.96 / 1.03 / 1.09.
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders

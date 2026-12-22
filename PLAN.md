@@ -300,10 +300,35 @@ collisions are exact and the rest the grid's:
   box near the camera, 26 to 86 s on the laptop's NVIDIA) puts the relief in the right places but
   not its form: the light a camera sees lies in the surface's first ~20 m and changes fast with
   depth, where a store's points lie up to a cell's diagonal in.
-Next: the light near the surface made at the visible point itself, in the engine behind `?grid`:
-from the first lit sample, a short path a pixel in the similar cloud ending in the grid, gathered
-over frames by the history, the sun's light at its steps as cheaply as holds; its cost and grain are
-the open questions.
+**The grid's light along the view ray, in the engine** (2026-12-22, `?grid`; the piece without it
+unchanged; `screenshots/deep1/`, sheets `screenshots/session-tools/split/deep1-*.png`). The paths above
+turned the light at the first collision; in a cloud a scattering sends it on nearly straight, so what
+is seen of it comes from ~30 m and more along the ray, through a billow's edge from what lies behind.
+Followed so (delta-Eddington) the bench's frames came nearest of all to the exact ones, and a formula
+took the paths' place: the grid's light where the ray's light turns, the sun's there, and 0.061 of the
+sunlight by how much cloud lies toward the sun from the point against from its cell (prototype/README.md,
+step 5e: fitted to 2.9 million points). The trace carries it beside the medium's own light, fading by
+half the optical depth, so a ray goes on past where the medium has closed. No random paths, so no grain
+of its own. Against the tracer at `tower`: the tower's light 0.87 to 1.07 of its, the sea's 0.96 to 1.09
+(the grid at the surface 0.83 to 1.01 and 0.88 to 1.03; e.3 0.57 to 0.92). The sunlit and backlit
+views (`start`, `sun`, `side`, `tower`) have billows with soft light on them where the grid alone drew
+pillows and e.3 popcorn. The trace costs what e.3's does (+1 to 2%), and its grain in flight is about
+e.3's (`start` 0.24 → 0.31%, `side` 0.055 → 0.044%, `past` 0.36 → 0.33%). Its shade is darker and
+greyer than e.3's, as the tracer's is (`start`'s darkest third 81,82,99 → 81,80,87; under luma 96 30
+→ 36% of the frame), where the vision asks for luminous blue: a question for the review.
+Open, in this order:
+- **The window's edge shows** (12.3 km from the camera, over 1.5 km): at `tower` the near half of the
+  tower is lit by the grid and the far half by the trace's own terms, another look. The far towers need
+  the grid: a second level of 256 m cells over 49 km (half this one's cells), its formula fitted anew.
+- **Broad shade is still flat** (`belly`, the tower in `start`, the near sea in `giant` and `far`): the
+  formula knows only the sun, and the bench found no such rule for the sky's light. The tracer's shaded
+  sea at `tower` has form, but on billows 0.85 of their cell high where the engine's are 0.45
+  (`DOME_H_SEA`: lowered under the old light, foam). At 0.85 under this one `side` and `belly` gain and
+  `start`'s near sea turns to rows of balls (`screenshots/deep2/`; put back: the author's choice).
+- Small bright slivers in a tower's shade (`belly`), ragged lit patches on the shaded sea (`tower`):
+  the sun through small gaps, sharper than light that has spread.
+- The bake in one frame (0.75 to 0.8 s), its memory, the mist and the probe still by the old light.
+Then a blind review against e.3.
 
 Legs 18 to 22 below come from a review of 2026-11-25 (every view at 960×540, two reviewers) and the
 author's answers: no view passed as a photograph; toward the sun four or five passed as paintings;

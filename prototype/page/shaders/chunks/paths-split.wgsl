@@ -275,6 +275,9 @@ fn gridDiffuse(p: vec3f) -> vec3f {
 // followed all the way (the sun's own there left out), 1 where there is one; b: the grid's without its forward light, how much cloud lies toward the
 // sun (an optical depth at the medium's extinction, marched); c: the grid's beam there, how much cloud lies the way the
 // surface around faces (up the field's gradient, as the first), how far in along the ray (m), 0; d: the sun's colour there.
+// With gu.run.w over 0 the sky's light alone (over a grid solved without the sun, render.mjs --gridsky): a: it by the
+// path; b: the grid's, the cloud straight up; c: the cloud toward the camera, level toward the sun, away from it and to a side; d: to
+// the other side, straight down, how far in (m), the field's distance (m).
 fn cloudToward(p: vec3f, s: vec3f) -> f32 {
   var t = 0.0;
   var ds = 6.0;
@@ -327,6 +330,7 @@ fn beamCell(p: vec3f) -> f32 {
   let p1 = p;
   var out = none;
   var L = vec3f(0.0);
+  let skyOnly = gu.run.w > 0u;
   var here = rnd() < 1.0 - g * g;
   var turned = 0;
   for (var guard = 0; guard < 20000; guard++) {
@@ -339,15 +343,20 @@ fn beamCell(p: vec3f) -> f32 {
     }
     here = false;
     turned++;
-    if (turned == 1) {
-      let e = vec3f(1.0, -1.0, 0.0) * 90.0;
+    if (turned == 1 && skyOnly) {
+      let hs = normalize(vec3f(u.sun.x, 0.0, u.sun.z));
+      let side = vec3f(-hs.z, 0.0, hs.x);
+      out.b = vec4f(gridAt(p).L, cloudToward(p, vec3f(0.0, 1.0, 0.0)));
+      out.c = vec4f(cloudToward(p, -rd0), cloudToward(p, hs), cloudToward(p, -hs), cloudToward(p, side));
+      out.d = vec4f(cloudToward(p, -side), cloudToward(p, vec3f(0.0, -1.0, 0.0)), distance(p, p1), (0.5 - textureSampleLevel(tD, sMip, (p - u.bmin.xyz) / u.bsize.xyz, 0.0).r) * u.field.x);
+    } else if (turned == 1) {
       var gr3 = vec3f(0.0);
       for (var k = 0; k < 3; k++) { var a = vec3f(0.0); a[k] = 90.0; gr3[k] = textureSampleLevel(tD, sMip, (p - a - u.bmin.xyz) / u.bsize.xyz, 0.0).r - textureSampleLevel(tD, sMip, (p + a - u.bmin.xyz) / u.bsize.xyz, 0.0).r; }
       let n = normalize(gr3 + vec3f(0.0, 1e-6, 0.0));
       out.b = vec4f(gridDiffuse(p), cloudToward(p, u.sun.xyz));
       out.c = vec4f(beamCell(p), cloudToward(p, n), distance(p, p1), 0.0);
       out.d = vec4f(sunColAt(p.y), 1.0);
-    } else { L += toSun(p, sgs, sds) * hg(dot(rd, u.sun.xyz), gr) * sunColAt(p.y); }
+    } else if (!skyOnly) { L += toSun(p, sgs, sds) * hg(dot(rd, u.sun.xyz), gr) * sunColAt(p.y); }
     rd = sampleHg(rd, gr);
   }
   out.a = vec4f(L, 1.0);

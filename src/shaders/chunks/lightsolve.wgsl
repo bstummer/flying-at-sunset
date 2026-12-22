@@ -21,10 +21,6 @@ const LG_LOD = 0.3;
 // fine billows), the medium's ramp to its full density and the field's error past it: deeper, a cell is all cloud
 const LG_IN = 470.0;
 const PI4 = 12.566371;
-// the extinction the grid takes the cloud at (1/m): the prototype's tracer's, whose frames are the look aimed at; at the
-// trace's own SIGMA (the tracer's sea's) the tower at `tower` came out 0.76 to 0.84 of the tracer's light, at this 0.84 to
-// 1.01 (the sea at either about the tracer's)
-const LG_SIGMA = 0.15;
 
 fn lgDims() -> vec3u { return vec3u(u.lgN.xyz); }
 fn lgCount() -> u32 { let n = lgDims(); return n.x * n.y * n.z; }

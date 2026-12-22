@@ -395,6 +395,10 @@ fn sunMapCW(xz: vec2f) -> f32 { return smWeight(u.smCV, xz, 6000.0); }
 // The phase function's g where the light grid lights a cloud (render/lightgrid.js): the sun's first scattering, and the
 // similar cloud the grid's solve takes (extinction times 1 - g): the prototype's tracer's, Disney's cloud's
 const LIGHT_G = 0.877;
+// the extinction the grid takes the cloud at (1/m): the prototype's tracer's, whose frames are the look aimed at; at the
+// trace's own SIGMA (the tracer's sea's) the tower at `tower` came out 0.76 to 0.84 of the tracer's light, at this 0.84 to
+// 1.01 (the sea at either about the tracer's)
+const LG_SIGMA = 0.15;
 fn phaseOctaves(c: f32) -> vec4f {
   return vec4f(mix(HG(c, -0.3), HG(c, 0.85), 0.95), mix(HG(c, -0.09), HG(c, 0.76), 0.62),
                mix(HG(c, -0.027), HG(c, 0.722), 0.62), mix(HG(c, -0.0081), HG(c, 0.686), 0.62));

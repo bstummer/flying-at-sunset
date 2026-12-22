@@ -49,9 +49,11 @@
 // octaves, 6 diffusion, 7 sky light alone).
 // With ?grid (being built), the light grid's variant (trace-grid.wgsl; render/lightgrid.js): within its window a
 // cloud's light is the sun's first scattering at the point (its shadow through the march, the sun map and the shadow
-// volume; the prototype's tracer's phase function) and the grid's, all the rest of the light, trilinear; past it the
-// terms above, an open sea's lit share in the lit map's place (the grid takes its texture). ?dbg=5..7 then: the first
-// scattering, the grid's light, the grid baked with the sky's light alone. The body is chunks/trace-main.wgsl.
+// volume; the prototype's tracer's phase function), as far in as the medium shows, and all the rest of the light, the
+// grid's and what it misses within its cells, from farther in along the ray (chunks/lightgrid.wgsl): it fades by half
+// the medium's optical depth, so the ray goes on past where the medium has closed (DEEP_END in place of T < 0.02), into
+// what lies behind a billow's edge. Past the window the terms above, an open sea's lit share in the lit map's place (the
+// grid takes its texture). ?dbg=5..7 then: the first scattering, the deep light, the grid baked with the sky's light alone. The body is chunks/trace-main.wgsl.
 
 import { U_CLIP, U_CLOUD } from './cloud.js';
 import { U_LIGHTGRID } from './light.js';

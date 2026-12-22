@@ -11,7 +11,8 @@
 // top layer of cells, its billows there a haze, for half a kilometre, and lost the light that comes in through the top of
 // the layer (the sun's light on the shaded sea at `tower` 0.44 of the tracer's at the median, with the top face's 0.56;
 // all three faces' overshot the prototype's path-traced grid, its sunlit cloud 1.33 to 1.45 of it at the median against
-// 1.11). Cells of open air need none (their forward light goes by how full of cloud they are).
+// 1.11). A cell of open air near a cloud holds the beam at its middle (the trace reads it blended between cells); farther
+// off none is read.
 fn beamFrom(p0: vec3f) -> f32 {
   let s = u.sunDir;
   let h = u.lgO.w;
@@ -42,10 +43,10 @@ fn beamFrom(p0: vec3f) -> f32 {
   let i = cellOf(id.x);
   if (i == 0xffffffffu) { return; }
   let sg = bLgSig[i];
-  if (sg < LG_THR) { bLgBeam[i] = vec2f(0.0); return; }
   let s = u.sunDir;
   let h = u.lgO.w;
   let c = gridPoint(nodeOf(i));
+  if (sg < LG_THR) { bLgBeam[i] = vec2f(0.0, select(1.0, beamFrom(c), abs(fieldDist(c)) < lgSkip() + 1.75 * h)); return; }
   let sp = sg * (1.0 - LIGHT_G);
   // the beam half a cell toward the sun, as the prototype's solve takes it (held there to the path-traced grid), and into
   // the top face (a hair over it), by how squarely the sun crosses it, as much kept as the extinction takes along the

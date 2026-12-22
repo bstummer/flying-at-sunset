@@ -335,7 +335,7 @@ export async function paths(o) {
       r[8] = seaTexture ?? (stand ??= standIn()); r[9] = seaMax ?? (stand ??= standIn()); r[10] = common.domes; r[11] = common.repeat;
     }
     if (o.split === 'shell') { r[22] = shellUniforms(shellGrid, [0, 0, 0, 0]); r[23] = shellGrid.buffer; }
-    if (o.approx || ['hybrid', 'shell', 'delta', 'fit'].includes(o.split)) { r[12] = gridUniforms(lightGrid, [o.similar ? 1 : 0, o.eddington ? 1 : 0, o.formula ? 1 : 0, 0], [lightGrid.lim, o.formula?.[0] ?? o.medium.g, o.formula?.[1] ?? o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
+    if (o.approx || ['hybrid', 'shell', 'delta', 'fit'].includes(o.split)) { r[12] = gridUniforms(lightGrid, [o.similar ? 1 : 0, o.eddington ? 1 : 0, o.formula ? 1 : 0, o.fitSky ? 1 : 0], [lightGrid.lim, o.formula?.[0] ?? o.medium.g, o.formula?.[1] ?? o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
     return r;
   };
   // strips of about 90 000 pixels (a strip outlasting the GPU's watchdog fails the frame; a small frame cut as finely waits

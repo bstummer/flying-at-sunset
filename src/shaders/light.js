@@ -1,7 +1,7 @@
 // The light grid (render/lightgrid.js bakes it): the light that reaches a point from all round, all of it but the
 // sun's unscattered (the sky's, the sea's, the cloud's own scattered light), in cells of the near clipmap level around
 // the camera, made by a solve (the prototype's step 5e: held there to a path-traced grid and to its tracer's frames). The
-// trace lights a cloud by it (shaders/trace.js): the sun's first scattering at the point, the rest the grid's.
+// trace lights a cloud by it (shaders/trace.js; how a view ray takes it: chunks/lightgrid.wgsl).
 //
 // The solve takes the cloud as the similar cloud (its extinction times 1 - g, scattering evenly), on the grid's own
 // cells, a compute pass a step (chunks/lightsolve.wgsl, what they share):
@@ -15,9 +15,9 @@
 // - light-deck: the light the sea of clouds sends up, where the gather leaves the grid downward;
 // - light-source: each cell's light as a source;
 // - light-gather: what reaches a point near the cloud's surface from 32 directions, the cells' light along each as far
-//   as it gets through and the sky's or the sea's past them, and the sun's light the similar beam holds scattered
-//   forward; into the grid's texture, and into each of the six faces about the point, which the next round's solve
-//   takes in (a crease between lit billows lit by them).
+//   as it gets through and the sky's or the sea's past them; into the grid's texture, the beam there beside it, and
+//   into each of the six faces about the point, which the next round's solve takes in (a crease between lit billows lit
+//   by them).
 // The solve, the source and the gather go round three times, the first round's faces taking the open sky's light.
 
 import { U_CLIP, U_CLOUD } from './cloud.js';

@@ -15,6 +15,8 @@ const LIGHT_SKIN = 1.0;
 // light with it, went with the ray's every hair (specks flickering at rest in a tower's shade).
 const LIT_T = vec2f(0.05, 0.12);
 const SKY_T = vec2f(0.32, 0.55);
+// (with the light grid) what gets through the medium where a ray ends: 4% of the deep light left (chunks/lightgrid.wgsl)
+const DEEP_END = 0.0015;
 // the depth in a skin LIGHT_SKIN thick that the view has seen as much cloud by as at depth z in the
 // outline's ramp E wide, both times the medium's profile (the light at it is then weighted as a
 // crisp edge's, whatever the ramp): as much cloud as the depth of full density q
@@ -139,6 +141,11 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   // history's fog, shaders/taau.wgsl), its depth (km) where nothing shows through
   var tOwn = 1.0;
   var zOwn = 0.0;
+  // With the light grid (LG_ON, chunks/lightgrid.wgsl): the deep light at the last lit sample, how much of the grid it
+  // takes, and with it where the ray ends: the light from deeper in shows through long after the medium has closed
+  var Dp = vec3f(0.0);
+  var lgW = 0.0;
+  var tStop = 0.02;
   var dOut = -1.0;    // the distance where it comes out of it, the main loop's last point outside
   var own = false;
   var dCam = 1.0;     // the distance at the camera
@@ -173,11 +180,12 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     var tLast = 0.0;
     var sTau = 0.0;      // the last step: its optical depth, the light it added, the distance at its start
     var sL = vec3f(0.0);
+    var sLd = vec3f(0.0);    // (the deep light's)
     var sD = 0.0;
     var zs = 0.0;
     var zw = 0.0;
     for (var k = 0; k < 240; k++) {
-      if (T < 0.02) { break; }
+      if (T < tStop) { break; }
       let rel = dir * t;
       let h = h0 + rel.y + dot(rel.xz, rel.xz) * INV2R;
       var wp = u.camPos + rel;
@@ -194,7 +202,13 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // out: all of it the camera's fog (handed to the main loop at the first air, it met the top
         // again as a surface seen from outside, crisp and lit, or didn't, by the smallest bumps of the
         // stored shapes: blocks of veil and surface with stair-stepped edges)
-        if (sTau > 0.0) { let c = exitCut(sTau, sD, d); T *= c.y; L += sL * c.x; sTau = 0.0; }
+        if (sTau > 0.0) {
+          let c = exitCut(sTau, sD, d);
+          T *= c.y;
+          L += sL * c.x;
+          if (LG_ON) { L += sLd * exitCut(-log(deepT(exp(-sTau))), sD, d).x; }
+          sTau = 0.0;
+        }
         if (d > OWN_CLEAR) { own = false; dOut = d; break; }
         gap = max(gap, d);
         tA = t;
@@ -257,9 +271,8 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // the trace's own terms)
         let far = tsvTau(wpL, wpL.y);
         let lg = lightGridAt(wpL);
-        var Lc = vec3f(0.0);
-        var alb = 1.0;
-        if (lg.w > 0.0) { Lc = sunColorAt(h) * (exp(-(lp.own + lp.other + far.x + beyond(lp, far))) * HG(cosT, LIGHT_G)) + lg.rgb; }
+        var Ls = vec3f(0.0);
+        var alb = 0.985;
         if (lg.w < 1.0) {
           let pw = mix(powder, 1.0, 1.0 - exp(-profileDepth(depth) * SIGMA));
           let sunL = sunColorAt(h) * sunScatter(lp, far, phase, pw, depth);
@@ -268,16 +281,30 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           let eSide = mix(skyAntiO + sea * 0.15, skySunS + sea * 0.4, saturate(0.5 + 0.5 * lp.nS));
           let eDir = select(mix(eSide, sea, -nUp), mix(eSide, ambUpO, nUp), nUp > 0.0);
           let Lo = sunL * CLOUD_SUN_GAIN + eDir * (CLOUD_SKY_GAIN * mix(0.5, 1.0, exp(-profileDepth(depth) / 55.0)) * (0.35 + 0.65 * openL) * graze);
-          Lc = select(mix(0.985 * Lo, Lc, lg.w), Lo, lg.w <= 0.0);
-          alb = select(1.0, 0.985, lg.w <= 0.0);
+          Ls = max(mix(vec3f(luma(Lo)), Lo, satO), vec3f(0.0));
         }
-        let Sc = sigma * alb * max(mix(vec3f(luma(Lc)), Lc, satO), vec3f(0.0));
+        if (LG_ON) {
+          lgW = lg.w;
+          tStop = select(0.02, DEEP_END, lgW > 0.0);
+          Dp = vec3f(0.0);
+          if (lgW > 0.0) {
+            let sc = sunColorAt(h);
+            let tau = lp.own + lp.other + far.x + beyond(lp, far);
+            let f1 = firstLight(sc, tau, cosT);
+            let dl = deepLight(lg, sc, tau, cosT);
+            Ls = mix(alb * Ls, mix(vec3f(luma(f1)), f1, satO), lgW);
+            alb = 1.0;
+            Dp = lgW * max(mix(vec3f(luma(dl)), dl, satO), vec3f(0.0));
+          }
+        }
+        let Sc = sigma * alb * Ls;
         let st = exp(-sigma * dt);
         let th = airT(t, h0, dir.y, u.hazeK);
         sL = T * ((Sc - Sc * st) / sigma * th + (1.0 - st) * skyHaze * (1.0 - luma(th)));
         sTau = sigma * dt;
         sD = d;
         L += sL;
+        if (LG_ON) { sLd = (deepT(T) - deepT(T * st)) * Dp * th; L += sLd; }
         zs += T * (1.0 - st) * t;
         zw += T * (1.0 - st);
         T *= st;
@@ -315,7 +342,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var sky = vec4f(1.0, 1.0, SEA_LIT, 0.0);
   for (var i = 0; i < 360; i++) {
     nIter += 1.0;
-    if (t >= tEnd || T < 0.02) { done = true; break; }
+    if (t >= tEnd || T < tStop) { done = true; break; }
     let rel = dir * t;
     let h = h0 + rel.y + dot(rel.xz, rel.xz) * INV2R;
     var wp = u.camPos + rel;
@@ -409,6 +436,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let Tn = T * st;        // what gets through to this sample
     var dt = 0.0;
     var Sn = vec4f(0.0);    // this sample's light, and its density (none where it isn't lit)
+    var Dn = vec3f(0.0);    // (its deep light)
     if (!air) {
       if (DBG && u.dbgMode > 0 && u.dbgMode < 4) {
         let e = 4.0 + t * 0.002;
@@ -442,7 +470,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       // changed which ones, specks; and that one march's surroundings stood for all the cloud
       // behind it, blotches on a near cloud's face that only the jitter had blurred.) A sample that
       // isn't lit adds its cloud to the stretches around it.
-      let wl = select(smoothstep(LIT_T.x, LIT_T.y, Tn), 1.0, Sp.a <= 0.0);
+      let wl = select(smoothstep(LIT_T.x, LIT_T.y, deepT(Tn)), 1.0, Sp.a <= 0.0);
       if (dens > 0.003 && wl > 0.0) {
         nIn += 1.0;
         let depthIn = max(x, 1e-3);
@@ -461,17 +489,11 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let far = tsvTau(wpL, wpL.y);
         let sc = sunColorAt(h);
         // The light grid's light (chunks/lightgrid.wgsl): the sun's first scattering here, its shadow through every cloud
-        // the march, the sun map and the shadow volume see, by the prototype's tracer's phase function; all the rest of
-        // the light (the sky's, the sea's, the sun's scattered on) the grid's. (?dbg=5: the first scattering alone, 6:
-        // the grid's alone, 7: the grid baked with the sky's light alone)
+        // the march, the sun map and the shadow volume see, as far in as the medium shows; all the rest of the light the
+        // deep light, from farther in along the ray. (?dbg=5: the first scattering alone, 6: the deep light alone, 7: the
+        // grid baked with the sky's light alone)
         let lg = lightGridAt(wpL);
-        var Lc = vec3f(0.0);
-        var alb = 1.0;
-        if (lg.w > 0.0) {
-          let first = sc * (exp(-(lp.own + lp.other + far.x + beyond(lp, far))) * HG(cosT, LIGHT_G));
-          Lc = first + lg.rgb;
-          if (DBG && u.dbgMode >= 5) { Lc = select(lg.rgb, first, u.dbgMode == 5); }
-        }
+        var Ls = vec3f(0.0);
         // Past its window the trace's own terms:
         if (lg.w < 1.0) {
           // the faces of the bulges the march sees, over 5 m toward the sun, against the face around
@@ -538,10 +560,22 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           // (the domes' own light, their crowns and creases, in the face's first metres: chunks/cloud.wgsl's gLumps)
           let lumpL = mix(1.0, clamp(1.0 + LUMP_LIGHT * lumps, 0.3, 1.7), exp(-pd / 30.0));
           let Lo = (sunL * CLOUD_SUN_GAIN + amb * CLOUD_SKY_GAIN) * lumpL;
-          Lc = select(mix(0.985 * Lo, Lc, lg.w), Lo, lg.w <= 0.0);
-          alb = select(1.0, 0.985, lg.w <= 0.0);
+          Ls = 0.985 * max(mix(vec3f(luma(Lo)), Lo, CLOUD_SAT), vec3f(0.0));
         }
-        Sn = vec4f(alb * max(mix(vec3f(luma(Lc)), Lc, CLOUD_SAT), vec3f(0.0)), dens * wl);
+        if (LG_ON) {
+          lgW = lg.w;
+          tStop = select(0.02, DEEP_END, lgW > 0.0);
+          if (lgW > 0.0) {
+            let tau = lp.own + lp.other + far.x + beyond(lp, far);
+            var f1 = firstLight(sc, tau, cosT);
+            var dl = deepLight(lg, sc, tau, cosT);
+            if (DBG && u.dbgMode == 5) { dl *= 0.0; }
+            if (DBG && u.dbgMode >= 6) { f1 *= 0.0; }
+            Ls = mix(Ls, mix(vec3f(luma(f1)), f1, CLOUD_SAT), lgW);
+            Dn = lgW * max(mix(vec3f(luma(dl)), dl, CLOUD_SAT), vec3f(0.0));
+          }
+        }
+        Sn = vec4f(Ls, dens * wl);
       }
     }
     if (Tn < T) {
@@ -549,6 +583,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let th = airT(tm, h0, dir.y, u.hazeK);
       let w = T - Tn;
       L += w * ((Sp.rgb * Sp.a + Sn.rgb * Sn.a) / max(Sp.a + Sn.a, 1e-6) * th + skyHaze * (1.0 - luma(th)));
+      if (LG_ON) { L += (deepT(T) - deepT(Tn)) * (Dp * Sp.a + Dn * Sn.a) / max(Sp.a + Sn.a, 1e-6) * th; }
       zSum += w * tm;
       zW += w;
       T = Tn;
@@ -558,8 +593,15 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     xS = x;
     gS = g;
     fS = fr;
-    if (Sn.a > 0.0) { Sp = Sn; }
+    if (Sn.a > 0.0) { Sp = Sn; if (LG_ON) { Dp = Dn; } }
     t += dt;
+  }
+  if (LG_ON && lgW > 0.0) {
+    // what of the deep light is left: deep in a cloud the last sample's goes on; out past the clouds the sky's, sent on
+    // nearly straight through their thin edges
+    let left = deepT(T);
+    if (T < tStop) { L += left * Dp * airT(t, h0, dir.y, u.hazeK); }
+    else { L += lgW * (left - T) * skyHaze; }
   }
   if (done && T < 0.02) {
     // terminated inside an opaque cloud: treat the remainder as the same cloud

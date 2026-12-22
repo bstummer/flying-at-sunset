@@ -83,6 +83,7 @@ const similar = args.includes('--similar');
 // (--eddington with --delta: the light straight on by g^2, the rest by a phase of g / (1 + g))
 const eddington = args.includes('--eddington');
 // (--formula A:k with them: the light where the path first turns by a formula: d0 the sun's and the grid's, d0s and what the grid misses)
+const fitSky = opt('fit', '') === 'sky', gridSky = args.includes('--gridsky');     // (--gridsky: a solved grid without the sun's light)
 const formula = opt('formula', '') ? opt('formula').split(':').map(Number) : undefined;
 const gridCell = gridFrom ? JSON.parse(readFileSync(join(gridFrom, 'grid.json'), 'utf8')).cell : +opt('grid', 0);
 if (gridCell && renderer !== 'paths') throw new Error('--grid: paths only');
@@ -273,7 +274,7 @@ try {
       if (args.includes('--gridfast')) {
         // (a field distance past which a cell holds no cloud: the domes' reach and most of a cell's diagonal)
         const skip = lim - 2 * Math.sqrt(3) * gridCell + 1.75 * gridCell;
-        console.log('  ' + await page.evaluate((o) => window.bench.gridFast(o), { ...common, grid: { min, cell: gridCell, dims, lim, skip },
+        console.log('  ' + await page.evaluate((o) => window.bench.gridFast(o), { ...common, ...(gridSky ? { piece: { ...common.piece, sunCol: common.piece.sunCol.map(() => [0, 0, 0]) } } : {}), grid: { min, cell: gridCell, dims, lim, skip },
           solve: +opt('solve', 100), rounds: +opt('rounds', 3), fwd: opt('fwd', null) == null ? undefined : +opt('fwd'), fill: args.includes('--nofill') ? 0 : 1, faceBeam: args.includes('--facebeam'), deckLight: opt('decklight', '') ? opt('decklight').split(',').map(Number) : undefined, omega: +opt('omega', 1.9), thr: 1e-3, dirs: +opt('dirs', 32), step: gridCell / 2 }));
       } else {
         console.log('  ' + await page.evaluate((o) => window.bench.gridBake(o), { ...common, grid: { min, cell: gridCell, dims, lim }, paths: +opt('gridpaths', 512), per: 4 }));
@@ -312,7 +313,7 @@ try {
         const CH = split ? 16 : 12, sum = new Float32Array(W * H * CH), limits = { ...PATHS, ...par };
         for (let done = 0; done < samples; done += 8) {
           const b = bytes(await page.evaluate((o) => window.bench.paths(o), { medium, cam: view.cam, look: view.look, up: view.up, fovx: fovx(view), w: W, h: H,
-            samples: Math.min(8, samples - done), first: done + firstSample, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000), approx: !!gridCell && !split, split, similar, eddington, formula, skipSea: !!exactDir }));
+            samples: Math.min(8, samples - done), first: done + firstSample, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000), approx: !!gridCell && !split, split, similar, eddington, formula, fitSky, skipSea: !!exactDir }));
           const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * CH);
           for (let t = 0; t < CH / 4; t++) for (let p = 0; p < W * H; p++) for (let c = 0; c < 4; c++) { const v = half[bits[(t * W * H + p) * 4 + c]]; if (Number.isFinite(v)) sum[p * CH + t * 4 + c] += v; }
         }

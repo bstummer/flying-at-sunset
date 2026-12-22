@@ -340,7 +340,7 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, lighting terms |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
 | `?nobird` | the world without the bird: the prototype's frames of the piece, set beside its path tracer's (`prototype/engine/capture.mjs`) |
-| `?grid` | the clouds lit by the light grid (`render/lightgrid.js`, being built: the prototype's solve on the near level's cells, the sun's first scattering at each point added; flat up close and in broad shade so far, PLAN.md); `?dbg=5/6/7` then show the first scattering, the grid's light, the grid baked with the sky's light alone |
+| `?grid` | the clouds lit by the light grid (`render/lightgrid.js`, being built: the prototype's solve on the near level's cells, taken along the view ray, `shaders/chunks/lightgrid.wgsl`; broad shade flat and its window's edge visible so far, PLAN.md); `?dbg=5/6/7` then show the first scattering, the rest of the light, the grid baked with the sky's light alone |
 | `?sun=D` | the sun's height in degrees (default 7) |
 | `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
 | `?cpuprof` | with `?test`: `window.__gpu` sums the per-pass GPU times over the run (timestamp queries; `--profile`) |

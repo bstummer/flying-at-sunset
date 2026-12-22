@@ -1,16 +1,16 @@
 // The light grid (shaders/light.js): the light that reaches a point from all round, all of it but the sun's unscattered
 // (the sky's, the sea's, the cloud's own scattered light), made by a solve over the near clipmap level's cells around the
-// camera; the trace lights a cloud by it, the sun's first scattering at the point added (shaders/trace.js). The light
+// camera; the trace lights a cloud by it, along the view ray (chunks/lightgrid.wgsl, shaders/trace.js). The light
 // travels through a cloud this way, as in a path tracer: a tower's shade gets the gold diffused through its body and the
 // sea's bounce, where the trace's own terms lit each point from what was near it (the prototype's step 5e: the look held
 // at these cells against its tracer's frames, 2.7 to 3.8 levels off). Being built: on with ?grid (prototype/README.md,
-// step 5e, and PLAN.md: up close and in broad shade it is flat, a cell 128 m), else none of it is made.
+// step 5e, and PLAN.md: broad shade is flat, and its window's edge shows on a far tower), else none of it is made.
 //
 // Its window, world-anchored on the near level's lattice (128 m cells, their centres its texels'), NX × NZ columns
 // around the camera (24.6 km) and NY layers from 512 m (over the sea's base) to 12.8 km; baked anew once the camera has
 // wandered STEP cells off its centre, and only once the clipmaps it reads have settled. For now a bake is all of it in
 // one frame (in pieces submitted one after another, none long enough for a GPU's watchdog): 0.75 to 0.8 s of the NVIDIA
-// laptop's GPU, a hitch (the trace 9 to 11% cheaper in its window: no sky taps). Memory: the texture
+// laptop's GPU, a hitch (the trace costs what it does without the grid: no sky taps, but the ray goes on deeper). Memory: the texture
 // 28 MB (rgba16float), the solve's buffers 210 MB.
 
 import { params } from '../core/params.js';
