@@ -24,9 +24,9 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
   it: [prototype/README.md](prototype/README.md).
 
-**The look to aim for**: the frames in [reference/renders/](reference/renders/README.md) and the author's
-twenty photographs of real cumulus (five in [reference/photos/](reference/photos/README.md), all in
-`screenshots/refphotos/` on the author's machine, listed in the archive). What the photographs share:
+**The look to aim for**: the author's twenty photographs of real cumulus (five in
+[reference/photos/](reference/photos/README.md), all in `screenshots/refphotos/` on the author's machine, listed in
+the archive); the frames in [reference/renders/](reference/renders/README.md) are the nearest made so far. What the photographs share:
 - several turrets of clearly different heights and girths, some leaning, with dark clefts reaching well down;
 - big billows carrying smaller ones over three or four sizes, knobbly at the tops, smoother below;
 - crisp crowns beside flanks and bases that fray and dissolve, with scraps beside them;
@@ -65,8 +65,8 @@ An order that made sense when written; change it freely.
 Taste and scope, in force until the author says otherwise (those in CLAUDE.md are not repeated):
 
 - The sun stays at 7° (2026-12-01).
-- The engine should look like the frames in `reference/renders/`, not like the prototype's `target-*` ones
-  (2026-12-21).
+- The engine should look like the photographs in `reference/photos/` (2026-12-22, in place of the ruling of the day
+  before for `reference/renders/`); of the renders `best-s5-near-sun-beside.png` comes closest to them.
 - GPU memory may be spent generously, scaled to the device (2026-12-01).
 - Not worth their cost or not missed: silver linings on far towers (2026-11-23), finer shreds near the
   camera (2026-11-26). No lower start (2026-11-26). Other seeds' starts don't matter (2026-11-24).
@@ -102,6 +102,8 @@ On judging:
   before investing in a direction: neutral letters, one change a set, the last best as an anchor, the
   photographs first. Don't hand the reviewer a list of faults or call any image the real cloud. One review
   is an opinion, not a measurement.
+- Judge at the author's screen size (`?w=2183&h=1054&scale=0.3`), beside a photograph: at 960×540 the blur and
+  the missing small billows don't show.
 - Judge the world by an unpicked sample (`tools/survey.js`); the presets flatter it. Look at cloud work at
   `--scale 0.22` and at 1920×1080 too.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit

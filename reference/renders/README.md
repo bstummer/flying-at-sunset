@@ -1,6 +1,7 @@
 # The look to aim for
 
-**The engine should look like these frames** (the author's ruling, 2026-12-21). They were made by the
+The nearest to the photographs in [../photos/](../photos/README.md), which the engine should look like (the author's
+ruling, 2026-12-22; `best-s5-near-sun-beside.png` comes closest to them). They were made by the
 prototype's path tracer and copied out of `prototype/out/` (git-ignored, on the author's machine only)
 so that a session without that folder can see them. How they were judged:
 [the archived plan](../../archive/plan-2026-12-22.md).
