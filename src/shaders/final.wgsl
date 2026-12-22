@@ -31,6 +31,17 @@ fn toSRGB(c: vec3f) -> vec3f { return mix(c * 12.92, 1.055 * pow(c, vec3f(1.0 / 
   if (u.view == 5) { return vec4f(toSRGB(saturate(textureSampleLevel(tBloom, sLin, uv, 0.0).rgb * exposure * 0.25)), 1.0); }
   var c = textureSampleLevel(tScene, sLin, uv, 0.0).rgb;
   if (isnan3(c)) { c = vec3f(0.0); }
+  {
+    var m = vec3f(0.0); var lo = c; var hi = c;
+    for (var i = 0; i < 8; i++) {
+      let a = f32(i) * 0.7853982;
+      let r = select(1.6, 3.2, (i & 1) == 1);
+      let s = textureSampleLevel(tScene, sLin, uv + vec2f(cos(a), sin(a)) * r / u.res, 0.0).rgb;
+      m += s * 0.125; lo = min(lo, s); hi = max(hi, s);
+    }
+    let e = c * pow(max(luma(c), 1e-5) / max(luma(m), 1e-5), 1.2);
+    c = clamp(e, lo * 0.92, hi * 1.06);
+  }
   let bloom = textureSampleLevel(tBloom, sLin, uv, 0.0).rgb;
   c = c * (1.0 - u.bloomMix) + bloom * u.bloomScale;   // energy-conserving mix with the normalised bloom
   c += textureSampleLevel(tRays, sLin, uv, 0.0).rgb * u.rayCol;

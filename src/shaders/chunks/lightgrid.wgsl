@@ -32,7 +32,7 @@ const LG_LUMPS = vec2f(0.4, 0.8);
 const LG_PAST = vec3f(0.25, 0.0145, 1.25);
 // a colour film's saturation of the clouds' light: golden-hour orange on the lit faces, the sky's blue in the shade; in
 // the fog around the camera, less the deeper it lies in cloud (depth: m): there the light has wandered in from everywhere
-const CLOUD_SAT = 1.35;
+const CLOUD_SAT = 1.05;
 fn filmed(c: vec3f, sat: f32) -> vec3f { return max(mix(vec3f(luma(c)), c, sat), vec3f(0.0)); }
 fn fogSat(depth: f32) -> f32 { return mix(CLOUD_SAT, 1.0, smoothstep(0.0, 30.0, depth)); }
 struct GridLight { L: vec3f, own: f32, cells: f32 }

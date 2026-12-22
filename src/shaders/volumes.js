@@ -87,5 +87,8 @@ export const U_BILLOWS = {
   cellH: 'f32', cellV: 'f32', maxD: 'f32',
   passes: 'i32',        // the level's passes of billows (0: none)
 };
+// a grown tower into the scratch: where it stands (x, its sea's height, z; w the distance's reach, m), its box (m; w its floor over that sea), how it is turned (cos, sin)
+export const U_TOWER_IN = { ...U_BILLOWS, simO: 'vec4f', simS: 'vec4f', simT: 'vec4f' };
+export { default as FS_TOWER_IN } from './tower-in.wgsl';
 export { default as FS_BILLOWS } from './billows.wgsl';
 export { default as FS_BILLOWS_OUT } from './billows-out.wgsl';

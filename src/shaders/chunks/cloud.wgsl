@@ -16,10 +16,10 @@ fn sunColorAt(h: f32) -> vec3f {
 fn billowAt(p: vec3f, l: i32) -> vec3f {
   let a = u.lvA[l];
   let uvw = vec3f(p.x * a.x + a.y, p.z * a.x + a.z, p.y * a.w);
-  if (l == 0) { return vec3f(textureSampleLevel(tBs0, sVol, uvw, 0.0).rg, 0.0); }
-  if (l == 1) { return vec3f(textureSampleLevel(tBs1, sVol, uvw, 0.0).rg, 1.0); }
+  if (l == 0) { return vec3f(textureSampleLevel(tBs0, sVol, uvw, 0.0).rg * vec2f(BS_MOST, 1.0), 0.0); }
+  if (l == 1) { return vec3f(textureSampleLevel(tBs1, sVol, uvw, 0.0).rg * vec2f(BS_MOST, 1.0), 1.0); }
   if (!inLv(p.xz, 2)) { return vec3f(SEA_BS, 1.0, 2.0); }
-  return vec3f(textureSampleLevel(tBs2, sVol, uvw, 0.0).rg, 2.0);
+  return vec3f(textureSampleLevel(tBs2, sVol, uvw, 0.0).rg * vec2f(BS_MOST, 1.0), 2.0);
 }
 // the large shapes in level l: the distance to them, and their billows
 fn shapeAt(p: vec3f, l: i32) -> vec4f { return vec4f(macroAt(p, l), billowAt(p, l)); }
@@ -75,7 +75,7 @@ const DOME_H_SEA = 0.45;
 // towers' from 900 m
 fn domeH(hs: f32) -> f32 { return mix(DOME_H_SEA, DOME_H, smoothstep(200.0, 900.0, hs)); }
 const DOME_MEAN = 0.44;
-const DOME_ON = 0.6;
+const DOME_ON = 0.85;
 const DOME_STEP = 0.4;
 const DOME_OFF_CROWN = 0.85;
 const DOME_KEPT = 2.0;
@@ -87,7 +87,7 @@ const FINE_MEAN = 0.38;
 fn domeAt(rp: vec3f, k: i32, lod: f32) -> f32 {
   let o = u.domeOff[k];
   let lv = clamp(log2(max(lod * 832.0 / o.w, 1.0)), 0.0, DOME_MIPS - 1.0);
-  return textureSampleLevel(tDome, sRep, (rp / o.w + o.xyz) * 0.125, lv)[k % 4] * (1.0 / 0.94);
+  return textureSampleLevel(tDome, sRep, (rp / o.w + o.xyz) * 0.125, lv).r * (1.0 / 0.94);
 }
 // how many sizes of domes cloudSDF draws (the largest), and with all of them the fine billows: in the
 // light's march toward the sun DOME_LITE (the prototype's domeLite), in the sun map none (in a slab baked
@@ -97,6 +97,8 @@ const DOME_LITE = 2;
 // how far those the light's march leaves out move the surface out where cloudSDF last drew them (m):
 // the distance there in the light's field is so much more
 var<private> gSmall: f32 = 0.0;
+var<private> gAir: bool = false;
+var<private> gSlope: vec3f = vec3f(0.0, 1.0, 0.0);
 // The lumps' light: how far the domes stand out of their mean where cloudSDF last drew them, each size
 // by its weight there (-0.44 to 0.56 of it), of the sizes the light's march leaves out and of what
 // fades of the rest, until a cell is LUMP_PX / 2 pixels (read at the pixel's mip, so it fades as the
@@ -109,11 +111,14 @@ var<private> gSmall: f32 = 0.0;
 // whole, drew balls again (their faces are its own already).
 var<private> gLumps: f32 = 0.0;
 const LUMP_PX = 3.0;
+var<private> gFine: i32 = 6;
 // a size of cells c (m) drawn at a pixel's footprint lod (over 52 m): 1 whole, 0 at its mean, fading
 // as its cells shrink from 2 DOME_PX pixels to DOME_PX (pixels of a 270-row trace; the prototype's
 // surface renderer fades them from about 4 to 2 of these; from 6 to 3, grain in flight was 1.4 times
 // this, from 10 to 5 two thirds)
-const DOME_PX = 4.0;
+const DOME_PX = 2.0;
+// the footprint the detail is drawn at, of a pixel of the trace: finer than one, as the history adds the frames up to the canvas's
+const DETAIL_PIX = 0.35;
 fn domeFade(c: f32, lod: f32) -> f32 { return 1.0 - smoothstep(c / (104.0 * DOME_PX), c / (52.0 * DOME_PX), lod); }
 // the domes' own: DOME_TAIL of their height kept on to DOME_PX / 2 pixels (the far towers keep some
 // texture; grain in flight up a fifth on `giant`, as much at half their height)
@@ -158,12 +163,15 @@ fn farBillows(d0: f32, g: vec3f, rp: vec3f, sh: vec4f, C: vec4f, lod: f32) -> f3
 // Beyond the skin's reach a bound; deep inside the large shapes (no dome reaches out of there).
 fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
   let l = i32(sh.w);
-  let out = skinOut(C.y, l, lod);
+  let out = skinOut(C.y, l, lod) - select(0.0, 0.6 * DOME_H * u.domeOff[0].w, l == 0 && sh.y < 110.0);
   gSmall = 0.0;
   gLumps = 0.0;
-  if (sh.x > out || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
+  if (sh.x > select(out, 1.5 * out, gAir) || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
+  if (gAir && l < 2) { let rem = 1.1 * domeH(h - C.x) * select(440.0, 191.0, l == 0 && sh.y < 110.0) + 50.0; if (sh.x > rem) { return sh.x - 0.5 * rem; } }
   let p = vec3f(wp.x, h, wp.z);
-  return cloudSkin(p, sh, C, lod, macroGrad(p, l, sh.x));
+  let g = macroGrad(p, l, sh.x);
+  gSlope = g;
+  return cloudSkin(p, sh, C, lod, g);
 }
 // the skin on large shapes whose gradient is g (the rest as cloudSDF's)
 fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
@@ -172,35 +180,52 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   if (sh.w > 1.5) { d = farBillows(d, g, rp, sh, C, lod); }
   // the domes, halfway to the nearest point of the surface (turned)
   let n = normalize(g + vec3f(0.0, 1e-7, 0.0));
-  let rs = rp - (DETAIL_ROT * n) * (0.5 * d);
+  let rn = DETAIL_ROT * n;
+  let rs = rp - rn * (0.5 * d);
   let crown = smoothstep(0.5, 0.85, sh.z) * mix(0.5, 1.0, smoothstep(-0.4, 0.3, n.y));
   var prev = 1.0;
+  let slow0 = textureSampleLevel(tDetail, sRep, rp / 11000.0 + 0.37, 0.0).g;
+  let slow1 = textureSampleLevel(tDetail, sRep, rp / 5200.0, 0.0).g;
+  let boil0 = smoothstep(0.40, 0.53, slow0);
+  let boil = smoothstep(0.35, 0.55, slow1);
+  // (on simulated cloud their lattice stretched and squeezed by the same slow fields, and another: sizes vary from place to place)
+  var pull = vec3f(0.0);
+  if (sh.y < 145.0) { pull = 250.0 * (vec3f(textureSampleLevel(tDetail, sRep, rp.zxy / 9000.0 + 0.61, 0.0).g, slow0, slow1) - 0.46); }
   var lift = 0.0;
   var small = 0.0;
   let dH = domeH(p.y - C.x);
   var lumps = 0.0;
   let lit = gSizes == i32(DOME_SIZES);
+  // (how bare some places are left: less so on a far tower, whose own billows its level's cells don't hold)
+  let bare = select(vec2f(0.15, 0.25), vec2f(0.6, 0.6), sh.w > 0.5 && sh.y < 145.0);
   for (var i = 0; i < i32(DOME_SIZES); i++) {
     let c = u.domeOff[i].w;
     let fade = domeKept(c, lod);
     if (i >= gSizes) { break; }
     // (its share of the lumps' light: the sizes the light's march leaves out, and what fades of the rest, until a cell
     // is LUMP_PX pixels)
-    var lw = select(0.0, select(1.0 - fade, 1.0, i >= DOME_LITE), lit) * (1.0 - smoothstep(c / (52.0 * LUMP_PX), c / (26.0 * LUMP_PX), lod));
-    if (i == 0) { lw *= smoothstep(145.0, 340.0, sh.y); }
-    let face = mix(DOME_OFF_CROWN * pow(DOME_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 1.0, crown);
-    let w = face * mix(1.0 - DOME_ON, 1.0, smoothstep(0.0, 0.4, prev));
-    let f = select(fade, fade * smoothstep(145.0, 340.0, sh.y), i == 0);
+    var lw = select(0.0, pow(c / 440.0, 0.55), lit) * (1.0 - smoothstep(c / (52.0 * LUMP_PX), c / (26.0 * LUMP_PX), lod));
+    let sim = 1.0 - smoothstep(110.0, 145.0, sh.y);
+    // (a grown tower has its own billows of the first size where the cells hold them: the near level's)
+    let own = select(smoothstep(145.0, 340.0, sh.y), sim, sh.w > 0.5 && sh.y < 145.0);
+    if (i == 0) { lw *= own; }
+    let pb = select(1.0, mix(bare.x, 1.1, boil0), i == 0) * mix(1.0, select(1.0, select(0.0, 1.0, sh.w > 0.5), i == 0), sim);
+    lw *= pb;
+    let face = mix(mix(DOME_OFF_CROWN * pow(DOME_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 0.8, sim), 1.0, crown);
+    let w = face * mix(mix(1.0 - DOME_ON, 0.65, sim), 1.0, smoothstep(0.05, 0.75, prev));
+    let f = select(fade * select(1.0, pb, i > 0) * mix(select(1.0, mix(0.4, 1.0, boil), i > 1), select(select(select(0.4, 0.6, i == 3), 0.8, i == 2), mix(bare.y, 1.0, boil0), i == 1) * select(1.0, mix(0.5, 1.0, boil), i > 1), sim), pb * fade * own, i == 0);
     // (a size not drawn stands at its mean)
     if (f <= 0.0) {
       if (lw > 0.0) { lumps += lw * w * (domeAt(rs, i, lod) - DOME_MEAN); }
       continue;
     }
-    let dm = domeAt(rs, i, lod);
+    if (gAir) { let rem = 1.1 * dH * c + 50.0; let e = d - lift - 0.5 * rem; if (e > 0.5 * rem) { return e; } }
+    let ri = select(rs, rp - rn * (0.5 * (d - lift)) + pull, sh.y < 145.0);
+    let dm = domeAt(ri, i, lod);
     lumps += lw * w * (dm - DOME_MEAN);
     let li = dH * c * w * f * (dm - DOME_MEAN);
     lift += li;
-    small += select(0.0, li, i >= DOME_LITE);
+    small += select(0.0, li, i >= select(DOME_LITE, 4, sh.y < 145.0));
     prev = mix(1.0, dm, f);
   }
   d -= lift;
@@ -209,7 +234,7 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   // point, 28 m high on cells of 225 and of 90 m, 14 m on 33 m, a third of that off the crowns, each
   // fading as the domes do
   let f1 = domeFade(225.0, lod);
-  if (f1 > 0.0 && gSizes == i32(DOME_SIZES)) {
+  if (f1 > 0.0 && gSizes == i32(DOME_SIZES) && sh.y >= 145.0) {
     let q = rs + u.detailOff;
     let nf = textureSampleLevel(tDetail, sRep, q * (1.0 / 900.0), 0.0);
     var fine = 28.0 * (f1 * (2.0 * nf.b - FINE_MEAN) + domeFade(90.0, lod) * (2.0 * nf.a - FINE_MEAN));
@@ -435,7 +460,9 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     // bulges down to tens of metres shade themselves (all with the start's column data and billows:
     // each step's own cost the trace 10-13%)
     let dm = macroAt(vec3f(wp.x, h, wp.z), l);
-    let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod0 + f32(max(i - 2, 0)) * 0.6);
+    gSizes = select(DOME_LITE, 4, i < 2 && bs.x < 145.0);
+    if (i == 0) { lift = macroAt(vec3f(wp0.x, h0, wp0.z), l) - dView; dm0 = dm; }
+    var d = dm - lift * exp(-sm / 250.0); if (i < gFine) { d = cloudSDF(wp, h, vec4f(dm, bs), C, lod0 + f32(max(i - 2, 0)) * 0.6); }
     // the step's length inside (a grazed top is inside for a whole long step though its middle is
     // metres deep; the air just above it is outside)
     let g = (d - dPrev) / (sm - sPrev);
@@ -447,8 +474,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     lp.other += f * (1.0 - inside) * ds * sig * ko;
     inside = min(inside, f);
     // the large shapes, moved to pass through the point
-    if (i == 0) { lift = macroAt(vec3f(wp0.x, h0, wp0.z), l) - dView; dm0 = dm; }
-    else if (i == 5) { lp.face = clamp((dm - dm0) / (sm - 5.0), -1.0, 1.0); }
+    if (i == 5) { lp.face = clamp((dm - dm0) / (sm - 5.0), -1.0, 1.0); }
     let dL = dm - lift * exp(-sm / 250.0);
     if (i == 0) { dPrevL = dL; }
     let gL = (dL - dPrevL) / (sm - sPrev);

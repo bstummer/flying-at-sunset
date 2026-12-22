@@ -5,12 +5,12 @@
 
 import { params } from '../core/params.js';
 import { DETAIL_N, DOME_MIPS, DOME_N, LAYER_H0, LAYER_H1 } from '../constants.js';
-import { buffer, CANVAS_FORMAT, compute, dispatch, flush, mipLevel, pass, pipeline, texture, RENDER } from './gpu.js';
+import { buffer, CANVAS_FORMAT, compute, dispatch, flush, mipLevel, pass, pipeline, texture, RENDER, slices } from './gpu.js';
 import { sunColorAt } from './sun.js';
 import { CS_AMBIENT, FS_MULTISCAT, FS_SKYVIEW, FS_TRANSMITTANCE, U_AMBIENT, U_SKYVIEW } from '../shaders/sky.js';
-import { CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
-import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FS_BAKE, FS_BILLOWS, FS_BILLOWS_OUT, NOUT, U_BAKE, U_BILLOWS, U_SUNMAP, U_SUNSCAN, U_TSV } from '../shaders/volumes.js';
-import { FS_TRACE, U_TRACE } from '../shaders/trace.js';
+import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
+import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FS_BAKE, FS_BILLOWS, FS_BILLOWS_OUT, FS_TOWER_IN, NOUT, U_BAKE, U_BILLOWS, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV } from '../shaders/volumes.js';
+import { CS_FIND, CS_FIND_TILES, FS_TRACE, U_TRACE } from '../shaders/trace.js';
 import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
 import { FS_TAAU, U_TAAU } from '../shaders/taau.js';
 import { CS_PROBE, PROBE_FIELDS, U_PROBE } from '../shaders/probe.js';
@@ -32,6 +32,7 @@ export const P = {
   sky: pipeline('skyview', { fs: FS_SKYVIEW, uniforms: U_SKYVIEW, targets: [F16] }),
   amb: compute('ambient', { cs: CS_AMBIENT, uniforms: U_AMBIENT, writes: ['bAmb'] }),
   dome: compute('noise dome', { cs: CS_DOME, uniforms: U_SIZE }),
+  domeOne: pipeline('dome one', { fs: FS_DOME_ONE, uniforms: U_SIZE, targets: ['r8unorm', 'r8unorm', 'r8unorm', 'r8unorm'] }),
   domeMip: compute('dome mips', { cs: CS_MIP3D, uniforms: U_SIZE }),
   detail: compute('noise detail', { cs: CS_DETAIL, uniforms: U_NOISE3D }),
   cirrus: pipeline('cirrus', { fs: FS_CIRRUS, uniforms: U_SIZE, targets: ['rgba8unorm'] }),
@@ -50,7 +51,11 @@ export const P = {
   lgGather: compute('light gather', { cs: CS_LGGATHER, uniforms: U_LIGHTSOLVE, writes: ['bLgGat'] }),
   bake: pipeline('bake', { fs: FS_BAKE, uniforms: U_BAKE, targets: Array(NOUT).fill(F16) }),
   billows: pipeline('billows', { fs: FS_BILLOWS, uniforms: U_BILLOWS, targets: Array(NOUT).fill(F16) }),
-  billowsOut: pipeline('billows out', { fs: FS_BILLOWS_OUT, uniforms: U_BILLOWS, targets: [...Array(NOUT).fill('r16float'), ...Array(NOUT).fill('rg16float')] }),
+  billows2: pipeline('billows, second', { fs: FS_BILLOWS, uniforms: U_BILLOWS, targets: Array(NOUT).fill(F16), constants: { SECOND: 1 } }),
+  towerIn: pipeline('tower in', { fs: FS_TOWER_IN, uniforms: U_TOWER_IN, targets: Array(NOUT).fill(F16) }),
+  billowsOut: pipeline('billows out', { fs: FS_BILLOWS_OUT, uniforms: U_BILLOWS, targets: [...Array(NOUT).fill('r16float'), ...Array(NOUT).fill('rg8unorm')] }),
+  findTiles: compute('find tiles', { cs: CS_FIND_TILES, uniforms: U_TRACE, writes: ['bTile'] }),
+  find: compute('find', { cs: CS_FIND, uniforms: U_TRACE, writes: ['bHit'] }),
   trace: pipeline('trace', { fs: FS_TRACE, constants: { DBG: params.dbg ? 1 : 0 }, uniforms: U_TRACE, targets: [F16, 'rg16float'] }),
   taau: pipeline('taau', { fs: FS_TAAU, uniforms: U_TAAU, targets: [F16, F16, 'r8unorm'] }),
   probe: compute('probe', { cs: CS_PROBE, uniforms: U_PROBE, writes: ['bProbe'] }),
@@ -78,7 +83,8 @@ const VOLUME = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING
 T.trans = texture(256, 64, F16);
 T.ms = texture(32, 32, F16);
 T.sky = texture(192, 108, F16, { usage: RENDER | GPUTextureUsage.COPY_SRC });   // (the light's reference reads it: tools/light/sky.js)
-T.dome = texture(DOME_N, DOME_N, 'rgba8unorm', { depth: DOME_N, dim: '3d', mips: DOME_MIPS, usage: VOLUME });
+T.dome4 = texture(DOME_N, DOME_N, 'rgba8unorm', { depth: DOME_N, dim: '3d', mips: DOME_MIPS, usage: VOLUME });
+T.dome = texture(DOME_N, DOME_N, 'r8unorm', { depth: DOME_N, dim: '3d', mips: DOME_MIPS });
 T.detail = texture(DETAIL_N, DETAIL_N, 'rgba8unorm', { depth: DETAIL_N, dim: '3d', usage: VOLUME });
 T.cirrus = texture(512, 512, 'rgba8unorm');
 T.layers = texture(1024, 1024, 'rgba8unorm', { mips: 11 });   // seen at grazing angles far away: mipmaps
@@ -91,9 +97,10 @@ export const layerColUniform = new Float32Array([...sunColorAt(LAYER_H0), ...sun
 // one-off generation of all static GPU data (once the pipelines are compiled)
 export function generateStatic() {
   // noise volumes
-  const dm = Array.from({ length: DOME_MIPS }, (_, k) => mipLevel(T.dome, k));
+  const dm = Array.from({ length: DOME_MIPS }, (_, k) => mipLevel(T.dome4, k));
   dispatch(P.dome, { oDome: dm[0], size: DOME_N }, [DOME_N / 4, DOME_N / 4, DOME_N / 4]);
   for (let k = 1; k < DOME_MIPS; k++) { const n = DOME_N >> k; dispatch(P.domeMip, { oDome: dm[k], tSrc3: dm[k - 1], size: n }, [Math.ceil(n / 4), Math.ceil(n / 4), Math.ceil(n / 4)]); }
+  for (let k = 0; k < DOME_MIPS; k++) { const n = DOME_N >> k, one = mipLevel(T.dome, k); for (let z = 0; z < n; z += 4) pass(P.domeOne, slices(one, z, 4), { tSrc3: dm[k], size: z }); }
   dispatch(P.detail, { oDetail: T.detail, size: DETAIL_N, cells: [4, 8, 16, 24] }, [DETAIL_N / 4, DETAIL_N / 4, DETAIL_N / 4]);
   pass(P.cirrus, [T.cirrus], { size: 512 });
   // the high layers and their mip levels

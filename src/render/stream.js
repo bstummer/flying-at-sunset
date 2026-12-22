@@ -1,6 +1,6 @@
 // The streamed world volumes: clipmaps around the camera
 //
-// LEVELS: three levels (cells of 128 m, 256 m and 2 km, 256, 384 and 256 across: reaching ±16, ±49
+// LEVELS: three levels (cells of 64 m, 256 m and 2 km, 512, 384 and 256 across: reaching ±16, ±49
 // and ±262 km), each an n×n×nz distance volume of the large shapes, one of their billows (how big
 // and how lively those of the nearest bubble are) and an n×n map of column data, centred on the
 // camera and addressed toroidally (texels wrap modulo n; the shaders' sampler repeats): once the camera is more than `step` cells off its centre the
@@ -11,7 +11,10 @@
 // asks the world's worker (core/world.js) for all its blocks at once; a block's column data goes
 // into the column map, its bubbles into the frame's bubble arena, to be baked (shaders/volumes.js):
 // pass by pass through a scratch volume, its field with a margin round it, then in the two finer
-// levels the large billows' two passes, each reading the field's gradient from its neighbours.
+// levels the large billows' two passes, each reading the field's gradient from its neighbours, and
+// after those the grown towers over it (render/towers.js; shaders/tower-in.wgsl), whose bubbles are
+// left out of it: a level holds a tower as one shape, chosen as its first block is baked, and takes
+// a better one in later by baking the tower's blocks again (setOnGrown).
 // Until a shift is baked a level is valid only where its old and new windows overlap, and the
 // shaders fall back to a coarser one. A frame applies what has come within budgets (2 ms of this
 // thread; GPU time as bakeCost estimates it, scaled by what the bakes took on this GPU where it has
@@ -32,6 +35,7 @@ import { bakeScale } from './bakescale.js';
 import { NOUT, TSV_ROW } from '../shaders/volumes.js';
 import { worldGC } from '../world/cells.js';
 import { P, T } from './setup.js';
+import { placeOf, setOnGrown, towersOver, towerStats } from './towers.js';
 
 // Each level: a 3D distance volume of the large shapes and a 2D map of column data, n cells
 // across, addressed toroidally: when the camera has moved a few cells, the window shifts and only
@@ -50,10 +54,10 @@ const TU = GPUTextureUsage;
 for (const L of [...LEVELS, TSVL]) {
   L.vol = texture(L.n, L.n, L.tsv ? 'rg16float' : 'r16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | (L.tsv ? TU.COPY_DST : TU.RENDER_ATTACHMENT) });
   if (!L.tsv) {
-    L.bs = texture(L.n, L.n, 'rg16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | TU.RENDER_ATTACHMENT });
+    L.bs = texture(L.n, L.n, 'rg8unorm', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | TU.RENDER_ATTACHMENT });
     L.col = texture(L.n, L.n, 'rgba16float', { usage: TU.TEXTURE_BINDING | TU.COPY_DST | TU.COPY_SRC });
   }
-  L.gi = null; L.gj = 0; L.valid = null; L.pending = 0;
+  L.gi = null; L.gj = 0; L.valid = null; L.pending = 0; L.towers = new Map(); L.bare = new Set();   // (the grown shape a level holds of each tower, by id; those it holds as bubbles yet)
 }
 T.tsv = TSVL.vol;
 // the bake's scratch: a block and its margin (a column a pass of billows), its field and then after
@@ -85,8 +89,8 @@ function rectBlocks(L, i0, j0, i1, j1, out) {
 }
 // queue a batch: first the column data of all its blocks (the bake reads the sea's slope from
 // neighbouring columns), then the volume bakes; the worker is asked for their data at once
-function queueBatch(L, blocks) {
-  if (!L.tsv) for (const b of blocks) bakeQueue.push(Object.assign({ fill: true, req: request({ kind: 'fill', cell: L.cell, lod: L.lod, gi: b.gi, gj: b.gj, ni: b.ni, nj: b.nj }) }, b));
+function queueBatch(L, blocks, fill = true) {
+  if (!L.tsv && fill) for (const b of blocks) bakeQueue.push(Object.assign({ fill: true, req: request({ kind: 'fill', cell: L.cell, lod: L.lod, gi: b.gi, gj: b.gj, ni: b.ni, nj: b.nj }) }, b));
   for (const b of blocks) {
     // the tower bubbles near it, relative to its corner (the coarsest level takes them from the
     // cells grown for it: far cheaper, and all it can show)
@@ -94,8 +98,43 @@ function queueBatch(L, blocks) {
     if (!L.tsv) b.req = request({ kind: 'gather', x0: ox, z0: oz, x1: ox + b.ni * L.cell, z1: oz + b.nj * L.cell, pad: L.maxD + 300 + L.passes * L.cell, minBR: L.minBR, ox, oz, max: BUB_MAX, coarse: L.lod >= 2 });
     bakeQueue.push(b);
   }
-  return blocks.length * (L.tsv ? 1 : 2);
+  return blocks.length * (L.tsv || !fill ? 1 : 2);
 }
+// The grown towers a block of level L takes in, each as the level holds it (the first of its blocks decides: near level the
+// finer shape, if it is grown), whether its cloud reaches the block or only the bubbles it takes the place of
+const shapeFor = (L, t) => (L.lod === 0 ? t.near ?? t.far : t.far);
+function shapesOver(L, b) {
+  const x0 = b.gi * L.cell, z0 = b.gj * L.cell, x1 = x0 + b.ni * L.cell, z1 = z0 + b.nj * L.cell, pad = L.maxD + 300 + L.passes * L.cell, out = [];
+  for (const t of towersOver(x0, z0, x1, z1, pad)) {
+    if (!L.towers.has(t.id)) { const s = shapeFor(L, t); if (s) L.towers.set(t.id, s); }
+    const s = L.towers.get(t.id); if (s) out.push({ t, s }); else L.bare.add(t.id);
+  }
+  return out;
+}
+// As a block is first looked at: its towers, and out of its bubbles go theirs
+function takeTowers(job) {
+  job.towers = job.L.passes ? shapesOver(job.L, job) : [];
+  const gone = new Set(job.towers.map(q => q.t.id)), { bub, own } = job.req.reply;
+  if (!gone.size || !own.some(o => gone.has(o.id))) return;
+  let from = 0, n = 0;
+  for (const o of own) { if (!gone.has(o.id)) { bub.copyWithin(n * 12, from * 12, (from + o.n) * 12); n += o.n; } from += o.n; }
+  job.req.reply.nb = n; job.req.reply.bub = bub.subarray(0, n * 12);
+}
+// a tower grown after a level took its bubbles in, or its coarser shape: its blocks once more, in the middle level all of them in one frame
+// (the near one's, many more, one after another: it is still out of that level's sight, render/towers.js)
+setOnGrown((t, stage) => {
+  for (const L of LEVELS) {
+    const had = L.towers.get(t.id), s = shapeFor(L, t);
+    if (!L.passes || s === had || !(had || L.bare.has(t.id))) continue;
+    L.bare.delete(t.id);
+    const r = Math.max(t.o.wide + 1500, 0.71 * s.size[0] * s.f) + L.maxD, c = L.cell, blocks = [];
+    const i0 = Math.max(L.gi, Math.floor((t.o.x - r) / c)), i1 = Math.min(L.gi + L.n, Math.ceil((t.o.x + r) / c)), j0 = Math.max(L.gj, Math.floor((t.o.z - r) / c)), j1 = Math.min(L.gj + L.n, Math.ceil((t.o.z + r) / c));
+    if (i1 <= i0 || j1 <= j0) continue;
+    L.towers.set(t.id, s); towerStats.late++;
+    rectBlocks(L, i0, j0, i1, j1, blocks); if (L.lod) { const batch = {}; for (const b of blocks) b.batch = batch; }
+    L.pending += queueBatch(L, blocks, false);
+  }
+});
 // keep a level's window centred on the camera (within +-step cells), queueing what enters it
 function shiftLevel(L, cx, cz) {
   if (L.pending) return;
@@ -118,21 +157,23 @@ function shiftLevel(L, cx, cz) {
     if (L.valid) L.valid = [Math.max(L.valid[0], ti), Math.max(L.valid[1], tj), Math.min(L.valid[2], ti + N), Math.min(L.valid[3], tj + N)];
   }
   L.gi = ti; L.gj = tj;
+  // (a tower whose cloud lies wholly outside the window: taken in anew if it comes back)
+  if (L.passes) { const near = new Set(towersOver(ti * L.cell, tj * L.cell, (ti + N) * L.cell, (tj + N) * L.cell, L.maxD + 2000).map(t => t.id)); for (const id of L.towers.keys()) if (!near.has(id)) L.towers.delete(id); for (const id of L.bare) if (!near.has(id)) L.bare.delete(id); }
   L.pending = queueBatch(L, blocks);
   if (!L.pending) L.valid = [ti, tj, ti + N, tj + N];
 }
 // A block's bake, pass by pass (NOUT slices each, of the block and its margin): its field into the
 // scratch, then the large billows' first pass into the other scratch volume, then into the level
 // the second, or the field as it is in a level without them (shaders/volumes.js)
-const phasesOf = L => (L.passes ? ['field', 'first', 'out'] : ['field', 'out']);
-const passesOf = L => phasesOf(L).length * L.nz / NOUT;
+const phasesOf = job => job.phases ??= job.L.passes ? ['field', 'first', ...(job.towers.length ? ['second', ...job.towers.map(() => 'tower')] : []), 'out'] : ['field', 'out'];
+const passesOf = job => phasesOf(job).length * job.L.nz / NOUT;
 // What a job's GPU work costs, estimated (ms one NVIDIA laptop's GPU took; BAKES scales them to
 // this one's): a pass of a block's field loops over its bubbles in every texel of it and its
 // margin, a pass of billows looks up their noise in each (BILLOW_COL: from their work against the
 // bubbles'); the shadow volume marches every texel toward the sun. A block's bake: what is left of it.
 const PASS0 = 0.013, BILLOW_COL = 5e-6;
 function passCost(job, k) {
-  const L = job.L, ph = phasesOf(L)[Math.floor(k / (L.nz / NOUT))], cols = (job.ni + 2 * L.passes) * (job.nj + 2 * L.passes);
+  const L = job.L, ph = phasesOf(job)[Math.floor(k / (L.nz / NOUT))], cols = (job.ni + 2 * L.passes) * (job.nj + 2 * L.passes);
   if (ph === 'field') return PASS0 + 1.0e-4 * job.req.reply.nb * cols / (job.ni * job.nj);
   return PASS0 + (L.passes ? BILLOW_COL * cols : 0);
 }
@@ -140,7 +181,7 @@ function bakeCost(job) {
   if (job.fill) return 0;
   if (job.L.tsv) return 0.1 + 1.5e-5 * job.ni * job.nj * job.L.nz;
   let c = 0;
-  for (let k = job.k ?? 0; k < passesOf(job.L); k++) c += passCost(job, k);
+  for (let k = job.k ?? 0; k < passesOf(job); k++) c += passCost(job, k);
   return c;
 }
 // run a job, or `passes` more passes of a block's bake (0: all of it); true once it is done
@@ -160,7 +201,7 @@ function runJob(job, O, passes = 0) {
     }), [Math.ceil(job.ni / 8), Math.ceil(job.nj / 8), L.nz]);
     enc().copyBufferToTexture({ buffer: T.tsvStage.buf, bytesPerRow: TSV_ROW * 4, rowsPerImage: job.nj }, { texture: L.vol.tex, origin: [tx, ty, 0] }, [job.ni, job.nj, L.nz]);
   } else {
-    const { nb, bub } = job.req.reply, per = L.nz / NOUT, total = passesOf(L), k0 = job.k ?? 0, k1 = passes ? Math.min(total, k0 + passes) : total;
+    const { nb, bub } = job.req.reply, per = L.nz / NOUT, total = passesOf(job), k0 = job.k ?? 0, k1 = passes ? Math.min(total, k0 + passes) : total;
     const M = L.passes, region = [job.ni + 2 * M, job.nj + 2 * M];
     const vals = {
       tCol: L.col, bBub: T.bub, nb, b0: 0, n: L.n, nz: L.nz, tex0: [tx, ty], margin: M, region, org: [job.gi * L.cell, job.gj * L.cell],
@@ -176,11 +217,13 @@ function runJob(job, O, passes = 0) {
     }
     // (the scratch volumes need nothing they held kept: cleared)
     for (let k = k0; k < k1; k++) {
-      const ph = phasesOf(L)[Math.floor(k / per)];
+      const at = Math.floor(k / per), ph = phasesOf(job)[at];
       vals.z0 = (k % per) * NOUT;
+      // (field into A, then each phase from one scratch volume into the other)
+      const from = at % 2 ? T.bakeA : T.bakeB, to = at % 2 ? T.bakeB : T.bakeA;
       if (ph === 'field') pass(P.bake, slices(T.bakeA, vals.z0, NOUT), vals, { viewport: [0, 0, ...region], load: false });
-      else if (ph === 'first') pass(P.billows, slices(T.bakeB, vals.z0, NOUT), Object.assign(vals, { tBake: T.bakeA }), { viewport: [0, 0, ...region], load: false });
-      else pass(P.billowsOut, [...slices(L.vol, vals.z0, NOUT), ...slices(L.bs, vals.z0, NOUT)], Object.assign(vals, { tBake: M ? T.bakeB : T.bakeA }), { viewport: [tx, ty, job.ni, job.nj] });
+      else if (ph !== 'out') pass(ph === 'first' ? P.billows : ph === 'second' ? P.billows2 : P.towerIn, slices(to, vals.z0, NOUT), Object.assign({}, vals, { tBake: from }, ph === 'tower' && placeOf(job.towers[at - 3].t, job.towers[at - 3].s)), { viewport: [0, 0, ...region], load: false });
+      else pass(P.billowsOut, [...slices(L.vol, vals.z0, NOUT), ...slices(L.bs, vals.z0, NOUT)], Object.assign({}, vals, { tBake: from, passes: job.towers.length ? 0 : M }), { viewport: [tx, ty, job.ni, job.nj] });
     }
     job.k = k1;
     if (k1 < total) return false;
@@ -212,15 +255,19 @@ export function streamWorld(O, all) {
       const job = bakeQueue[0];
       if (job.L.tsv && (LEVELS[1].pending || LEVELS[2].pending)) break;
       if (job.req && !job.req.reply) break;     // (its data hasn't come yet)
+      if (job.req && !job.fill && !job.towers) takeTowers(job);
+      // (a tower grown late: its blocks all at once)
+      if (job.batch && !job.batch.on) { const all1 = bakeQueue.filter(q => q.batch === job.batch); if (all1.some(q => !q.req.reply)) break; all1.forEach(takeTowers); job.batch.on = true; }
+      const whole = all || job.batch?.on;
       let cost = bakeCost(job), passes = 0;
-      if (!all && n && performance.now() - t0 > CPU_BUDGET) break;
-      if (!all && (gpu + cost) * BAKES.k > GPU_BUDGET) {
+      if (!whole && n && performance.now() - t0 > CPU_BUDGET) break;
+      if (!whole && (gpu + cost) * BAKES.k > GPU_BUDGET) {
         // (a block's bake over the budget: the passes it leaves room for, at least one if
         // nothing else ran; the rest in the next frames. Any other job: whole, if first)
         if (!job.fill && !job.L.tsv) {
           const k0 = job.k ?? 0, room = GPU_BUDGET / BAKES.k - gpu;
           let k = k0;
-          for (cost = 0; k < passesOf(job.L) && cost + passCost(job, k) <= room; k++) cost += passCost(job, k);
+          for (cost = 0; k < passesOf(job) && cost + passCost(job, k) <= room; k++) cost += passCost(job, k);
           passes = k - k0;
           if (passes < 1) { if (n) break; passes = 1; cost = passCost(job, k0); }
         } else if (n) break;

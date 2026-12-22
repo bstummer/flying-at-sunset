@@ -58,6 +58,15 @@ export function liftAt(x, y, z) {
   });
   return w * smoothstep(11600, 11000, y);
 }
+// What the simulation grows a tower from (render/towers.js): where it stands, its sea's height and its own over it (m), how
+// far it is through its life (0..1.25), the wind from its foot to its head (m/s) and where that blows, how wide its bubbles go
+export const towerId = c => `${c.x.toFixed(1)},${c.z.toFixed(1)}`;
+export function towerOrders(x, z, R) {
+  return towersNear(x, z, R).map(t => {
+    const A = t.cell.A, H = t.top - t.y0;
+    return { id: towerId(t), x: t.x, z: t.z, y0: t.y0, H, u: t.cell.age / t.cell.life, shear: Math.min(Math.hypot(A.ux, A.uz) * H * 0.35, 6), turn: A.turn, wide: t.wide, seed: t.cell.seed };
+  });
+}
 export function towersNear(x, z, R) {
   const out = [];
   forEachSys(x - R, z - R, x + R, z + R, c => { for (const t of c.towers) if (Math.hypot(t.x - x, t.z - z) < R) out.push(t); });

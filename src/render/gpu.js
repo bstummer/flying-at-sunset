@@ -59,6 +59,12 @@ export function texture(w, h, format, { depth = 1, dim = '2d', mips = 1, samples
   for (let k = 0; k < mips; k++) bytes += Math.max(1, w >> k) * Math.max(1, h >> k) * (dim === '3d' ? Math.max(1, depth >> k) : depth) * samples * (TEXEL_BYTES[format] || 4);
   return { tex, view: tex.createView(), w, h, d: depth, format, id: ++nextId };
 }
+// a texture done with for good, and the bind groups made with it
+export function drop(t) {
+  t.tex.destroy();
+  bytes -= t.w * t.h * t.d * (TEXEL_BYTES[t.format] || 4);
+  for (const P of pipelines) for (const key of P.groups.keys()) if (` ${key}`.includes(` ${t.id} `)) P.groups.delete(key);
+}
 // one mip level of a texture: to draw into, or to read while drawing the next
 export function mipLevel(t, k) {
   return { tex: t.tex, view: t.tex.createView({ baseMipLevel: k, mipLevelCount: 1 }), w: Math.max(1, t.w >> k), h: Math.max(1, t.h >> k), format: t.format, id: ++nextId };
@@ -97,9 +103,10 @@ const SAMPLER_NAMES = Object.keys(SAMPLERS);
 // pipeline binds those its shaders mention.
 const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d',
-  tVol0: '3d', tVol1: '3d', tVol2: '3d', tBs0: '3d', tBs1: '3d', tBs2: '3d', tCol0: '2d', tCol1: '2d', tCol2: '2d', tCol: '2d', tBake: '3d',
+  tSim: '3d', tVol0: '3d', tVol1: '3d', tVol2: '3d', tBs0: '3d', tBs1: '3d', tBs2: '3d', tCol0: '2d', tCol1: '2d', tCol2: '2d', tCol: '2d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistFog: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
   tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d',
+  tGrV: '3d', tGrS: '3d', tGrH: '3d', oGrow: 'rgba16float', oGrow2: 'rgba16float',
   oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float',
 };
 const TEX_KINDS = {
@@ -117,7 +124,8 @@ const texKind = kind => TEX_KINDS[kind] ? ['texture', ...TEX_KINDS[kind]]
 const BUFFERS = { bAmb: { type: 'Ambient', uniform: true }, bExpo: { type: 'Exposure', uniform: true }, bProbe: { type: 'Probe' }, bBub: { type: 'array<vec4f>' }, bTsv: { type: 'array<u32>' }, bSunMap: { type: 'array<u32>' },
   bSmTail: { type: 'array<vec2f>' }, bSmSeg: { type: 'array<vec2f>' },
   bLgSig: { type: 'array<f32>' }, bLgBeam: { type: 'array<vec2f>' }, bLgPhi: { type: 'array<vec4f>' }, bLgSrc: { type: 'array<u32>' },
-  bLgGat: { type: 'array<u32>' }, bLgSky: { type: 'array<vec4f>' } };
+  bGrP: { type: 'array<f32>' }, bGrD: { type: 'array<f32>' }, bGrOut: { type: 'array<u32>' }, bGrAt: { type: 'array<vec4f>' }, bGrTop: { type: 'array<atomic<u32>>' },
+  bHit: { type: 'array<f32>' }, bTile: { type: 'array<f32>' }, bLgGat: { type: 'array<u32>' }, bLgSky: { type: 'array<vec4f>' } };
 const BINDING = {};
 [...Object.keys(TEXTURES), ...Object.keys(BUFFERS)].forEach((n, k) => { BINDING[n] = 16 + k; });
 

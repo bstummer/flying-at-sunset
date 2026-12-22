@@ -15,7 +15,7 @@ const flags = names.filter((n) => PARAMS[n].flag);
 test('every parameter reads, each as its kind', () => {
   const p = parseParams('?test&seed=3&towers=1.5&preset=tower&pose=1,2000,3,0.4,-0.1,0.2&view=2&dbg=7&tm=0&con=1.2&haze=3e-5'
     + '&exp=16&rays=0.24&bloom=0.1&bloomw=0.5&bclamp=2000&dt=0.05&frames=12&keep=8&every=15&freeze&log&live&script=dive'
-    + '&w=320&h=180&scale=0.3&closeup=0.5,0.2,-1&cpuprof&nogrid');
+    + '&w=320&h=180&scale=0.3&closeup=0.5,0.2,-1&cpuprof&nogrid&allgrown');
   assert.deepEqual(p.errors, []);
   assert.deepEqual(
     { seed: p.seed, towers: p.towers, preset: p.preset, pose: p.pose, view: p.view, dbg: p.dbg, tm: p.tm, con: p.con, haze: p.haze },
@@ -26,7 +26,7 @@ test('every parameter reads, each as its kind', () => {
     { exp: 16, rays: 0.24, bloom: 0.1, bloomw: 0.5, bclamp: 2000, dt: 0.05, frames: 12, keep: 8, every: 15 },
   );
   assert.deepEqual({ script: p.script, w: p.w, h: p.h, scale: p.scale, closeup: p.closeup }, { script: 'dive', w: 320, h: 180, scale: 0.3, closeup: [0.5, 0.2, -1] });
-  for (const flag of ['test', 'freeze', 'log', 'live', 'cpuprof', 'nogrid']) assert.equal(p[flag], true, flag);
+  for (const flag of ['test', 'freeze', 'log', 'live', 'cpuprof', 'nogrid', 'allgrown']) assert.equal(p[flag], true, flag);
 });
 
 test('without parameters every value is missing (the modules keep their defaults) and every switch is off', () => {
@@ -80,6 +80,7 @@ test('the benchmark and the readout are off in the test mode', () => {
 test('the light grid is left out in the test mode only: a visitor always gets it', () => {
   assert.equal(parseParams('?nogrid&test').nogrid, true);
   assert.equal(parseParams('?nogrid').nogrid, false);
+  assert.equal(parseParams('?allgrown').allgrown, false);
 });
 
 // A parameter read under a name params.js doesn't have would be undefined, and the module's

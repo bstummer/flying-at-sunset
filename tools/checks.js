@@ -539,7 +539,8 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
   // edges, never sampled) the column maps must be the same bit for bit and the volumes the same,
   // the sun map too: what entered was generated and baked where it belongs, and nothing stale
   // stayed behind.
-  const size = { w: '320', h: '180', scale: '0.5' };
+  // (half the towers, every one in reach grown: whether one is depends on where the bird has been)
+  const size = { w: '320', h: '180', scale: '0.5', towers: '0.5', allgrown: '' };
   const flown = await testRender(browser, { ...size, preset: 'start', frames: '480', dt: '0.25' }, { timeoutMs: 1_800_000, read: readLevels });
   problems.push(...flown.problems);
   if (!flown.png || !flown.read) return fail('the flight rendered no image');

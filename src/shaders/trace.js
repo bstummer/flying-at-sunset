@@ -44,3 +44,5 @@ export const U_TRACE = {
 };
 // (the debug views of ?dbg=N are compiled in only when asked for: setup.js sets DBG)
 export { default as FS_TRACE } from './trace.wgsl';
+export { default as CS_FIND } from './find.wgsl';
+export { default as CS_FIND_TILES } from './find-tiles.wgsl';

@@ -13,10 +13,12 @@
 import { BENCH, params, TEST } from './core/params.js';
 import { canvas, COARSE, fail, hintEl, refuse } from './core/page.js';
 import { busy as worldBusy, keepPatch, patchAt, patchStats, started } from './core/world.js';
-import { device, gpuBytes, gpuState, keptFailed, pipelinesReady, readBuffer, readTexture } from './render/gpu.js';
+import { device, gpuBytes, gpuState, keptFailed, pipelinesReady, flush, readBuffer, readTexture } from './render/gpu.js';
 import { cloudTopAt, seaTopAt, towersNear } from './world/queries.js';
 import { generateStatic, T } from './render/setup.js';
 import { LEVELS, shiftWorld, TSVL, worldStats } from './render/stream.js';
+import { growTowers, keepTowers, towersOut, towerStats } from './render/towers.js';
+import { growReady, growStats } from './render/grow.js';
 import { SUNMAPS } from './render/sunmap.js';
 import { LIGHT, LIGHT_BAKES, lightJob } from './render/lightgrid.js';
 import { R, resize, screenAspect } from './render/targets.js';
@@ -51,6 +53,21 @@ function loop(now) {
   }
 }
 let held = false, dtMs = 0, dtStep = 0;   // held: a frame that waits for its world; dtStep: the last step (s)
+// The towers in sight, grown (render/towers.js) as fast as the GPU goes: before the first frame, on a slow one for START_MOST
+// at most (the rest while the bird flies), and before each of the tests', as on a GPU that keeps up
+const START_MOST = 10000;   // ms
+const sleep = ms => new Promise(done => { setTimeout(done, ms); });
+async function growAll() {
+  const t0 = performance.now();
+  while (towersOut() && (TEST || performance.now() - t0 < START_MOST)) {
+    keepTowers(bird_.pos[0], bird_.pos[2], bird_.yaw);
+    growTowers(30);
+    flush();
+    await device.queue.onSubmittedWorkDone();
+    if (worldBusy()) await sleep(4);
+  }
+}
+let waiting = true;   // for them
 let baking = false;   // while the GPU works off the first frame
 function frameStep(now) {
   requestAnimationFrame(loop);
@@ -59,6 +76,8 @@ function frameStep(now) {
   // (the first frame bakes the whole world and its light, seconds of the GPU's time: the frames after it wait, or the
   // canvas would fade in on a picture that stands still)
   if (baking) return;
+  // (the first frame: once its towers are grown too; what it asks the worker for comes meanwhile)
+  if (waiting && held) return;
   // The first frame, and every frame in tests, waits for what it asked the world's worker for
   // (render/stream.js), then bakes all of it; later frames take what has come.
   if (held) {
@@ -79,6 +98,8 @@ function frameStep(now) {
     recordPose(clock);
     updateCamera(dt, frame === 0, clock, R.w / R.h, inCloud);
     updateInCloud(dt);
+    keepTowers(bird_.pos[0], bird_.pos[2], bird_.yaw);
+    if (TEST && !waiting && towersOut()) { waiting = held = true; growAll().then(() => { waiting = false; shiftWorld(cam.pos, frame); held = true; }); return; }
     shiftWorld(cam.pos, frame);
     if ((TEST || frame === 0) && worldBusy()) { held = true; return; }
   }
@@ -115,7 +136,7 @@ device.lost.then(async info => {
 });
 document.addEventListener('visibilitychange', () => { last = -1; });
 window.__debug = {
-  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, device, T, readTexture,
+  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, towerStats, growStats, device, T, readTexture,
   // (struct Probe, each field its vec4f; struct Ambient and struct Exposure, chunks/ambient.wgsl and exposure.wgsl)
   probe: async () => {
     const b = Array.from(await readBuffer(T.probe)), a = Array.from(await readBuffer(T.amb));
@@ -161,15 +182,19 @@ addEventListener('unhandledrejection', e => {
 // world around the start and looks for ?preset's place; then the bird is placed, the domes around
 // it are at hand (core/world.js), the static data is generated and the flight starts. (If what the
 // modules made as they loaded ran out of GPU memory, every frame would draw nothing: say so.)
+
 try { await pipelinesReady(); } catch (e) { fail('Shader error — ' + e.message); throw e; }
 const start = await started;
 if (start.pose?.refused) refuse(start.pose.refused);
 Object.assign(bird_, newBird(start.sea0, startYaw(screenAspect())));
 placeBird(bird_, start.pose?.refused ? null : start.pose, params.pose);
+// (the towers in sight grow meanwhile, on a GPU that has nothing else to do)
+const grown = (async () => { while (!growReady()) await sleep(20); await growAll(); })();
 await patchAt(bird_.pos[0], bird_.pos[2]);
 if (await keptFailed()) {
   fail(`Out of GPU memory: the piece needs about ${Math.round(gpuBytes() / 1e6)} MB of it to start, and more for the screen. Closing other tabs or apps may help.`);
 } else {
+  grown.then(() => { waiting = false; });
   try { generateStatic(); } catch (e) { fail('Something went wrong while starting — ' + (e && e.message || e)); throw e; }
   requestAnimationFrame(loop);
 }

@@ -10,8 +10,9 @@ struct Slices {
   @location(2) o2: vec4f,
   @location(3) o3: vec4f,
 }
+override SECOND = false;   // the second pass, into the scratch (towers go in after it: tower-in.wgsl)
 @fragment fn fs(@builtin(position) pos: vec4f) -> Slices {
   var v: array<vec4f, NOUT>;
-  for (var k = 0; k < NOUT; k++) { v[k] = passAt(vec2i(pos.xy), u.z0 + k, BILLOWS1); }
+  for (var k = 0; k < NOUT; k++) { if (SECOND) { v[k] = passAt(vec2i(pos.xy), u.z0 + k, BILLOWS2); } else { v[k] = passAt(vec2i(pos.xy), u.z0 + k, BILLOWS1); } }
   return Slices(v[0], v[1], v[2], v[3]);
 }

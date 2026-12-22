@@ -17,6 +17,8 @@ fn luma(c: vec3f) -> f32 { return dot(c, vec3f(0.2126, 0.7152, 0.0722)); }
 // how big the billows on the sea are (m): the bubbles of the towers carry their own (world/cells.js),
 // the bake blends them (shaders/volumes.js) and cloudSDF grows the billows they allow
 const SEA_BS = 2000.0;
+// (the levels hold that size in 8 bits, up to this; no larger one tells: chunks/billows.wgsl)
+const BS_MOST = 2040.0;
 // GLSL's mod (the remainder takes the sign of y; WGSL's % truncates)
 fn mod1(x: f32, y: f32) -> f32 { return x - y * floor(x / y); }
 fn mod2(x: vec2f, y: vec2f) -> vec2f { return x - y * floor(x / y); }

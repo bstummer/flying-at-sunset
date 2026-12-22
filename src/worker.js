@@ -8,9 +8,10 @@
 //                   the first frame's volumes will ask for around the bird (warm), so those requests
 //                   find them grown
 //   fill (a block)  { col: its column data (world/columns.js), RGBA half floats per column }
-//   gather (a box)  { nb, bub: the bubbles near a block, 12 floats each (world/columns.js) }
+//   gather (a box)  { nb, bub: the bubbles near a block, 12 floats each, own: whose they are (world/columns.js) }
 //   patch (a box)   { domes: every dome over it, in the order the world's queries meet them; lifts:
 //                   the bubbles of living towers whose rising air reaches into it (world/queries.js) }
+//   towers (x, z, R) { towers: what the simulation grows the towers within R from (world/queries.js) }
 //   gc (x, z)       forgets the cells far from there; no reply
 //
 // Bundled into the page as a classic script (vite.config.js) and started with the page's query as
@@ -21,7 +22,7 @@ import { toHalf } from './math.js';
 import { CLIP_LEVELS } from './constants.js';
 import { forEachDome, forEachSys, spawnDraw, weatherOf, worldGC } from './world/cells.js';
 import { fillColumns, gatherBubbles } from './world/columns.js';
-import { liftBubbles, seaTopAt } from './world/queries.js';
+import { liftBubbles, seaTopAt, towerOrders } from './world/queries.js';
 import { presetPose } from './flight/presets.js';
 
 spawnDraw();
@@ -36,14 +37,15 @@ self.onmessage = ({ data: m }) => {
     moved = [reply.col.buffer];
   } else if (m.kind === 'gather') {
     const bub = new Float32Array(m.max * 12);
-    const nb = gatherBubbles(m.x0, m.z0, m.x1, m.z1, m.pad, m.minBR, m.ox, m.oz, bub, m.max, m.coarse);
-    reply = { nb, bub: bub.slice(0, nb * 12) };
+    const own = [], nb = gatherBubbles(m.x0, m.z0, m.x1, m.z1, m.pad, m.minBR, m.ox, m.oz, bub, m.max, m.coarse, own);
+    reply = { nb, bub: bub.slice(0, nb * 12), own };
     moved = [reply.bub.buffer];
   } else if (m.kind === 'patch') {
     const domes = [];
     forEachDome(m.x0, m.z0, m.x1, m.z1, d => domes.push(d));
     reply = { domes, lifts: liftBubbles(m.x0, m.z0, m.x1, m.z1) };
-  } else throw new Error('the world\'s worker has no request "' + m.kind + '"');
+  } else if (m.kind === 'towers') reply = { towers: towerOrders(m.x, m.z, m.R) };
+  else throw new Error('the world\'s worker has no request "' + m.kind + '"');
   self.postMessage({ id: m.id, ...reply }, moved);
   if (m.kind === 'start') {
     const p = params.pose ? { x: params.pose[0], z: params.pose[2] } : reply.pose && !reply.pose.refused ? reply.pose : {};
@@ -51,10 +53,15 @@ self.onmessage = ({ data: m }) => {
   }
 };
 // the cells every level's window around (x, z) asks for (half its columns, the bird a few off its
-// centre, and the bubbles' pad), the coarsest level's first (across its 524 km they take seconds)
+// centre, and the bubbles' pad), the coarsest level's first (across its 524 km they take seconds): a
+// stretch at a time, so what the page asks meanwhile (its towers, first) is answered in between
+const STRETCH = 32000;
 function warm(x, z) {
+  const todo = [];
   for (let l = CLIP_LEVELS.length - 1; l >= 0; l--) {
     const L = CLIP_LEVELS[l], h = (L.n / 2 + 4) * L.cell + L.maxD + 300;
-    forEachSys(x - h, z - h, x + h, z + h, () => {}, l === CLIP_LEVELS.length - 1);
+    for (let z0 = z - h; z0 < z + h; z0 += STRETCH) todo.push([x - h, z0, x + h, Math.min(z0 + STRETCH, z + h), l === CLIP_LEVELS.length - 1]);
   }
+  const next = () => { const b = todo.shift(); if (!b) return; forEachSys(b[0], b[1], b[2], b[3], () => {}, b[4]); setTimeout(next, 0); };
+  setTimeout(next, 0);
 }

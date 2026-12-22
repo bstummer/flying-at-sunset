@@ -20,6 +20,8 @@ import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, LAYER_TILE,
 import { clearPass, context, dispatch, flush, pass } from './gpu.js';
 import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
+import { growTowers } from './towers.js';
+import { GROWS } from './grow.js';
 import { BAKES, originOf, streamWorld, worldUniforms } from './stream.js';
 import { refreshSunMap, sunMapUniforms } from './sunmap.js';
 import { LIGHT, LIGHT_BAKES, lightGridUniforms, refreshLightGrid } from './lightgrid.js';
@@ -32,6 +34,7 @@ import { renderBird } from './bird.js';
 import { PROBE_FIELDS } from '../shaders/probe.js';
 
 export let frame = 0;
+const GROW_MS = 2.2;   // ms a frame for the towers' growing, while any is to be grown
 let prevVP = null;
 let skyH = null;     // the camera height the sky view and the ambient light were made for
 const SKY_STEP = 10; // m: made again once the camera has moved this far up or down
@@ -87,6 +90,11 @@ export function render(time, dtFrame) {
 
   // --- the light grid: a slice of a level's bake, once the camera has wandered off its window (render/lightgrid.js)
   // (the first frame's bakes, whole, aren't what a frame takes: not for the resolution)
+  // --- the towers' growing (render/towers.js)
+  tBegin('grow');
+  const grew = TEST ? 0 : growTowers(GROW_MS / GROWS.k);
+  tEnd(grew ? ms => GROWS.add(grew, ms) : undefined);
+
   tBegin('light', LIGHT.some(g => !g.valid));
   const lit = refreshLightGrid(cam.pos, O, common, skyH * 0.001, dtFrame, baked * BAKES.k);
   Object.assign(common, lightGridUniforms(O));
@@ -102,12 +110,19 @@ export function render(time, dtFrame) {
   readProbeAsync();
 
   // --- clouds (low res)
-  tBegin('trace');
-  pass(P.trace, [T.cloudCol, T.cloudDepth], Object.assign({}, common, {
-    tSky: T.sky, bAmb: T.amb, res: [R.lowW, R.lowH], jitter, camPos: camR,
+  const ray = Object.assign({}, common, {
+    tSky: T.sky, bAmb: T.amb, bHit: T.hit, bTile: T.tile, res: [R.lowW, R.lowH], jitter, camPos: camR,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY], frame: jf,
     hazeK: HAZE_K, dbgMode: DBG_MODE,
-  }), { viewport: [0, 0, R.lowW, R.lowH], load: false });   // (nothing reads past it)
+  }), low = { viewport: [0, 0, R.lowW, R.lowH], load: false };   // (nothing reads past it)
+  tBegin('tiles');
+  dispatch(P.findTiles, ray, [Math.ceil(R.lowW / 64), Math.ceil(R.lowH / 64)]);
+  tEnd();
+  tBegin('find');
+  dispatch(P.find, ray, [Math.ceil(R.lowW / 8), Math.ceil(R.lowH / 8)]);
+  tEnd();
+  tBegin('trace');
+  pass(P.trace, [T.cloudCol, T.cloudDepth], ray, low);
 
   tEnd();
   // --- temporal upsample + sky composite

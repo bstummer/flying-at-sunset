@@ -146,7 +146,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       var wp = u.camPos + rel;
       wp.y = h;
       let pix = t * 2.0 * u.tanHalf.y / u.res.y;
-      let lod = max(pix, t * 0.00345) * (1.0 / 52.0);
+      let lod = 0.35 * pix * (1.0 / 52.0);
       let lv = levelAt(wp.xz, t, jit);
       let C = colAt(wp.xz, lv);
       let bs = billowAt(wp, lv);
@@ -247,10 +247,15 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var nRef = 0;
   var tEntry = 0.0;     // where the ray entered the cloud it is in
   var side = 0;
+  var litN = 0;
+  var faces = 1.0;
+  var liftS = 0.0;
   var startIn = false;
   var nIter = 0.0;
   var nIn = 0.0;
   var nSdf = 0.0;
+  var rPrev = max(dOut, 0.0);
+  var back = false;
   // In cloud (below): the last sample (none: tS < 0): where, its depth and its eroded depth; the
   // last lit sample's light, and its density. No more than these: every number the loop carries costs
   // each of its steps (the light march's, kept from sample to sample: a tenth of the trace and more).
@@ -259,6 +264,13 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var gS = 0.0;
   var fS = 1.0;
   var Sp = vec4f(0.0);
+  // (a camera in the air: from where the ray first meets a cloud, found by a pass of its own: find.wgsl)
+  if (tOwn == 1.0 && dCam >= 0.0) {
+    t = bHit[u32(frag.x) + u32(u.res.x) * u32(frag.y)];
+    tEntry = t;
+    startIn = t < tEnd;
+    t += 0.25 * max(0.7 * t * 2.0 * u.tanHalf.y / u.res.y, 3.0 + t * 0.002);
+  }
   for (var i = 0; i < 360; i++) {
     nIter += 1.0;
     if (t >= tEnd || T < DEEP_END) { done = true; break; }
@@ -279,23 +291,33 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     // strides twice as fine cost the trace +30% at 1920×1080)
     let pixC = max(pix, t * 0.00345);
     // (the strides' share of their floor: from step to step, the same for every pixel)
-    let rj = fract(0.5 + f32(i) * 0.61803399);
+    let floorT = pix * (mix(0.5, 2.5, smoothstep(12000.0, 30000.0, t)) + 2.0 * (1.0 - T) + 0.2 * f32(max(i - 12, 0)));
     // the detail the pixel resolves: its footprint over 52 m (t / 15000 at the 270-row trace), each
     // size of the skin fading as its cells shrink to a few pixels (cloudSDF)
-    let lod = pixC * (1.0 / 52.0);
+    let lod = 0.35 * pix * (1.0 / 52.0);
     // empty space skipping: the distance to the large shapes, less the most the skin rises over them
     let lv = levelAt(wp.xz, t, jit);
     let C = colAt(wp.xz, lv);
     let dm = macroAt(vec3f(wp.x, h, wp.z), lv);
-    let bound = dm - shellOf(C.y, lv, lod) - lvMargin(lv);
-    if (bound > 0.0 && nRef == 0 && !startIn && tS < 0.0) { tPrev = t; dPrev = bound; t += max(bound * 0.95, min(minStep, 2.0 * bound + 2.5 * pixC) * (0.5 + rj)); continue; }
+    let shell = shellOf(C.y, lv, lod) + lvMargin(lv);
+    let bound = dm - shell;
+    if (bound > 0.5 * shell && nRef == 0 && !startIn && tS < 0.0) {
+      let rad = dm - 0.45 * shell;
+      if (!back && t - tPrev > rPrev + rad + 2.0 * floorT) { t = tPrev + max(rPrev, floorT); back = true; continue; }
+      tPrev = t; dPrev = rad; rPrev = rad; t += max(rad * select(1.6, 0.9, back), floorT); back = false; continue;
+    }
     nSdf += 1.0;
     let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
-    let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod);
+    gAir = nRef == 0 && !startIn && tS < 0.0;
+    var d = dm - liftS;
+    if (tS < 0.0 || T > 0.15) { d = cloudSDF(wp, h, vec4f(dm, bs), C, lod); liftS = dm - d; }
+    let looking = gAir;
+    gAir = false;
     // (how far the skin's domes stand out of their mean here (their own light), and how far the sizes
     // the light's march leaves out move the surface: cloudSDF's)
     let lumps = gLumps;
     let small = gSmall;
+    let slope = gSlope;
     // the billowy tops of the sea and everything piled on it have crisp outlines, about a pixel of
     // the trace wide (no wider: it would alias); the deep troughs of the sea are soft far away (near
     // the camera within metres too: any wider looks out of focus)
@@ -314,10 +336,12 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       if (nRef == 0 || tIn - tPrev < tol) { nRef = 0; dPrev = -1.0; startIn = true; tEntry = t; t += 0.25 * max(edgeW * 0.55, dtMin); }
       continue;
     }
+    if (looking && !back && t - tPrev > rPrev + 0.95 * abs(d) + 2.0 * floorT) { t = tPrev + max(rPrev, floorT); back = true; continue; }
     let air = d > 0.0 && !startIn;
     // approach the surface (each entry is located above: where the strides fall no longer shows as
     // "wood grain", which their jitter was for)
-    if (air && tS < 0.0) { tPrev = t; dPrev = d; t += max(d * 0.75, min(minStep, 2.0 * d + max(2.0 * edgeW, 2.5 * pixC)) * (0.35 + rj)); continue; }
+    if (air && tS < 0.0) { tPrev = t; dPrev = d; rPrev = 0.95 * d; t += max(d * select(1.4, 0.7, back), floorT); back = false; continue; }
+    back = false;
     var entered = startIn;
     if (!air && dPrev > 0.0) {
       if (t - tPrev > tol) {
@@ -346,9 +370,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     if (!air) {
       dPrev = -1.0;
       g = erodedDepth(x, wp, detailW, edgeW);
-      if (x < REACH.y) { R = edgeReach(wp, bs.y); }
+      if (x < REACH.y) { R = min(edgeReach(wp, bs.y), select(REACH.y, 25.0, bs.x < 145.0)); }
       fr = fray(wp, x, R, wFr);
-      if (entered || tS < 0.0) { tS = select(t, tEntry, entered); xS = select(x, 0.0, entered); gS = select(g, g - x, entered); fS = fr; Sp = vec4f(0.0); }
+      if (entered || tS < 0.0) { litN = 0; tS = select(t, tEntry, entered); xS = select(x, 0.0, entered); gS = select(g, g - x, entered); fS = fr; Sp = vec4f(0.0); }
     }
     let st = exp(-SIGMA * rampMean(gS, g, edgeW) * profile(0.5 * (xS + x)) * 0.5 * (fS + fr) * (t - tS));
     let Tn = T * st;        // what gets through to this sample
@@ -391,6 +415,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let wl = select(smoothstep(LIT_T.x, LIT_T.y, deepT(Tn)), 1.0, Sp.a <= 0.0);
       if (dens > 0.003 && wl > 0.0) {
         nIn += 1.0;
+        gFine = select(0, select(i32(round(3.0 * (1.0 - smoothstep(6000.0, 10000.0, t)))), 4, bs.x > 145.0), litN < 2); litN += 1;
         let depthIn = max(x, 1e-3);
         let depthL = lightDepth(depthIn, edgeW);
         // the light where the ray, as far in as the light's depth, would be
@@ -412,11 +437,32 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let far = tsvTau(wpL, wpL.y);
         let tau = sunTau(lp, far);
         var f1 = firstLight(sc, tau, cosT);
-        var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lv), cosT) * (1.0 + mix(LG_LUMPS.x, LG_LUMPS.y, smoothstep(4000.0, 12000.0, t)) * lumps * domeH(wpL.y - C.x) / DOME_H);
+        // (how the cloud faces the light here: the grid's is one for a whole cell, so a bulge had as much of it on its shaded side
+        // as toward the sun. Up and toward the sun: by the one or the other as the sunlight fades, the faces tore along where it does)
+        if (litN <= 1) {
+          faces = 1.0;
+          if (bs.x < 145.0) {
+            let toward = normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z));
+            let reach = max(26.0, 1.5 * pix);
+            let q = wp + toward * reach;
+            let small1 = clamp((cloudSDF(q, q.y, vec4f(macroAt(q, lv), bs), C, lod) - d) / reach, -1.0, 1.0);
+            let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
+            let l1 = max(lv, 1);
+            let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
+            // (in shade, where the light comes from all round, softer)
+            let soak = smoothstep(0.0, 0.5, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA));
+            faces = min(exp(0.45 * big1 + mix(0.5, 1.0, soak) * (0.4 * (mid1 - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid1))), 1.5);
+          }
+        }
+        var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lv), cosT) * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA)) * lumps);
+        dl *= faces;
+        // (never less than a part of the sky's own light: a crest thinner than the grid's cells came out as empty air, darker than the sky behind it)
+        let least = 1.2 * bAmb.up.rgb;
+        dl = 0.5 * (dl + least + sqrt((dl - least) * (dl - least) + 0.02 * least * least));
         if (DBG && u.dbgMode == 5) { dl *= 0.0; }
         if (DBG && u.dbgMode >= 6) { f1 *= 0.0; }
         let Ls = filmed(f1, CLOUD_SAT);
-        Dn = filmed(dl, CLOUD_SAT);
+        Dn = filmed(dl * mix(vec3f(0.94, 1.0, 1.16), vec3f(1.0), smoothstep(0.0, 0.6, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA))), CLOUD_SAT);
         Sn = vec4f(Ls, dens * wl);
       }
     }
@@ -430,7 +476,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       zW += w;
       T = Tn;
     }
-    if (air) { tS = -1.0; tPrev = t; dPrev = d; t += max(d * 0.75, min(minStep, 2.0 * d + max(2.0 * edgeW, 2.5 * pixC)) * (0.35 + rj)); continue; }
+    if (air) { tS = -1.0; tPrev = t; dPrev = d; rPrev = 0.95 * d; t += max(0.75 * d, floorT); continue; }
     tS = t;
     xS = x;
     gS = g;

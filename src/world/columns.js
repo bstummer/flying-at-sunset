@@ -12,6 +12,7 @@ import { smoothstep } from '../math.js';
 import { columnFields } from './air.js';
 import { domeBlend, domeProfile, smaxJS } from './shapes.js';
 import { forEachDome, forEachSys } from './cells.js';
+import { towerId } from './queries.js';
 
 // Column data of a block of one clipmap level (cells of size `cell`, global cell indices gi0.., gj0..):
 // RGBA = sea surface with heaps, billow strength, fine billows, sea level without heaps.
@@ -84,8 +85,8 @@ export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
 // all bubbles near a box, positions relative to (ox, oz), written as the bake shader reads them (12
 // floats each: centre & horizontal radius; radii up / down, stretch, angle; union smoothness,
 // bounding radius, billow scale, billow liveliness). Bubbles smaller than minBR
-// are left out (coarse levels; the coarsest takes them from the cells grown for it).
-export function gatherBubbles(x0, z0, x1, z1, pad, minBR, ox, oz, out, max, coarse = false) {
+// are left out (own: takes whose they are, runs of { id: their tower's, n }) (coarse levels; the coarsest takes them from the cells grown for it).
+export function gatherBubbles(x0, z0, x1, z1, pad, minBR, ox, oz, out, max, coarse = false, own = null) {
   let n = 0;
   forEachSys(x0 - pad, z0 - pad, x1 + pad, z1 + pad, c => {
     for (const b of c.bub) {
@@ -95,6 +96,7 @@ export function gatherBubbles(x0, z0, x1, z1, pad, minBR, ox, oz, out, max, coar
       const q = n * 12;
       out[q] = b.x - ox; out[q + 1] = b.y; out[q + 2] = b.z - oz; out[q + 3] = b.rh;
       out[q + 4] = b.ryU; out[q + 5] = b.ryD; out[q + 6] = b.an; out[q + 7] = b.ang;
+      if (own) { const id = towerId(b.cell); if (own.at(-1)?.id === id) own.at(-1).n++; else own.push({ id, n: 1 }); }
       out[q + 8] = b.k; out[q + 9] = b.br; out[q + 10] = b.bs; out[q + 11] = b.act;
       n++;
     }

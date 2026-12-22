@@ -22,5 +22,6 @@ struct Slices {
     if (u.passes == 0) { v[k] = ldB(vec3i(c, u.z0 + k)); }
     else { v[k] = passAt(c, u.z0 + k, BILLOWS2); }
   }
-  return Slices(v[0].x, v[1].x, v[2].x, v[3].x, v[0].yz, v[1].yz, v[2].yz, v[3].yz);
+  let bs = vec2f(1.0 / BS_MOST, 1.0);
+  return Slices(v[0].x, v[1].x, v[2].x, v[3].x, v[0].yz * bs, v[1].yz * bs, v[2].yz * bs, v[3].yz * bs);
 }

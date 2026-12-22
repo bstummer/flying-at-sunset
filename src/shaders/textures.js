@@ -10,6 +10,7 @@ export { default as CS_DETAIL } from './noise-detail.wgsl';
 
 export const U_SIZE = { size: 'f32' };
 export { default as CS_DOME } from './noise-dome.wgsl';
+export { default as FS_DOME_ONE } from './dome-one.wgsl';
 export { default as CS_MIP3D } from './mip3d.wgsl';
 export { default as FS_CIRRUS } from './cirrus.wgsl';
 

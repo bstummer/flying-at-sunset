@@ -8,7 +8,7 @@
 
 import { params, TEST } from '../core/params.js';
 import { canvas, COARSE } from '../core/page.js';
-import { device, forgetBindGroups, gpuBytes, texture } from './gpu.js';
+import { buffer, device, forgetBindGroups, gpuBytes, texture } from './gpu.js';
 import { T } from './setup.js';
 
 export const R = { w: 0, h: 0, lowW: 0, lowH: 0, lowMaxW: 0, lowMaxH: 0, scale: TEST ? (params.scale ?? 0.5) : 0.5, histFrames: 0, keptBytes: 0, sizedBytes: 0 };
@@ -21,6 +21,7 @@ const others = [];
 export function sizedTargets(keys, make) { SIZED.push(...keys); others.push(make); }
 function freeRes() {
   for (const k of SIZED) if (T[k]) { T[k].tex.destroy(); T[k] = null; }
+  for (const k of ['hit', 'tile']) if (T[k]) { T[k].buf.destroy(); T[k] = null; }
   for (const b of bloomLevels) b.tex.destroy();
   bloomLevels.length = 0;
   forgetBindGroups();
@@ -37,6 +38,8 @@ function allocate(w, h) {
   device.pushErrorScope('out-of-memory');
   T.cloudCol = texture(R.lowMaxW, R.lowMaxH, HALF4);
   T.cloudDepth = texture(R.lowMaxW, R.lowMaxH, 'rg16float');   // (the clouds' depth, and the light through the camera's own cloud)
+  T.tile = buffer(Math.ceil(R.lowMaxW / 8) * Math.ceil(R.lowMaxH / 8) * 4);
+  T.hit = buffer(R.lowMaxW * R.lowMaxH * 4);   // (where each ray first meets a cloud)
   T.histA = texture(w, h, HALF4);
   T.histB = texture(w, h, HALF4);
   T.fogA = texture(w, h, 'r8unorm');   // (the camera's own fog the history holds)

@@ -48,8 +48,9 @@ export const CLOUD_TOP = 14000;       // m: nothing rises above this
 // The sun's colour by height (render/sun.js, the shaders' sunCol): SUN_COL_N heights SUN_COL_DH m apart
 export const SUN_COL_N = 16, SUN_COL_DH = 750;
 // The sky's high cloud (render/frame.js, shaders/taau.wgsl), sheets at fixed heights (m): the cirrus
-// veil, tiling every CIRRUS_TILE, and the two thin layers, every LAYER_TILE
-export const CIRRUS_H = 9800, CIRRUS_TILE = 32000, LAYER_H0 = 6300, LAYER_H1 = 7700, LAYER_TILE = 64000;
+// veil, tiling every CIRRUS_TILE, and the two thin layers, every LAYER_TILE (over the towers' heads: at 6 and 8 km their streaks
+// crossed them)
+export const CIRRUS_H = 9800, CIRRUS_TILE = 32000, LAYER_H0 = 12600, LAYER_H1 = 13600, LAYER_TILE = 64000;
 // The clouds' medium: the extinction inside (1/m; cumulus measure 0.05–0.12), and how it thins
 // toward the surface, where dry air mixes in (Nubis³'s profile): a step at the surface to
 // CLOUD_EDGE0 of it, rising to all of it CLOUD_EDGE_W m in (chunks/cloud.wgsl; tools/light/ judges
@@ -62,7 +63,8 @@ export const SIGMA = 0.07, CLOUD_EDGE0 = 0.5, CLOUD_EDGE_W = 40;
 // level's 256 m keep a tower's 1 km lobes out to 45 km, its 512 m before lost them even from 30;
 // the prototype's step 1, archive/plan-2026-12-22.md)
 export const CLIP_LEVELS = [
-  { cell: 128, cellV: 128, nz: 112, n: 256, maxD: 1200, minBR: 0, lod: 0 },
+  // (?nogrid, a software GPU's frame: cells twice as large, an eighth as many)
+  params.nogrid ? { cell: 128, cellV: 128, nz: 112, n: 256, maxD: 1200, minBR: 0, lod: 0 } : { cell: 64, cellV: 64, nz: 224, n: 512, maxD: 1200, minBR: 0, lod: 0 },
   { cell: 256, cellV: 256, nz: 56, n: 384, maxD: 4000, minBR: 200, lod: 1 },
   { cell: 2048, cellV: 512, nz: 32, n: 256, maxD: 12000, minBR: 900, lod: 2 },
 ];

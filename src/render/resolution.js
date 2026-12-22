@@ -40,7 +40,8 @@ export function adaptResolution(dtMs) {
     if (++DR.gpuN < 10) return;
     DR.gpuN = 0;
     // the frame's GPU time, and the trace's share of it as of the groups' own times
-    const tot = gpuTimer.spanMs, tr = gpuTimer.sumMs > 0 ? tot * (gpuTimer.ms.trace || 0) / gpuTimer.sumMs : 0;
+    // (the towers' growing goes on top of the budget: render/towers.js; the frame has room for it)
+    const tot = Math.max(gpuTimer.spanMs - Math.min(gpuTimer.ms.grow || 0, 2.5), 0.1), tr = gpuTimer.sumMs > 0 ? tot * (gpuTimer.ms.trace || 0) / Math.max(gpuTimer.sumMs - (gpuTimer.ms.grow || 0), 0.1) : 0;
     // no fresh results for a while (always disjoint, or never available): use frame times instead
     if (!DR.gpuFresh || !tot || !tr) { DR.gpuMiss++; DR.gpuFresh = 0; return; }
     DR.gpuMiss = 0; DR.gpuFresh = 0;
