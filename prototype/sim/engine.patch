@@ -1,6 +1,6 @@
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/constants.js src-sim/constants.js
---- src/constants.js	2026-12-22 22:27:38.496442700 +0100
-+++ src-sim/constants.js	2026-12-22 22:27:38.865575200 +0100
+--- src/constants.js	2026-12-22 23:16:43.388345200 +0100
++++ src-sim/constants.js	2026-12-22 23:16:43.789248300 +0100
 @@ -62,7 +62,7 @@
  // level's 256 m keep a tower's 1 km lobes out to 45 km, its 512 m before lost them even from 30;
  // the prototype's step 1, archive/plan-2026-12-22.md)
@@ -11,8 +11,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/constants.js src
    { cell: 2048, cellV: 512, nz: 32, n: 256, maxD: 12000, minBR: 900, lod: 2 },
  ];
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/core/params.js src-sim/core/params.js
---- src/core/params.js	2026-12-22 22:27:38.487918400 +0100
-+++ src-sim/core/params.js	2026-12-22 22:27:38.845052100 +0100
+--- src/core/params.js	2026-12-22 23:16:43.376831800 +0100
++++ src-sim/core/params.js	2026-12-22 23:16:43.770217100 +0100
 @@ -60,7 +60,7 @@
    dt: number(0, 1), frames: number(1, 1e6, { whole: true }), keep: number(1, 1000, { whole: true }),
    every: number(1, 1000, { whole: true }), freeze: flag, log: flag, live: flag, script: text,
@@ -23,8 +23,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/core/params.js s
  
  export function parseParams(search) {
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/flight/camera.js src-sim/flight/camera.js
---- src/flight/camera.js	2026-12-22 22:27:38.503438200 +0100
-+++ src-sim/flight/camera.js	2026-12-22 22:27:38.685024800 +0100
+--- src/flight/camera.js	2026-12-22 23:16:43.398344000 +0100
++++ src-sim/flight/camera.js	2026-12-22 23:16:43.605067800 +0100
 @@ -12,6 +12,8 @@
  // height; inCloud: 0..1, how deep the camera is in cloud, render/probe.js). ?closeup: a test camera
  // fixed to the bird instead.
@@ -49,7 +49,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/flight/camera.js
      // test camera: fixed offset in the bird's frame
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/lab.js src-sim/lab.js
 --- src/lab.js	1970-01-01 01:00:00.000000000 +0100
-+++ src-sim/lab.js	2026-12-22 22:27:38.866576400 +0100
++++ src-sim/lab.js	2026-12-22 23:16:43.790249000 +0100
 @@ -0,0 +1,36 @@
 +// scratch experiment: the reference renders' cloud (prototype seeds 5, 6) alone on a flat deck, from the reference's cameras
 +import { params } from './core/params.js';
@@ -88,8 +88,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/lab.js src-sim/l
 +
 +export const SIMAT = params.labsim ? { x: params.labsim[0], z: params.labsim[1], sea: params.labsim[2], turn: params.labsim[3] * Math.PI / 180, R: params.labsim[4] } : params.lab?.startsWith('0:') ? { x: 0, z: 0, sea: 2200, turn: 0, R: 0 } : null;
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/frame.js src-sim/render/frame.js
---- src/render/frame.js	2026-12-22 22:27:38.642498600 +0100
-+++ src-sim/render/frame.js	2026-12-22 22:27:38.837044000 +0100
+--- src/render/frame.js	2026-12-22 23:16:43.561028000 +0100
++++ src-sim/render/frame.js	2026-12-22 23:16:43.759699300 +0100
 @@ -102,12 +102,19 @@
    readProbeAsync();
  
@@ -124,8 +124,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/frame.js 
  const VIEW = params.view ?? 0, DBG_MODE = params.dbg ?? 0;   // what goes into the final image (1..5), the cloud debug views (1..7)
  const JIT = params.jit ?? 0;   // (the test mode: the frame the jitter sequences start at)
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/gpu.js src-sim/render/gpu.js
---- src/render/gpu.js	2026-12-22 22:27:38.644497300 +0100
-+++ src-sim/render/gpu.js	2026-12-22 22:27:38.831016100 +0100
+--- src/render/gpu.js	2026-12-22 23:16:43.563030500 +0100
++++ src-sim/render/gpu.js	2026-12-22 23:16:43.753692500 +0100
 @@ -97,7 +97,7 @@
  // pipeline binds those its shaders mention.
  const TEXTURES = {
@@ -145,8 +145,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/gpu.js sr
  [...Object.keys(TEXTURES), ...Object.keys(BUFFERS)].forEach((n, k) => { BINDING[n] = 16 + k; });
  
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/setup.js src-sim/render/setup.js
---- src/render/setup.js	2026-12-22 22:27:38.628498700 +0100
-+++ src-sim/render/setup.js	2026-12-22 22:27:38.833540000 +0100
+--- src/render/setup.js	2026-12-22 23:16:43.548017600 +0100
++++ src-sim/render/setup.js	2026-12-22 23:16:43.755698900 +0100
 @@ -5,12 +5,12 @@
  
  import { params } from '../core/params.js';
@@ -203,8 +203,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/setup.js 
    pass(P.cirrus, [T.cirrus], { size: 512 });
    // the high layers and their mip levels
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/stream.js src-sim/render/stream.js
---- src/render/stream.js	2026-12-22 22:27:38.638497000 +0100
-+++ src-sim/render/stream.js	2026-12-22 22:27:38.835537500 +0100
+--- src/render/stream.js	2026-12-22 23:16:43.554026500 +0100
++++ src-sim/render/stream.js	2026-12-22 23:16:43.758700000 +0100
 @@ -32,6 +32,8 @@
  import { NOUT, TSV_ROW } from '../shaders/volumes.js';
  import { worldGC } from '../world/cells.js';
@@ -237,8 +237,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/stream.js
      job.k = k1;
      if (k1 < total) return false;
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/targets.js src-sim/render/targets.js
---- src/render/targets.js	2026-12-22 22:27:38.645497300 +0100
-+++ src-sim/render/targets.js	2026-12-22 22:27:38.831525500 +0100
+--- src/render/targets.js	2026-12-22 23:16:43.565028500 +0100
++++ src-sim/render/targets.js	2026-12-22 23:16:43.754699600 +0100
 @@ -8,7 +8,7 @@
  
  import { params, TEST } from '../core/params.js';
@@ -266,8 +266,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/render/targets.j
    T.histB = texture(w, h, HALF4);
    T.fogA = texture(w, h, 'r8unorm');   // (the camera's own fog the history holds)
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/billows-out.wgsl src-sim/shaders/billows-out.wgsl
---- src/shaders/billows-out.wgsl	2026-12-22 22:27:38.583449200 +0100
-+++ src-sim/shaders/billows-out.wgsl	2026-12-22 22:27:38.988095400 +0100
+--- src/shaders/billows-out.wgsl	2026-12-22 23:16:43.488978000 +0100
++++ src-sim/shaders/billows-out.wgsl	2026-12-22 23:16:43.916905800 +0100
 @@ -15,12 +15,21 @@
    @location(6) b2: vec2f,
    @location(7) b3: vec2f,
@@ -291,8 +291,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/billows-
    return Slices(v[0].x, v[1].x, v[2].x, v[3].x, v[0].yz, v[1].yz, v[2].yz, v[3].yz);
  }
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/clip.wgsl src-sim/shaders/chunks/clip.wgsl
---- src/shaders/chunks/clip.wgsl	2026-12-22 22:27:38.534442200 +0100
-+++ src-sim/shaders/chunks/clip.wgsl	2026-12-22 22:27:38.910088700 +0100
+--- src/shaders/chunks/clip.wgsl	2026-12-22 23:16:43.431355300 +0100
++++ src-sim/shaders/chunks/clip.wgsl	2026-12-22 23:16:43.831831700 +0100
 @@ -16,7 +16,7 @@
  // tower's domes changed with a lattice between: farther out the band is smaller and hazier.)
  fn levelAt(xz: vec2f, t: f32, dith: f32) -> i32 {
@@ -303,8 +303,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/c
    if (l == 1 && !inLv(xz, 1)) { l = 2; }
    return l;
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/cloud.wgsl src-sim/shaders/chunks/cloud.wgsl
---- src/shaders/chunks/cloud.wgsl	2026-12-22 22:27:38.540438200 +0100
-+++ src-sim/shaders/chunks/cloud.wgsl	2026-12-22 22:27:38.898091700 +0100
+--- src/shaders/chunks/cloud.wgsl	2026-12-22 23:16:43.439875800 +0100
++++ src-sim/shaders/chunks/cloud.wgsl	2026-12-22 23:16:43.817809100 +0100
 @@ -75,7 +75,7 @@
  // towers' from 900 m
  fn domeH(hs: f32) -> f32 { return mix(DOME_H_SEA, DOME_H, smoothstep(200.0, 900.0, hs)); }
@@ -323,15 +323,16 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/c
  }
  // how many sizes of domes cloudSDF draws (the largest), and with all of them the fine billows: in the
  // light's march toward the sun DOME_LITE (the prototype's domeLite), in the sun map none (in a slab baked
-@@ -97,6 +97,7 @@
+@@ -97,6 +97,8 @@
  // how far those the light's march leaves out move the surface out where cloudSDF last drew them (m):
  // the distance there in the light's field is so much more
  var<private> gSmall: f32 = 0.0;
 +var<private> gAir: bool = false;
++var<private> gSlope: vec3f = vec3f(0.0, 1.0, 0.0);
  // The lumps' light: how far the domes stand out of their mean where cloudSDF last drew them, each size
  // by its weight there (-0.44 to 0.56 of it), of the sizes the light's march leaves out and of what
  // fades of the rest, until a cell is LUMP_PX / 2 pixels (read at the pixel's mip, so it fades as the
-@@ -109,11 +110,14 @@
+@@ -109,11 +111,14 @@
  // whole, drew balls again (their faces are its own already).
  var<private> gLumps: f32 = 0.0;
  const LUMP_PX = 3.0;
@@ -347,7 +348,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/c
  fn domeFade(c: f32, lod: f32) -> f32 { return 1.0 - smoothstep(c / (104.0 * DOME_PX), c / (52.0 * DOME_PX), lod); }
  // the domes' own: DOME_TAIL of their height kept on to DOME_PX / 2 pixels (the far towers keep some
  // texture; grain in flight up a fifth on `giant`, as much at half their height)
-@@ -158,10 +162,11 @@
+@@ -158,12 +163,15 @@
  // Beyond the skin's reach a bound; deep inside the large shapes (no dome reaches out of there).
  fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
    let l = i32(sh.w);
@@ -359,18 +360,33 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/c
 +  if (sh.x > select(out, 1.5 * out, gAir) || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
 +  if (gAir && l < 2) { let rem = 1.1 * domeH(h - C.x) * select(440.0, 191.0, l == 0 && sh.y < 110.0) + 50.0; if (sh.x > rem) { return sh.x - 0.5 * rem; } }
    let p = vec3f(wp.x, h, wp.z);
-   return cloudSkin(p, sh, C, lod, macroGrad(p, l, sh.x));
+-  return cloudSkin(p, sh, C, lod, macroGrad(p, l, sh.x));
++  let g = macroGrad(p, l, sh.x);
++  gSlope = g;
++  return cloudSkin(p, sh, C, lod, g);
  }
-@@ -175,6 +180,8 @@
-   let rs = rp - (DETAIL_ROT * n) * (0.5 * d);
+ // the skin on large shapes whose gradient is g (the rest as cloudSDF's)
+ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
+@@ -172,9 +180,17 @@
+   if (sh.w > 1.5) { d = farBillows(d, g, rp, sh, C, lod); }
+   // the domes, halfway to the nearest point of the surface (turned)
+   let n = normalize(g + vec3f(0.0, 1e-7, 0.0));
+-  let rs = rp - (DETAIL_ROT * n) * (0.5 * d);
++  let rn = DETAIL_ROT * n;
++  let rs = rp - rn * (0.5 * d);
    let crown = smoothstep(0.5, 0.85, sh.z) * mix(0.5, 1.0, smoothstep(-0.4, 0.3, n.y));
    var prev = 1.0;
-+  let boil0 = smoothstep(0.40, 0.53, textureSampleLevel(tDetail, sRep, rp / 11000.0 + 0.37, 0.0).g);
-+  let boil = smoothstep(0.35, 0.55, textureSampleLevel(tDetail, sRep, rp / 5200.0, 0.0).g);
++  let slow0 = textureSampleLevel(tDetail, sRep, rp / 11000.0 + 0.37, 0.0).g;
++  let slow1 = textureSampleLevel(tDetail, sRep, rp / 5200.0, 0.0).g;
++  let boil0 = smoothstep(0.40, 0.53, slow0);
++  let boil = smoothstep(0.35, 0.55, slow1);
++  // (on simulated cloud their lattice stretched and squeezed by the same slow fields, and another: sizes vary from place to place)
++  var pull = vec3f(0.0);
++  if (sh.y < 145.0) { pull = 250.0 * (vec3f(textureSampleLevel(tDetail, sRep, rp.zxy / 9000.0 + 0.61, 0.0).g, slow0, slow1) - 0.46); }
    var lift = 0.0;
    var small = 0.0;
    let dH = domeH(p.y - C.x);
-@@ -186,16 +193,20 @@
+@@ -186,21 +202,26 @@
      if (i >= gSizes) { break; }
      // (its share of the lumps' light: the sizes the light's march leaves out, and what fades of the rest, until a cell
      // is LUMP_PX pixels)
@@ -384,28 +400,46 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/c
 +    let pb = select(1.0, mix(0.15, 1.1, boil0), i == 0) * mix(1.0, select(1.0, 0.0, i == 0), sim);
 +    lw *= pb;
 +    let face = mix(mix(DOME_OFF_CROWN * pow(DOME_STEP, max(f32(i) - DOME_KEPT + 1.0, 0.0)), 0.8, sim), 1.0, crown);
-+    let w = face * mix(1.0 - DOME_ON, 1.0, smoothstep(0.05, 0.75, prev));
-+    let f = select(fade * select(1.0, pb, i > 0) * select(1.0, mix(0.4, 1.0, boil), i > 1), pb * fade * smoothstep(145.0, 340.0, sh.y), i == 0);
++    let w = face * mix(mix(1.0 - DOME_ON, 0.65, sim), 1.0, smoothstep(0.05, 0.75, prev));
++    let f = select(fade * select(1.0, pb, i > 0) * mix(select(1.0, mix(0.4, 1.0, boil), i > 1), select(select(select(0.4, 0.6, i == 3), 0.8, i == 2), mix(0.25, 1.0, boil0), i == 1) * select(1.0, mix(0.5, 1.0, boil), i > 1), sim), pb * fade * smoothstep(145.0, 340.0, sh.y), i == 0);
      // (a size not drawn stands at its mean)
      if (f <= 0.0) {
        if (lw > 0.0) { lumps += lw * w * (domeAt(rs, i, lod) - DOME_MEAN); }
        continue;
      }
+-    let dm = domeAt(rs, i, lod);
 +    if (gAir) { let rem = 1.1 * dH * c + 50.0; let e = d - lift - 0.5 * rem; if (e > 0.5 * rem) { return e; } }
-     let dm = domeAt(rs, i, lod);
++    let ri = select(rs, rp - rn * (0.5 * (d - lift)) + pull, sh.y < 145.0);
++    let dm = domeAt(ri, i, lod);
      lumps += lw * w * (dm - DOME_MEAN);
      let li = dH * c * w * f * (dm - DOME_MEAN);
-@@ -435,7 +446,8 @@
+     lift += li;
+-    small += select(0.0, li, i >= DOME_LITE);
++    small += select(0.0, li, i >= select(DOME_LITE, 4, sh.y < 145.0));
+     prev = mix(1.0, dm, f);
+   }
+   d -= lift;
+@@ -209,7 +230,7 @@
+   // point, 28 m high on cells of 225 and of 90 m, 14 m on 33 m, a third of that off the crowns, each
+   // fading as the domes do
+   let f1 = domeFade(225.0, lod);
+-  if (f1 > 0.0 && gSizes == i32(DOME_SIZES)) {
++  if (f1 > 0.0 && gSizes == i32(DOME_SIZES) && sh.y >= 145.0) {
+     let q = rs + u.detailOff;
+     let nf = textureSampleLevel(tDetail, sRep, q * (1.0 / 900.0), 0.0);
+     var fine = 28.0 * (f1 * (2.0 * nf.b - FINE_MEAN) + domeFade(90.0, lod) * (2.0 * nf.a - FINE_MEAN));
+@@ -435,7 +456,9 @@
      // bulges down to tens of metres shade themselves (all with the start's column data and billows:
      // each step's own cost the trace 10-13%)
      let dm = macroAt(vec3f(wp.x, h, wp.z), l);
 -    let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod0 + f32(max(i - 2, 0)) * 0.6);
++    gSizes = select(DOME_LITE, 4, i < 2 && bs.x < 145.0);
 +    if (i == 0) { lift = macroAt(vec3f(wp0.x, h0, wp0.z), l) - dView; dm0 = dm; }
 +    var d = dm - lift * exp(-sm / 250.0); if (i < gFine) { d = cloudSDF(wp, h, vec4f(dm, bs), C, lod0 + f32(max(i - 2, 0)) * 0.6); }
      // the step's length inside (a grazed top is inside for a whole long step though its middle is
      // metres deep; the air just above it is outside)
      let g = (d - dPrev) / (sm - sPrev);
-@@ -447,8 +459,7 @@
+@@ -447,8 +470,7 @@
      lp.other += f * (1.0 - inside) * ds * sig * ko;
      inside = min(inside, f);
      // the large shapes, moved to pass through the point
@@ -416,8 +450,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/c
      if (i == 0) { dPrevL = dL; }
      let gL = (dL - dPrevL) / (sm - sPrev);
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/lightgrid.wgsl src-sim/shaders/chunks/lightgrid.wgsl
---- src/shaders/chunks/lightgrid.wgsl	2026-12-22 22:27:38.523439700 +0100
-+++ src-sim/shaders/chunks/lightgrid.wgsl	2026-12-22 22:27:38.907091700 +0100
+--- src/shaders/chunks/lightgrid.wgsl	2026-12-22 23:16:43.419347900 +0100
++++ src-sim/shaders/chunks/lightgrid.wgsl	2026-12-22 23:16:43.828833000 +0100
 @@ -32,7 +32,7 @@
  const LG_PAST = vec3f(0.25, 0.0145, 1.25);
  // a colour film's saturation of the clouds' light: golden-hour orange on the lit faces, the sky's blue in the shade; in
@@ -429,7 +463,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/chunks/l
  struct GridLight { L: vec3f, own: f32, cells: f32 }
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/dome-one.wgsl src-sim/shaders/dome-one.wgsl
 --- src/shaders/dome-one.wgsl	1970-01-01 01:00:00.000000000 +0100
-+++ src-sim/shaders/dome-one.wgsl	2026-12-22 22:27:38.818017700 +0100
++++ src-sim/shaders/dome-one.wgsl	2026-12-22 23:16:43.740692100 +0100
 @@ -0,0 +1,9 @@
 +#include "chunks/common.wgsl"
 +
@@ -441,8 +475,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/dome-one
 +  return Slices(textureLoad(tSrc3, p, 0).r, textureLoad(tSrc3, p + vec3i(0, 0, 1), 0).r, textureLoad(tSrc3, p + vec3i(0, 0, 2), 0).r, textureLoad(tSrc3, p + vec3i(0, 0, 3), 0).r);
 +}
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/exposure.wgsl src-sim/shaders/exposure.wgsl
---- src/shaders/exposure.wgsl	2026-12-22 22:27:38.514437900 +0100
-+++ src-sim/shaders/exposure.wgsl	2026-12-22 22:27:38.723544100 +0100
+--- src/shaders/exposure.wgsl	2026-12-22 23:16:43.407345800 +0100
++++ src-sim/shaders/exposure.wgsl	2026-12-22 23:16:43.646584500 +0100
 @@ -69,5 +69,5 @@
    bExpo.high = hi;
    bExpo.asked = g;
@@ -451,8 +485,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/exposure
 +  bExpo.exposure = select(u.base * ga, -u.base, u.base < 0.0);
  }
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/final.wgsl src-sim/shaders/final.wgsl
---- src/shaders/final.wgsl	2026-12-22 22:27:38.574439500 +0100
-+++ src-sim/shaders/final.wgsl	2026-12-22 22:27:38.960088900 +0100
+--- src/shaders/final.wgsl	2026-12-22 23:16:43.477886000 +0100
++++ src-sim/shaders/final.wgsl	2026-12-22 23:16:43.886592000 +0100
 @@ -31,6 +31,17 @@
    if (u.view == 5) { return vec4f(toSRGB(saturate(textureSampleLevel(tBloom, sLin, uv, 0.0).rgb * exposure * 0.25)), 1.0); }
    var c = textureSampleLevel(tScene, sLin, uv, 0.0).rgb;
@@ -473,7 +507,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/final.wg
    c += textureSampleLevel(tRays, sLin, uv, 0.0).rgb * u.rayCol;
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/find-tiles.wgsl src-sim/shaders/find-tiles.wgsl
 --- src/shaders/find-tiles.wgsl	1970-01-01 01:00:00.000000000 +0100
-+++ src-sim/shaders/find-tiles.wgsl	2026-12-22 22:27:38.806010000 +0100
++++ src-sim/shaders/find-tiles.wgsl	2026-12-22 23:16:43.730178100 +0100
 @@ -0,0 +1,35 @@
 +#include "chunks/common.wgsl"
 +#include "chunks/atmo.wgsl"
@@ -512,7 +546,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/find-til
 +}
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/find.wgsl src-sim/shaders/find.wgsl
 --- src/shaders/find.wgsl	1970-01-01 01:00:00.000000000 +0100
-+++ src-sim/shaders/find.wgsl	2026-12-22 22:27:38.816010100 +0100
++++ src-sim/shaders/find.wgsl	2026-12-22 23:16:43.739692300 +0100
 @@ -0,0 +1,91 @@
 +#include "chunks/common.wgsl"
 +#include "chunks/atmo.wgsl"
@@ -606,8 +640,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/find.wgs
 +  return t;
 +}
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/taau.wgsl src-sim/shaders/taau.wgsl
---- src/shaders/taau.wgsl	2026-12-22 22:27:38.507437600 +0100
-+++ src-sim/shaders/taau.wgsl	2026-12-22 22:27:38.950091200 +0100
+--- src/shaders/taau.wgsl	2026-12-22 23:16:43.403345700 +0100
++++ src-sim/shaders/taau.wgsl	2026-12-22 23:16:43.877911500 +0100
 @@ -39,7 +39,7 @@
      let ph = HG(cosT, 0.6);
      let cc = u.cirrusCol * (0.25 + 4.0 * ph) * (0.75 + 0.5 * cs.g);
@@ -627,8 +661,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/taau.wgs
  
  struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) fog: f32 }
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/textures.js src-sim/shaders/textures.js
---- src/shaders/textures.js	2026-12-22 22:27:38.555439300 +0100
-+++ src-sim/shaders/textures.js	2026-12-22 22:27:38.725537500 +0100
+--- src/shaders/textures.js	2026-12-22 23:16:43.453879700 +0100
++++ src-sim/shaders/textures.js	2026-12-22 23:16:43.648586700 +0100
 @@ -10,6 +10,7 @@
  
  export const U_SIZE = { size: 'f32' };
@@ -638,8 +672,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/textures
  export { default as FS_CIRRUS } from './cirrus.wgsl';
  
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.js src-sim/shaders/trace.js
---- src/shaders/trace.js	2026-12-22 22:27:38.573438600 +0100
-+++ src-sim/shaders/trace.js	2026-12-22 22:27:38.796009100 +0100
+--- src/shaders/trace.js	2026-12-22 23:16:43.475885400 +0100
++++ src-sim/shaders/trace.js	2026-12-22 23:16:43.717836700 +0100
 @@ -44,3 +44,5 @@
  };
  // (the debug views of ?dbg=N are compiled in only when asked for: setup.js sets DBG)
@@ -647,8 +681,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.js
 +export { default as CS_FIND } from './find.wgsl';
 +export { default as CS_FIND_TILES } from './find-tiles.wgsl';
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wgsl src-sim/shaders/trace.wgsl
---- src/shaders/trace.wgsl	2026-12-22 22:27:38.518438100 +0100
-+++ src-sim/shaders/trace.wgsl	2026-12-22 22:27:38.937091400 +0100
+--- src/shaders/trace.wgsl	2026-12-22 23:16:43.412346000 +0100
++++ src-sim/shaders/trace.wgsl	2026-12-22 23:16:43.860899600 +0100
 @@ -146,7 +146,7 @@
        var wp = u.camPos + rel;
        wp.y = h;
@@ -658,11 +692,12 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wg
        let lv = levelAt(wp.xz, t, jit);
        let C = colAt(wp.xz, lv);
        let bs = billowAt(wp, lv);
-@@ -247,10 +247,14 @@
+@@ -247,10 +247,15 @@
    var nRef = 0;
    var tEntry = 0.0;     // where the ray entered the cloud it is in
    var side = 0;
 +  var litN = 0;
++  var faces = 1.0;
 +  var liftS = 0.0;
    var startIn = false;
    var nIter = 0.0;
@@ -673,7 +708,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wg
    // In cloud (below): the last sample (none: tS < 0): where, its depth and its eroded depth; the
    // last lit sample's light, and its density. No more than these: every number the loop carries costs
    // each of its steps (the light march's, kept from sample to sample: a tenth of the trace and more).
-@@ -259,6 +263,13 @@
+@@ -259,6 +264,13 @@
    var gS = 0.0;
    var fS = 1.0;
    var Sp = vec4f(0.0);
@@ -687,7 +722,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wg
    for (var i = 0; i < 360; i++) {
      nIter += 1.0;
      if (t >= tEnd || T < DEEP_END) { done = true; break; }
-@@ -279,19 +290,28 @@
+@@ -279,23 +291,33 @@
      // strides twice as fine cost the trace +30% at 1920×1080)
      let pixC = max(pix, t * 0.00345);
      // (the strides' share of their floor: from step to step, the same for every pixel)
@@ -721,7 +756,12 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wg
      // (how far the skin's domes stand out of their mean here (their own light), and how far the sizes
      // the light's march leaves out move the surface: cloudSDF's)
      let lumps = gLumps;
-@@ -314,10 +334,12 @@
+     let small = gSmall;
++    let slope = gSlope;
+     // the billowy tops of the sea and everything piled on it have crisp outlines, about a pixel of
+     // the trace wide (no wider: it would alias); the deep troughs of the sea are soft far away (near
+     // the camera within metres too: any wider looks out of focus)
+@@ -314,10 +336,12 @@
        if (nRef == 0 || tIn - tPrev < tol) { nRef = 0; dPrev = -1.0; startIn = true; tEntry = t; t += 0.25 * max(edgeW * 0.55, dtMin); }
        continue;
      }
@@ -735,29 +775,50 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wg
      var entered = startIn;
      if (!air && dPrev > 0.0) {
        if (t - tPrev > tol) {
-@@ -348,7 +370,7 @@
+@@ -346,9 +370,9 @@
+     if (!air) {
+       dPrev = -1.0;
        g = erodedDepth(x, wp, detailW, edgeW);
-       if (x < REACH.y) { R = edgeReach(wp, bs.y); }
+-      if (x < REACH.y) { R = edgeReach(wp, bs.y); }
++      if (x < REACH.y) { R = min(edgeReach(wp, bs.y), select(REACH.y, 25.0, bs.x < 145.0)); }
        fr = fray(wp, x, R, wFr);
 -      if (entered || tS < 0.0) { tS = select(t, tEntry, entered); xS = select(x, 0.0, entered); gS = select(g, g - x, entered); fS = fr; Sp = vec4f(0.0); }
 +      if (entered || tS < 0.0) { litN = 0; tS = select(t, tEntry, entered); xS = select(x, 0.0, entered); gS = select(g, g - x, entered); fS = fr; Sp = vec4f(0.0); }
      }
      let st = exp(-SIGMA * rampMean(gS, g, edgeW) * profile(0.5 * (xS + x)) * 0.5 * (fS + fr) * (t - tS));
      let Tn = T * st;        // what gets through to this sample
-@@ -391,6 +413,7 @@
+@@ -391,6 +415,7 @@
        let wl = select(smoothstep(LIT_T.x, LIT_T.y, deepT(Tn)), 1.0, Sp.a <= 0.0);
        if (dens > 0.003 && wl > 0.0) {
          nIn += 1.0;
-+        gFine = select(0, select(i32(round(6.0 * (1.0 - smoothstep(6000.0, 10000.0, t)))), 4, bs.x > 145.0), litN < 3); litN += 1;
++        gFine = select(0, select(i32(round(3.0 * (1.0 - smoothstep(6000.0, 10000.0, t)))), 4, bs.x > 145.0), litN < 2); litN += 1;
          let depthIn = max(x, 1e-3);
          let depthL = lightDepth(depthIn, edgeW);
          // the light where the ray, as far in as the light's depth, would be
-@@ -412,11 +435,14 @@
+@@ -412,11 +437,32 @@
          let far = tsvTau(wpL, wpL.y);
          let tau = sunTau(lp, far);
          var f1 = firstLight(sc, tau, cosT);
 -        var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lv), cosT) * (1.0 + mix(LG_LUMPS.x, LG_LUMPS.y, smoothstep(4000.0, 12000.0, t)) * lumps * domeH(wpL.y - C.x) / DOME_H);
++        // (how the cloud faces the light here: the grid's is one for a whole cell, so a bulge had as much of it on its shaded side
++        // as toward the sun. Up and toward the sun: by the one or the other as the sunlight fades, the faces tore along where it does)
++        if (litN <= 1) {
++          faces = 1.0;
++          if (bs.x < 145.0) {
++            let toward = normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z));
++            let reach = max(26.0, 1.5 * pix);
++            let q = wp + toward * reach;
++            let small1 = clamp((cloudSDF(q, q.y, vec4f(macroAt(q, lv), bs), C, lod) - d) / reach, -1.0, 1.0);
++            let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
++            let l1 = max(lv, 1);
++            let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
++            // (in shade, where the light comes from all round, softer)
++            let soak = smoothstep(0.0, 0.5, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA));
++            faces = exp(0.45 * big1 + mix(0.5, 1.0, soak) * (0.4 * (mid1 - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid1)));
++          }
++        }
 +        var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lv), cosT) * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA)) * lumps);
++        dl *= faces;
 +        // (never less than a part of the sky's own light: a crest thinner than the grid's cells came out as empty air, darker than the sky behind it)
 +        let least = 1.2 * bAmb.up.rgb;
 +        dl = 0.5 * (dl + least + sqrt((dl - least) * (dl - least) + 0.02 * least * least));
@@ -769,7 +830,7 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wg
          Sn = vec4f(Ls, dens * wl);
        }
      }
-@@ -430,7 +456,7 @@
+@@ -430,7 +476,7 @@
        zW += w;
        T = Tn;
      }
@@ -779,8 +840,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/trace.wg
      xS = x;
      gS = g;
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/volumes.js src-sim/shaders/volumes.js
---- src/shaders/volumes.js	2026-12-22 22:27:38.579452500 +0100
-+++ src-sim/shaders/volumes.js	2026-12-22 22:27:38.751538100 +0100
+--- src/shaders/volumes.js	2026-12-22 23:16:43.483974000 +0100
++++ src-sim/shaders/volumes.js	2026-12-22 23:16:43.675594600 +0100
 @@ -86,6 +86,7 @@
    org: 'vec2f',         // world x, z of the block's first column's corner (the billows' noise lies in the world)
    cellH: 'f32', cellV: 'f32', maxD: 'f32',
@@ -790,8 +851,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/shaders/volumes.
  export { default as FS_BILLOWS } from './billows.wgsl';
  export { default as FS_BILLOWS_OUT } from './billows-out.wgsl';
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/world/air.js src-sim/world/air.js
---- src/world/air.js	2026-12-22 22:27:38.613982800 +0100
-+++ src-sim/world/air.js	2026-12-22 22:27:39.018608300 +0100
+--- src/world/air.js	2026-12-22 23:16:43.526982600 +0100
++++ src-sim/world/air.js	2026-12-22 23:16:43.945957600 +0100
 @@ -26,6 +26,7 @@
  //   restless, and how high varies on its own too), the ceiling (11.6–13.4 km), the wind's shear,
  //   and the chill of mixed-in dry air (by moisture). buoyAt(A, y): the buoyancy at height y.
@@ -809,8 +870,8 @@ diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/world/air.js src
    o.fine = lerp(0.4, 1.3, smoothstep(0.34, 0.66, 0.7 * fbm(x * 1.56e-4, z * 1.56e-4, 3, F_FINE, 0.55) + 0.3 * fbm(x * 5.5e-5, z * 5.5e-5, 2, F_FINE + 4)));
    return o;
 diff -ruN --strip-trailing-cr -x simcloud.js -x labblobs.js src/world/cells.js src-sim/world/cells.js
---- src/world/cells.js	2026-12-22 22:27:38.605971900 +0100
-+++ src-sim/world/cells.js	2026-12-22 22:27:38.689022500 +0100
+--- src/world/cells.js	2026-12-22 23:16:43.517983400 +0100
++++ src-sim/world/cells.js	2026-12-22 23:16:43.609069000 +0100
 @@ -28,6 +28,7 @@
  //   so instead. If the sun's azimuth, the start's heading or the
  //   wind change, revisit its bearings. A living tower's air rises (lift: queries.js's liftAt).

@@ -66,6 +66,9 @@ fn one(p: vec3f, off: vec3f, a: i32, g: vec3u) -> f32 { let d = u.dt / DX; let q
     let aim = w * n; a = vec4f(max(a.xy, mix(a.xy, vec2f(1.5, 1.7) * aim, u.dt / 45.0)), max(a.z, aim), 0.0); }
   let qt = max(a.y + qE(z), 0.0); let thl = a.x + thE(z); let qc = condense(thl, qt, z); let rain = max(qc - 1.8, 0.0) * u.dt / 500.0; a.y -= rain; a.x += 2.49 * rain / pif(z);
   let th = thl + 2.49 * qc / pif(z); let B = 9.81 * ((th - thE(z)) / thE(z) + 0.61e-3 * (qt - qc - qE(z)) - 1e-3 * qc);
+  // (the clear air drifts back to the open sky's: what the tower lifts sinks over a hundred kilometres, not in this box beside it, where it
+  // warmed and dried the air and ate the tower's foot)
+  if (qc <= 0.0 && z > 450.0) { a = vec4f(a.xy * (1.0 - u.k3.y * u.dt), a.zw); }
   textureStore(oS, g, a); let pi = pif(z); let T0 = thl * pi; let qs0 = qsat(T0, pi); let ex = (qt - qs0) / (1.0 + 2.49 * qs0 * 5420.0 / (T0 * T0)); textureStore(oC, g, vec4f(B, qc, a.z, select(max(ex, -2.0), qc, qc > 0.0))); }`,
     force: HEAD + VEL + `@group(0) @binding(3) var tC: texture_3d<f32>; @group(0) @binding(4) var oV: texture_storage_3d<rgba16float, write>;
 fn curl(i: vec3i) -> vec3f { let a = textureLoad(tV, wrap(i), 0); let x = textureLoad(tV, wrap(i - vec3i(1, 0, 0)), 0); let y = textureLoad(tV, wrap(i - vec3i(0, 1, 0)), 0); let z = textureLoad(tV, wrap(i - vec3i(0, 0, 1)), 0);
@@ -143,16 +146,18 @@ fn sky(d: vec3f) -> vec3f { let e = max(d.y, 0.0); let c = dot(d, u.sun.xyz); re
   // the ground's patches: one place where a tower is fed again and again, small ones around it
   let sd = P.seed * 7919 + 1; const rnd = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
   const W = [NX * DX, NZ * DX], bl = [];
-  for (let i = 0; i < P.main; i++) { const a = rnd() * 6.283, r = P.spread * Math.sqrt(rnd()), s = i * P.every * (0.7 + 0.6 * rnd()); bl.push(W[0] / 2 + Math.cos(a) * r, W[1] / 2 + Math.sin(a) * r, 480 + 620 * rnd(), (0.75 + 0.45 * rnd()) * (1 - (P.taper ?? 0) * (r / P.spread) ** 2), s, s + 420 + 500 * rnd(), 0, 0); }
-  // (its foot: weaker, broader patches in a ring around it, each for a while: lower heads leaning on the tower)
-  for (let i = 0; i < (P.foot ?? 0); i++) { const a = rnd() * 6.283, r = P.spread * (0.6 + 1.1 * rnd()), s = (0.25 + 0.5 * rnd()) * P.steps * P.dt; bl.push(W[0] / 2 + Math.cos(a) * r, W[1] / 2 + Math.sin(a) * r, 520 + 480 * rnd(), (P.footup ?? 0.6) * (0.8 + 0.5 * rnd()), s, s + 500 + 500 * rnd(), 0, 0); }
+  for (let i = 0; i < P.main; i++) { const a = rnd() * 6.283, r = P.spread * Math.sqrt(rnd()), s = i * P.every * (0.7 + 0.6 * rnd()); bl.push(W[0] / 2 + Math.cos(a) * r, W[1] / 2 + Math.sin(a) * r, (480 + 620 * rnd()) * (P.girth ?? 1), (0.75 + 0.45 * rnd()) * (1 - (P.taper ?? 0) * (r / P.spread) ** 2), s, s + 420 + 500 * rnd(), 0, 0); }
+  // (its foot: weaker, broader patches in a ring around it, each from its own time to the end: lower heads leaning on the tower. Ended sooner, the foot
+  // shrank under a head still swelling)
+  const lean = rnd() * 6.283; P.near ??= 900; P.far ??= 2900;
+  for (let i = 0; i < (P.foot ?? 0); i++) { const a = rnd() < (P.side ?? 0.55) ? lean + (rnd() + rnd() - 1) * 1.5 : rnd() * 6.283, q = rnd(), r = P.near + (P.far - P.near) * q, s = (0.2 + 0.5 * rnd()) * P.steps * P.dt; bl.push(W[0] / 2 + Math.cos(a) * r, W[1] / 2 + Math.sin(a) * r, 520 + 480 * rnd(), (P.footup ?? 0.6) * (0.85 + 0.4 * rnd()) * (1 - 0.45 * q), s, P.steps * P.dt + 500 * rnd(), 0, 0); }
   for (let i = 0; i < P.small; i++) { const s = rnd() * 1100; bl.push(rnd() * W[0], rnd() * W[1], 260 + 330 * rnd(), 0.4 + 0.35 * rnd(), s, s + 300 + 500 * rnd(), 0, 0); }
   const bb = dev.createBuffer({ size: bl.length * 4, usage: BU.STORAGE | BU.COPY_DST }); dev.queue.writeBuffer(bb, 0, new Float32Array(bl));
   const view = (r) => r instanceof GPUTexture ? r.createView() : r instanceof GPUBuffer ? { buffer: r } : r;
   let enc, ps; const begin = () => { enc = dev.createCommandEncoder(); ps = enc.beginComputePass(); }, end = () => { ps.end(); dev.queue.submit([enc.finish()]); };
   const run = (p, r, n) => { ps.setPipeline(p); ps.setBindGroup(0, dev.createBindGroup({ layout: p.getBindGroupLayout(0), entries: r.map((x, i) => x && ({ binding: i, resource: view(x) })).filter(Boolean) })); ps.dispatchWorkgroups(...n.map((v) => Math.ceil(v / 4))); };
   const G = [NX, NY, NZ], half = (a) => [a[0] / 2 + 1, a[1], a[2]], K = P.k;
-  const uni = (t, step, cam = [0, 0, 0, 1], look = [0, 0, 0, 0], sun = [1, 0, 0, 1], res = [1, 1, 0, P.sigma]) => dev.queue.writeBuffer(ub, 0, new Float32Array([t, P.dt, step, P.seed, ...cam, ...look, ...sun, ...res, K.gamma, K.q, K.qh, K.top, P.shear, P.conf, P.stir ?? 0, P.fine ?? 0, P.big ?? 0, 0, 0, 0]));
+  const uni = (t, step, cam = [0, 0, 0, 1], look = [0, 0, 0, 0], sun = [1, 0, 0, 1], res = [1, 1, 0, P.sigma]) => dev.queue.writeBuffer(ub, 0, new Float32Array([t, P.dt, step, P.seed, ...cam, ...look, ...sun, ...res, K.gamma, K.q, K.qh, K.top, P.shear, P.conf, P.stir ?? 0, P.fine ?? 0, P.big ?? 0, P.open ?? 0, 0, 0]));
   uni(0, 0); begin(); run(PP.init, [ub, V0, S0], G); end();
   const vc = (l) => { const v = lev[l]; const gs = (n) => { for (let i = 0; i < n; i++) for (const c of [0, 1]) run(v.rb[c], [v.p, v.d], half(v.a)); }; if (l === lev.length - 1) { gs(12); return; } gs(2); run(v.down, [v.p, v.d, lev[l + 1].d, lev[l + 1].p], lev[l + 1].a); vc(l + 1); run(v.up, [v.p, lev[l + 1].p], v.a); gs(2); };
   const shots = {}, t0 = performance.now();
@@ -167,6 +172,11 @@ fn sky(d: vec3f) -> vec3f { let e = max(d.y, 0.0); let c = dot(d, u.sun.xyz); re
     await b.mapAsync(1); const px = new Uint8ClampedArray(w * h * 4), s = new Uint8Array(b.getMappedRange()); for (let y = 0; y < h; y++) px.set(s.subarray(y * row, y * row + w * 4), y * w * 4);
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0); shots[name] = cv.toDataURL('image/png');
   };
+  // how wide the cloud is seen at each height, from two sides (cells): what stands on a thin stem shows
+  // (its widest stretch, over gaps of 3 cells: the crumbs around it don't count)
+  const widest = (a) => { let best = 0, from = -1, last = -9; for (let i = 0; i < a.length; i++) if (a[i]) { if (i - last > 4) from = i; last = i; best = Math.max(best, i - from + 1); } return best; };
+  const widths = {}, widthsNow = async () => { const row = Math.ceil(NX * 8 / 256) * 256, b = dev.createBuffer({ size: row * NY * NZ, usage: BU.COPY_DST | BU.MAP_READ }), e = dev.createCommandEncoder(); e.copyTextureToBuffer({ texture: C }, { buffer: b, bytesPerRow: row, rowsPerImage: NY }, [NX, NY, NZ]); dev.queue.submit([e.finish()]); await b.mapAsync(1);
+    const u = new Uint16Array(b.getMappedRange()), h = row / 2, X = [], Z = []; for (let y = 0; y < NY; y++) { const x1 = new Uint8Array(NX), z1 = new Uint8Array(NZ); for (let z = 0; z < NZ; z++) for (let x = 0; x < NX; x++) { const v = u[(z * NY + y) * h + 4 * x + 3]; if (v < 0x8000 && v > 0x2e66) { x1[x] = 1; z1[z] = 1; } } X.push(widest(x1)); Z.push(widest(z1)); } b.destroy(); return [X, Z]; };
   let t = 0;
   for (let n = 1; n <= P.steps; n++) {
     uni(t, n); begin();
@@ -174,6 +184,7 @@ fn sky(d: vec3f) -> vec3f { let e = max(d.y, 0.0); let c = dot(d, u.sun.xyz); re
     run(PP.thermo, [ub, ST, S0, C, bb], G); run(PP.force, [ub, VT, null, C, V1], G);
     run(PP.div, [null, V1, null, lev[0].d], G); vc(0); if (P.cycles > 1) vc(0); run(PP.proj, [null, V1, null, lev[0].p, V0], G); end();
     t += P.dt; if (n % 8 === 0) await dev.queue.onSubmittedWorkDone();
+    if (P.widths?.includes(n)) widths[n] = await widthsNow();
     if (P.at.includes(n)) for (const [k, c] of Object.entries(P.views)) await shoot(`${n}-${k}`, c);
     if (performance.now() - t0 > P.budget) { errs.push('stopped at step ' + n); for (const [k, c] of Object.entries(P.views)) await shoot(`${n}-${k}`, c); break; }
   }
@@ -186,5 +197,5 @@ fn sky(d: vec3f) -> vec3f { let e = max(d.y, 0.0); let c = dot(d, u.sun.xyz); re
     uni(t, 0); begin(); run(PP.fine, [ub, C, smp, V0, b], M); ps.end(); enc.copyBufferToBuffer(b, 0, rb, 0, size); dev.queue.submit([enc.finish()]); await rb.mapAsync(1); const u8 = new Uint8Array(rb.getMappedRange());
     for (let i = 0; i < size; i += 1 << 23) { let q = ''; const part = u8.subarray(i, i + (1 << 23)); for (let j = 0; j < part.length; j += 32768) q += String.fromCharCode.apply(null, part.subarray(j, j + 32768)); await window.__part(btoa(q)); }
     shots.dims = M; }
-  return { shots, ms: performance.now() - t0, t, errs: errs.slice(0, 4) };
+  return { shots, widths, ms: performance.now() - t0, t, errs: errs.slice(0, 4) };
 };

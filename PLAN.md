@@ -34,7 +34,7 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 
 ## Next
 
-**First: simulated clouds in the engine.** One is drawn clean and at 60 fps in a patched copy
+**First: simulated clouds in the engine.** Towers of a good shape, drawn clean and at 60 fps, stand in a patched copy
 ([prototype/sim/README.md](prototype/sim/README.md): what is done, what is open). Next, clouds grown in the game itself as the bird
 flies, each its own; then the sea grown the same way, keeping its large relief. It overtakes 3 to 5 below.
 
@@ -91,6 +91,8 @@ On shape:
   engine early.
 
 On light:
+- Bulges look like potatoes, or like nothing, when the light doesn't know which way they face: look at the bare shape (`?dbg=1&view=2`)
+  before adding detail to it. From afar the large lobes must carry the light and shade, the small billows least, or it is popcorn.
 - What the eye sees of a cloud has scattered many times. A crisp shadow on every dome reads as plaster; exact
   first bounces per pixel or a finer grid near the camera did not give billows their soft form, following the
   light along the view ray did.
