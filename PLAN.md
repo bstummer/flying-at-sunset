@@ -34,7 +34,10 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 
 ## Next
 
-An order that made sense when written; change it freely.
+**First: simulated clouds in the engine**, step by step as [prototype/sim/README.md](prototype/sim/README.md) lists what is
+open, with the new light that came with them. It overtakes 3 to 5 below.
+
+The rest, in an order that made sense when written; change it freely.
 
 1. **Before a push to `main`**: `npm run verify` on the laptop's GPU. CI draws only `start`, without the light
    grid (the author, 2026-12-22): the light grid takes SwiftShader tens of minutes a page.
@@ -64,6 +67,9 @@ An order that made sense when written; change it freely.
 
 Taste and scope, in force until the author says otherwise (those in CLAUDE.md are not repeated):
 
+- The clouds are to be grown by simulating moist air ([prototype/sim/](prototype/sim/README.md)), in place of turrets
+  assembled from ellipsoids and domes (2026-12-22). The sea keeps its large relief: a flat one made the towers chess pieces
+  (the same day).
 - The sun stays at 7° (2026-12-01).
 - The engine should look like the photographs in `reference/photos/` (2026-12-22, in place of the ruling of the day
   before for `reference/renders/`); of the renders `best-s5-near-sun-beside.png` comes closest to them.
