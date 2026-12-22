@@ -568,7 +568,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           if (lgW > 0.0) {
             let tau = lp.own + lp.other + far.x + beyond(lp, far);
             var f1 = firstLight(sc, tau, cosT);
-            var dl = deepLight(lg, sc, tau, cosT);
+            var dl = deepLight(lg, sc, tau, cosT) * (1.0 + mix(LG_LUMPS.x, LG_LUMPS.y, smoothstep(4000.0, 12000.0, t)) * lumps * domeH(wpL.y - C.x) / DOME_H);
             if (DBG && u.dbgMode == 5) { dl *= 0.0; }
             if (DBG && u.dbgMode >= 6) { f1 *= 0.0; }
             Ls = mix(Ls, mix(vec3f(luma(f1)), f1, CLOUD_SAT), lgW);

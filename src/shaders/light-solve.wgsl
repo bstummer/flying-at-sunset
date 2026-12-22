@@ -1,7 +1,7 @@
 #include "chunks/common.wgsl"
 #include "chunks/lightsolve.wgsl"
 
-// The light grid's diffusion (shaders/light.js): a sweep of red-black over-relaxation (u.lgA.x; the parity u.lgA.y) of
+// The light grid's diffusion (shaders/light.js): a sweep of red-black over-relaxation (u.how.x; the parity u.how.y) of
 // the diffusion equation between cells, the sun's beam its source (what it loses in the cell), Marshak's condition on
 // faces to open air: the light into a face the open sky's, or once gathered, what the air cell beside it gathered from
 // the hemisphere the face looks into (a crease between lit billows lights them, a shaded one doesn't). Past the grid's
@@ -11,7 +11,7 @@
   let i = cellOf(id.x);
   if (i == 0xffffffffu) { return; }
   let c = nodeOf(i);
-  if (((c.x + c.y + c.z) & 1u) != u32(u.lgA.y)) { return; }
+  if (((c.x + c.y + c.z) & 1u) != u32(u.how.y)) { return; }
   let sg = bLgSig[i];
   if (sg < LG_THR) { return; }
   let h = u.lgO.w;
@@ -42,5 +42,5 @@
       den += kb;
     }
   }
-  bLgPhi[i] = vec4f(mix(bLgPhi[i].rgb, num / den, u.lgA.x), 0.0);
+  bLgPhi[i] = vec4f(mix(bLgPhi[i].rgb, num / den, u.how.x), 0.0);
 }

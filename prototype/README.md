@@ -973,6 +973,21 @@ first.
      **In the engine** (`?grid`, `chunks/lightgrid.wgsl`): like for like at `tower` (`out/engine/deep1`)
      the tower 0.88 / 0.87 / 1.00 / 1.05 / 1.07 of the tracer's light from its darkest tenth to its
      brightest, the sea 1.03 / 0.96 / 0.96 / 1.03 / 1.09.
+     **The formula at coarser cells**, for the engine's far levels (2026-12-22; `out/sp-fit128-*`,
+     `sp-fit256-*`, `sp-fit512-*`, 1.3 million points each, one sample a pixel: `--samples 1`; the fits
+     `fitforms.mjs` in `screenshots/session-tools/split/`). How much of the missed light's mean square a
+     form takes (x 1e-4), and its coefficients at a power of 0.6: the sunlight by the cloud toward the
+     sun from the point (own), from its cell (cell), and a share of the grid's light (grid):
+
+     | cells | own less cell, one number | own, cell, grid | |
+     |---|---|---|---|
+     | 128 m | 1.46 | 1.77 | 0.063, -0.032, -0.062 |
+     | 256 m | 1.17 | 3.36 | 0.076, -0.035, -0.162 |
+     | 512 m | | 17.34 | 0.140, -0.098, -0.293 |
+
+     With the last form the light at the points is 0.82 to 1.00 of the true at 256 m, 0.87 to 0.96 at 512 m.
+     Two more of the engine's own frames were traced for it, `out/like-rgiant` and `like-rfar`
+     (`screenshots/session-tools/split/ref.sh`).
    - **f. Against the target**: the same towers like for like, to see how much of the gain the
      port kept.
    Left for after the port or for rounds here: billows too round and alike on broad shoulders

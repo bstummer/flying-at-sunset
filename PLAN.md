@@ -317,9 +317,7 @@ e.3's (`start` 0.24 → 0.31%, `side` 0.055 → 0.044%, `past` 0.36 → 0.33%). 
 greyer than e.3's, as the tracer's is (`start`'s darkest third 81,82,99 → 81,80,87; under luma 96 30
 → 36% of the frame), where the vision asks for luminous blue: a question for the review.
 Open, in this order:
-- **The window's edge shows** (12.3 km from the camera, over 1.5 km): at `tower` the near half of the
-  tower is lit by the grid and the far half by the trace's own terms, another look. The far towers need
-  the grid: a second level of 256 m cells over 49 km (half this one's cells), its formula fitted anew.
+- The window's edge showed (12.3 km from the camera): done, the levels below.
 - **Broad shade is still flat** (`belly`, the tower in `start`, the near sea in `giant` and `far`): the
   formula knows only the sun, and the bench found no such rule for the sky's light. The tracer's shaded
   sea at `tower` has form, but on billows 0.85 of their cell high where the engine's are 0.45
@@ -327,8 +325,31 @@ Open, in this order:
   `start`'s near sea turns to rows of balls (`screenshots/deep2/`; put back: the author's choice).
 - Small bright slivers in a tower's shade (`belly`), ragged lit patches on the shaded sea (`tower`):
   the sun through small gaps, sharper than light that has spread.
-- The bake in one frame (0.75 to 0.8 s), its memory, the mist and the probe still by the old light.
+- The bake in one frame (0.83, 0.43 and 0.29 s the levels'), its memory, the mist and the probe still
+  by the old light.
 Then a blind review against e.3.
+**The grid's far levels** (2026-12-22, `?grid`; `screenshots/lev1f/`, `lev1/`; the sheet
+`screenshots/session-tools/split/summary-levels.png`: e.3, the near level alone, the three). 256 m cells
+to 24.6 km and 512 m to 49 km round the near level's 128 m, solved the same way (two were planned; with
+two, `tower`'s second tower at 25 km still had the old light, not hidden by haze). No cloud is lit
+half one way and half the other any more; towers against the light (`far`) are dark bodies with lit
+edges, as the tracer's, where the old light blotched them. What it took:
+- **The formula fitted anew to each level's cells**: at 256 m the near level's form took a third of what
+  a form can, and at 512 m less: the coarser cells' own light runs too high as well, by 0.16 and 0.29 of
+  itself. Taken off in the sun's colour (off all of it, the shade's blue fell to 0.83 of the near
+  level's; a constant share of the sunlight put gold into the shade of the whole far sea).
+- **Less of the sun through a cell's top face** (half, a fifth): all of it lit the shaded sea 1.55 times
+  too red. Held to the near level on the same clouds: at 256 m 0.91 to 1.16 of its light, at 512 m 0.9
+  to 1.2.
+- **The domes' relief on the deep light** (`LG_LUMPS`): the march toward the sun sees only the two
+  largest sizes, and far off the rest have faded, so far towers came out smooth peach (their fine
+  texture 0.7 of the tracer's at `tower`; 0.9 with it). In the sun's path instead, it cut blotches into
+  other clouds' shadows. It gives `side`'s shade billows; stronger than 0.4 near the camera it mottles.
+Against the tracer at `tower`: the tower 1.00 to 1.18 of its light (its brightest too bright), the sea
+0.97 to 1.08. The trace costs less than before at `tower` (78 ms for 82.7 over 12 frames), grain in flight about
+e.3's (`start` 0.25%, `side` 0.039%, `past` 0.29%). Short: `giant`'s shaded sea grey-brown, dull;
+`far` 0.75 of the tracer's light against the sun (its box 32 km wide, without the clouds that shade it
+from farther off, so how much of that is wrong is open).
 
 Legs 18 to 22 below come from a review of 2026-11-25 (every view at 960×540, two reviewers) and the
 author's answers: no view passed as a photograph; toward the sun four or five passed as paintings;

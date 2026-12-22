@@ -11,8 +11,9 @@
 // top layer of cells, its billows there a haze, for half a kilometre, and lost the light that comes in through the top of
 // the layer (the sun's light on the shaded sea at `tower` 0.44 of the tracer's at the median, with the top face's 0.56;
 // all three faces' overshot the prototype's path-traced grid, its sunlit cloud 1.33 to 1.45 of it at the median against
-// 1.11). A cell of open air near a cloud holds the beam at its middle (the trace reads it blended between cells); farther
-// off none is read.
+// 1.11); of the coarser levels' cells less of it (u.how2.z: at 256 m, all of it, the shaded sea's red was 1.55 of the near
+// level's; half, 0.95). A cell of open air near a cloud holds the beam at its middle (the trace reads it blended between
+// cells); farther off none is read.
 fn beamFrom(p0: vec3f) -> f32 {
   let s = u.sunDir;
   let h = u.lgO.w;
@@ -31,8 +32,7 @@ fn beamFrom(p0: vec3f) -> f32 {
   // (past the grid: the large shapes of the level that holds the point, by how surely each step is inside)
   for (var k = 0; k < 300; k++) {
     if (tau > 16.0 || p.y > CLOUD_TOP) { break; }
-    let l = select(select(2, 1, inLv(p.xz, 1)), 0, inLv(p.xz, 0));
-    let d = macroAt(p, l);
+    let d = fieldDist(p);
     let st = clamp(abs(d) * 0.8, 64.0, 2000.0);
     tau += LG_SIGMA * k1 * saturate(0.5 - d / st) * st;
     p += s * st;
@@ -52,6 +52,6 @@ fn beamFrom(p0: vec3f) -> f32 {
   // the top face (a hair over it), by how squarely the sun crosses it, as much kept as the extinction takes along the
   // cell's mean chord
   let b = beamFrom(c + s * (0.5 * h));
-  let top = abs(s.y) * beamFrom(c + vec3f(0.0, sign(s.y) * (0.5 * h + 0.01), 0.0)) * (1.0 - exp(-sp * h / dot(abs(s), vec3f(1.0))));
+  let top = u.how2.z * abs(s.y) * beamFrom(c + vec3f(0.0, sign(s.y) * (0.5 * h + 0.01), 0.0)) * (1.0 - exp(-sp * h / dot(abs(s), vec3f(1.0))));
   bLgBeam[i] = vec2f(max(b * (1.0 - exp(-sp * h)), top) / (sp * h), b * exp(-0.5 * sp * h));
 }

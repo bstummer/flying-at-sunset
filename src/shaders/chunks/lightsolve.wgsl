@@ -1,9 +1,9 @@
 #include "cloud.wgsl"
 
 // The light grid's solve (render/lightgrid.js bakes it, shaders/light.js describes the family): what its passes share.
-// The grid's cells are the near clipmap level's (128 m), a window of them around the camera (u.lgO: the render-space
-// centre of its first cell, w the cell; u.lgN: how many along x, up and along z), indexed x first, then z, then up, as
-// the texture they end in (x, z, height). The cloud is taken as the similar cloud (its extinction times 1 - g,
+// It bakes a level at a time: a window of cells around the camera (u.lgO: the render-space centre of its first cell, w the
+// cell; u.lgN: how many along x, up and along z, w the level's first layer in the texture), indexed x first, then z, then
+// up, as the texture they end in (x, z, height). The cloud is taken as the similar cloud (its extinction times 1 - g,
 // scattering evenly, as the prototype's tracer goes on after its twelfth scattering).
 //   bLgSig   a cell's extinction (1/m): the cloud's mean over it, its skin included
 //   bLgBeam  how much of the sun's light it takes out of the beam in the similar cloud (x), the beam at its middle (y)
@@ -36,8 +36,10 @@ fn inGrid(p: vec3f) -> bool {
 }
 // the grid's bottom (m): the sea's base lies under it, where no light comes back
 fn lgBottom() -> f32 { return u.lgO.y - 0.5 * u.lgO.w; }
-// the large shapes' distance at p (m), from the near level where it holds p
-fn fieldDist(p: vec3f) -> f32 { return macroAt(p, select(1, 0, inLv(p.xz, 0))); }
+// the clipmap level a point is read from: the grid level's own (u.lgLv), or past its window the next
+fn levelOf(xz: vec2f) -> i32 { return select(select(2, 1, inLv(xz, 1)), 0, u.lgLv == 0 && inLv(xz, 0)); }
+// the large shapes' distance at p (m)
+fn fieldDist(p: vec3f) -> f32 { return macroAt(p, levelOf(p.xz)); }
 // the field distance past which no cloud lies within a cell's reach: the skin's furthest out at the grid's detail, and
 // most of a cell's diagonal (open air is crossed in strides of half the distance past it, as the field's slope may be 2)
 fn lgSkip() -> f32 { return shellOf(0.0, 0, LG_LOD) + 1.75 * u.lgO.w; }
@@ -105,5 +107,5 @@ fn faceJAt(k: u32, j: u32, y: f32) -> vec3f {
   if (bLgGat[7u * j] == 0u) { return faceJ(k, y); }
   return unpackLight(bLgGat[7u * j + 1u + k]);
 }
-// the sun's light at height y (u.lgB.x: 0 bakes the sky's light alone, ?dbg=7)
-fn sunAt(y: f32) -> vec3f { return sunColorAt(y) * u.lgB.x; }
+// the sun's light at height y (u.how2.x: 0 bakes the sky's light alone, ?dbg=7)
+fn sunAt(y: f32) -> vec3f { return sunColorAt(y) * u.how2.x; }
