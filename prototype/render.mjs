@@ -41,7 +41,8 @@
 // [--rounds R] [--fwd F] [--nofill] [--facebeam] [--omega W] [--dirs K]: the grid made by a solve in place of paths (page/shaders/chunks/grid-fast.wgsl);
 // --gridbox x0,y0,z0,x1,y1,z1: the grid kept to that box (m); --decklight r,g,b: the deck's light given (grids of other cells alike). --orders, --hybrid: the light split by how many times it scattered
 // (page/shaders/chunks/paths-split.wgsl, tools/split.mjs); --shell C --shellbox ...: a fine store of the light near the surface
-// over the grid, its frames f1 (the store) and c1 (the grid alone) (page/shaders/chunks/paths-shell.wgsl).
+// over the grid, its frames f1 (the store) and c1 (the grid alone) (page/shaders/chunks/paths-shell.wgsl); --delta: the similar
+// cloud seen along the camera's ray, the grid read where the light turns (d0; d0s: the sun's light there exact; d1: a step on; dall).
 
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
@@ -76,12 +77,16 @@ const gridFrom = opt('gridfrom', ''), exactDir = opt('exact', '');
 // (--first N: the samples numbered from N, for a frame independent of one numbered from 0: two halves of a frame, whose
 // product measures its texture without the grain)
 const firstSample = +opt('first', 0);
-const split = args.includes('--orders') ? 'orders' : args.includes('--hybrid') ? 'hybrid' : args.includes('--shell') ? 'shell' : null;
+const split = args.includes('--orders') ? 'orders' : args.includes('--hybrid') ? 'hybrid' : args.includes('--shell') ? 'shell' : args.includes('--delta') ? 'delta' : args.includes('--fit') ? 'fit' : null;
 // (--similar with --hybrid: the path in the similar cloud from its first collision, the grid at its 2nd, 3rd, 4th: s1, s2, s3; sall none)
 const similar = args.includes('--similar');
+// (--eddington with --delta: the light straight on by g^2, the rest by a phase of g / (1 + g))
+const eddington = args.includes('--eddington');
+// (--formula A:k with them: the light where the path first turns by a formula: d0 the sun's and the grid's, d0s and what the grid misses)
+const formula = opt('formula', '') ? opt('formula').split(':').map(Number) : undefined;
 const gridCell = gridFrom ? JSON.parse(readFileSync(join(gridFrom, 'grid.json'), 'utf8')).cell : +opt('grid', 0);
 if (gridCell && renderer !== 'paths') throw new Error('--grid: paths only');
-if (split && (renderer !== 'paths' || lightName !== 'piece' || (split !== 'orders') !== !!gridCell)) throw new Error('--orders: paths --light piece; --hybrid, --shell: the same with --grid or --gridfrom');
+if (split && (renderer !== 'paths' || lightName !== 'piece' || (split !== 'orders') !== !!gridCell)) throw new Error('--orders: paths --light piece; --hybrid, --shell, --delta: the same with --grid or --gridfrom');
 if (!['disney', 'piece'].includes(lightName) || (lightName === 'piece' && renderer !== 'paths')) throw new Error('--light: disney, or piece (paths only)');
 const out = join(HERE, 'out', label);
 mkdirSync(out, { recursive: true });
@@ -307,7 +312,7 @@ try {
         const CH = split ? 16 : 12, sum = new Float32Array(W * H * CH), limits = { ...PATHS, ...par };
         for (let done = 0; done < samples; done += 8) {
           const b = bytes(await page.evaluate((o) => window.bench.paths(o), { medium, cam: view.cam, look: view.look, up: view.up, fovx: fovx(view), w: W, h: H,
-            samples: Math.min(8, samples - done), first: done + firstSample, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000), approx: !!gridCell && !split, split, similar, skipSea: !!exactDir }));
+            samples: Math.min(8, samples - done), first: done + firstSample, sun, ...limits, piece: piece?.uniforms, strip: +opt('strip', 90000), approx: !!gridCell && !split, split, similar, eddington, formula, skipSea: !!exactDir }));
           const bits = new Uint16Array(b.buffer, b.byteOffset, W * H * CH);
           for (let t = 0; t < CH / 4; t++) for (let p = 0; p < W * H; p++) for (let c = 0; c < 4; c++) { const v = half[bits[(t * W * H + p) * 4 + c]]; if (Number.isFinite(v)) sum[p * CH + t * 4 + c] += v; }
         }
@@ -318,6 +323,11 @@ try {
           if (ej.w !== W || ej.h !== H) throw new Error(`--exact: ${name} is ${ej.w} x ${ej.h}, this frame ${W} x ${H}`);
           return { s: new Float32Array(eb.buffer, eb.byteOffset, W * H * ej.channels), n: ej.samples, ch: ej.channels };
         };
+        if (split === 'fit') {
+          writeFileSync(join(out, name + '.fit'), new Uint8Array(sum.buffer));     // (tools/fitlight.mjs)
+          console.log(`  ${name}: ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+          continue;
+        }
         if (split) {
           // the four frames as frames of their own, each its light in the first target and paths-piece.wgsl's numbers after
           // it (the paths that met anything, how far the first collision lay, the haze's luminance (--orders), whether in the sea); --orders: all the light
@@ -325,7 +335,7 @@ try {
           // collisions exact, the rest the grid's, the paths that met the sea first the exact frame's with --exact
           const exact = split !== 'orders' && exactDir ? exactOf() : null;
           const shown = [];
-          (split === 'orders' ? ['', 'o1', 'o2', 'o3'] : split === 'shell' ? ['f1', 'c1'] : similar ? ['s1', 's2', 's3', 'sall'] : ['n1', 'n2', 'n3', 'n5']).forEach((way, t) => {
+          (split === 'orders' ? ['', 'o1', 'o2', 'o3'] : split === 'shell' ? ['f1', 'c1'] : split === 'delta' ? ['d0', 'd0s', 'd1', 'dall'] : similar ? ['s1', 's2', 's3', 'sall'] : ['n1', 'n2', 'n3', 'n5']).forEach((way, t) => {
             const one = new Float32Array(W * H * 12);
             for (let p = 0; p < W * H; p++) {
               const sea = exact ? sum[p * CH + 11] : 0;

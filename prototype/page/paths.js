@@ -318,14 +318,14 @@ export async function paths(o) {
   const { w, h } = o;
   const P = o.piece;
   if (P && !skyTexture) throw new Error('the piece\'s light needs its sky first (setSky)');
-  if ((o.approx || o.split === 'hybrid' || o.split === 'shell') && !lightGrid) throw new Error('a frame from the light grid needs the grid first (gridBake)');
+  if ((o.approx || ['hybrid', 'shell', 'delta', 'fit'].includes(o.split)) && !lightGrid) throw new Error('a frame from the light grid needs the grid first (gridBake)');
   if (o.split === 'shell' && !shellGrid) throw new Error('a frame from the store needs the store first (shellBake)');
   let stand = null;
   // (o.approx: the frame from the light grid, three ways: shaders/chunks/paths-grid.wgsl; o.split: the light by how many
   // times it scattered, 'orders', or the first scatterings exact and the rest the grid's, 'hybrid': shaders/chunks/paths-split.wgsl)
   const targets = o.split ? 4 : TARGETS;
   const pipeline = o.split === 'shell' ? await drawPipeline('paths-shell-' + M.shader, 'rgba16float', true, 4, 'fsShellFrame')
-    : o.split ? await drawPipeline('paths-split-' + M.shader, 'rgba16float', true, 4, o.split === 'orders' ? 'fsOrders' : 'fsHybrid')
+    : o.split ? await drawPipeline('paths-split-' + M.shader, 'rgba16float', true, 4, { orders: 'fsOrders', hybrid: 'fsHybrid', delta: 'fsDelta', fit: 'fsFit' }[o.split])
     : o.approx ? await drawPipeline('paths-grid-' + M.shader, 'rgba16float', true, TARGETS, 'fsApprox')
     : await drawPipeline((P ? 'paths-piece-' : 'paths-') + M.shader, 'rgba16float', true, TARGETS);
   const resources = (s) => {
@@ -335,7 +335,7 @@ export async function paths(o) {
       r[8] = seaTexture ?? (stand ??= standIn()); r[9] = seaMax ?? (stand ??= standIn()); r[10] = common.domes; r[11] = common.repeat;
     }
     if (o.split === 'shell') { r[22] = shellUniforms(shellGrid, [0, 0, 0, 0]); r[23] = shellGrid.buffer; }
-    if (o.approx || o.split === 'hybrid' || o.split === 'shell') { r[12] = gridUniforms(lightGrid, [o.similar ? 1 : 0, 0, 0, 0], [lightGrid.lim, o.medium.g, o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
+    if (o.approx || ['hybrid', 'shell', 'delta', 'fit'].includes(o.split)) { r[12] = gridUniforms(lightGrid, [o.similar ? 1 : 0, o.eddington ? 1 : 0, o.formula ? 1 : 0, 0], [lightGrid.lim, o.formula?.[0] ?? o.medium.g, o.formula?.[1] ?? o.gHalf ?? o.medium.g / 2, o.skipSea ? 1 : 0]); r[14] = lightGrid.buffer; }
     return r;
   };
   // strips of about 90 000 pixels (a strip outlasting the GPU's watchdog fails the frame; a small frame cut as finely waits
