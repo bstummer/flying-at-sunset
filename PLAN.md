@@ -43,7 +43,7 @@ heaps like hills, smooth or mottled, with glowing white patches where a tower me
   a slow GPU, then the rest in flight). Those behind the bird follow over the first minute or two; the old shape is swapped at once, seen if one looks there.
 - **Past 44 km** (the 2 km level) towers are still the old ones, faded over from 34 km: two shapes through each other in the haze.
 - **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
-- **Memory**: about 350 MB for the simulation's grids, 230 for the near level, 290 for the light: nothing measured on integrated graphics.
+- **Memory**: about 370 MB for the simulation's grids, 230 for the near level, 290 for the light: nothing measured on integrated graphics.
 - **The flight** knows the old shapes: the rising air is felt round their ellipsoids, whose place, height and girth are about the grown tower's.
 
 The rest, in an order that made sense when written; change it freely.
