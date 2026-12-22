@@ -1,5 +1,5 @@
 // The surface renderer (shaders/surface.wgsl): the baked field as a crisp body with its skin of domes, on a deck of cloud, in
-// the photographs' light. SKIN holds its numbers: the winner of reviews 47 to 49 (PLAN.md), each to be tried through
+// the photographs' light. SKIN holds its numbers: the winner of reviews 47 to 49 (archive/plan-2026-12-22.md), each to be tried through
 // render.mjs's --par.
 
 import { dev, computePipeline, compute, drawPipeline, sumFrames, resolve, cameraFrame } from './gpu.js';

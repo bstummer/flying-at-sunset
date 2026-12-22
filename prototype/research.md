@@ -6,7 +6,7 @@ Research report, 2026-11-27, before the prototype existed (a subagent's; moved h
 not establish (section 6) still hold. Its recommendation (sections 0, 3 to 5) was overtaken: the
 engine kept its representation (a distance field in clipmaps whose medium is the density by depth
 under the surface, close to candidate A's "how deep a point lies inside cloud", the finest detail
-drawn at render time; PLAN.md, step 2), and the prototype was built another way (README.md).
+drawn at render time; the archived plan, step 2), and the prototype was built another way (README.md).
 
 How to read the marks:
 
@@ -57,12 +57,12 @@ u18; the other ten on a contact sheet) and at all seventeen renders of the curre
   shaded like a ball, with the same hard edge everywhere. The towers in `v5a` are five versions of
   one object.
 
-Two things in PLAN.md matter for what follows:
+Two things in the archived plan matter for what follows:
 
 - The review after leg 15 found that the only views that pass as photographs are close ones where
   cloud shows as a soft gradient, not as a bumpy surface (`skim`, `exit`, and as stills `past` and
   `gap`). The hard surface with bumps fails everywhere it is seen whole.
-- PLAN.md already concludes that raggedness "wants a second, thin medium around old cloud", after
+- The archived plan already concludes that raggedness "wants a second, thin medium around old cloud", after
   three tries at moving a surface with noise.
 
 ## 2. What the sources say
@@ -292,7 +292,7 @@ simulated, hand-composited voxels. From 20 km and more: no evidence anywhere.
 **Risks.**
 
 1. The turrets. With ellipsoid thermals as input and noise for the rest, the result may be an
-   eroded egg, or pumice, sponge or coral. PLAN's "quilt", "brain" and "bubble wrap" were cellular
+   eroded egg, or pumice, sponge or coral. The archived plan's "quilt", "brain" and "bubble wrap" were cellular
    fields too.
 2. Whipped cream: Nubis³ itself is softer than u13, and the vision asks for "crisply sculpted from
    afar".
@@ -301,16 +301,16 @@ simulated, hand-composited voxels. From 20 km and more: no evidence anywhere.
    noise, not the CPU, places turrets at every level, the levels agree; whether that looks better
    is for the prototype.
 4. Grain. Thin media usually need jittered steps; the trace has none, on purpose.
-5. On the phone at the clouds' floor a soft edge may only be blur (PLAN says so for leg 16).
+5. On the phone at the clouds' floor a soft edge may only be blur (the archived plan says so for leg 16).
 6. Every view and flight log moves; the light must be refitted.
 
-**How it differs from what failed** (PLAN.md, decisions):
+**How it differs from what failed** (the archived plan, decisions):
 
 - *Erosion as form* (30 m into the edge, "the light never sees it"): here the erosion is the form,
   hundreds of metres deep, and the light march and the sun map sample the same density.
 - *Soft rims* and *a thinner edge* (an even ramp everywhere: out of focus): here softness is by
   age, and the thin part has structure.
-- *Ragged, three ways*: each moved a surface. This adds the thin medium PLAN asks for.
+- *Ragged, three ways*: each moved a surface. This adds the thin medium the archived plan asks for.
 - *The largest lobes as a warp of space*: no warp; a threshold cannot fold.
 - *A cascade of domes* and *billows without a lattice*: hard spheres united on a parent. Kin to
   this in using cellular noise, which is risk 1.
@@ -341,7 +341,7 @@ estimate. Trace as A or a little less. Memory as A.
 **Evidence:** the SideFX images (above), all offline and path traced.
 
 **Risks.** Each level can only bake the octaves its cells hold, so levels disagree about the middle
-octaves, and the handover lattice grows (PLAN has seen that with billow sizes). A displaced distance
+octaves, and the handover lattice grows (the archived plan has seen that with billow sizes). A displaced distance
 field is no longer a distance; it needs bounds. The hero image is still one body. Near kin of "the
 bake's largest lobes" (shelves, lenses), though sampled along the normal instead of clipped to a
 ceiling.

@@ -6,7 +6,8 @@ of one test, not a goal.
 
 All of these are the prototype's path tracer, copied out of `../out/` (git-ignored, on the author's
 machine only) so that a session without that folder can see them. What each came from is named below;
-how they were made and judged: [../README.md](../README.md) and [PLAN.md](../../PLAN.md).
+how they were made and judged: [../README.md](../README.md) and
+[the archived plan](../../archive/plan-2026-12-22.md).
 
 ## The best cloud (`best-*`): the look to aim for
 

@@ -2,7 +2,7 @@
 // renderer must give the bytes it gave before.
 //   node prototype/check.mjs            says per item "same" or "DIFFERS" (about half a minute)
 //   node prototype/check.mjs --write    records what the bench gives now, after a change that was meant to show
-// Held in check.json: the generator's clouds for seeds 1 to 9 (the same on every machine: PLAN.md names clouds by their
+// Held in check.json: the generator's clouds for seeds 1 to 9 (the same on every machine: archive/plan-2026-12-22.md names clouds by their
 // seed), and one small frame of each renderer over each medium (Disney's cloud only if data/volumes/sixteenth.u8 is there:
 // README.md). The frames' bytes belong to the GPU and browser they were recorded on, which check.json names: elsewhere
 // they may differ in a last digit, and are to be recorded there first.

@@ -10,8 +10,8 @@ or meant for `main`. It lives on `improve-clouds`. It uses the repo's own tools 
 `png.js`, `image.js`, `wgsl.js`, `world/load.js`) and adds no dependency. Nothing is real time.
 
 This folder is the current state only. How it got here (the rounds of shapes, the blind
-reviews, what failed and why) is in [PLAN.md](../PLAN.md), "Next: a new representation", in
-short; in full, round by round, in git (`git show 6da676f:PLAN.md`). The rounds' pictures are in
+reviews, what failed and why) is in [the archived plan](../archive/plan-2026-12-22.md), "Next: a new
+representation"; "the archived plan" below means that file. The rounds' pictures are in
 `screenshots/prototype/` (git-ignored, on the author's machine).
 
 ## Where it stands
@@ -23,7 +23,7 @@ of a few big billows under a head as wide as itself, each billow with one to thr
 sizes at draw time ([page/surface.js](page/surface.js)). This is the build that won reviews 47 to
 49; a seed draws everything, and seeds 4 to 9 were never tuned on.
 
-**The best cloud in the path tracer** (step 3's rounds, PLAN.md): that mass with the body under each
+**The best cloud in the path tracer** (step 3's rounds, the archived plan): that mass with the body under each
 group 2.5 times taller (`--mass shelf=2.5`), baked at the engine's cells, and in place of the coarse
 noise the surface renderer's packed domes at render time, from 440 m in four sizes at 0.85 of their
 cell, drawn in by their mean, under a crisp 30 m edge (`--medium noise1=0:2600,domes=440:4,edge=30,domeH=0.85`).
@@ -31,7 +31,7 @@ Blind reviewers score it 5.5 against Disney's cloud's 7 to 8, from about 3.5 for
 was; but they were told Disney's was "the real cloud". Unprimed, with nothing labelled, a reviewer
 put it ahead of Disney's (5.5 real and 6.8 beautiful against 4.6 and 5.5), and to the author, at the
 size the piece shows it, it can pass as real (2026-11-30). The target is real and beautiful, not
-Disney's: reviews from here judge against the photographs, nothing labelled real (PLAN.md). What they still find: against the light an even bright stroke round every outline; too little
+Disney's: reviews from here judge against the photographs, nothing labelled real (the archived plan). What they still find: against the light an even bright stroke round every outline; too little
 relief between the domes; knobs of one size spread evenly; walls, boxes and pillars in some
 groups; every edge equally crisp. This cloud's frames are kept in [renders/](renders/), tracked:
 **the engine should look like them, not like the target's frames** (the author, 2026-12-21).
@@ -53,13 +53,13 @@ can be held, and in which a generated cloud and Disney's stand side by side at t
 distances. The generated cloud reads as a cloud from every side; what tells it from a real one is
 above.
 
-**Open, in this order** (reviewed with the author, 2026-11-30: PLAN.md, "The order").
+**Open, in this order** (reviewed with the author, 2026-11-30: the archived plan, "The order").
 The path tracer in the piece's light is the finished reference (the author, 2026-11-29: good
 enough as it is). Every gain made here has so far
 been lost in the engine (its cells, its towers' size, its light), so the engine's limits come
 first.
 
-1. **The engine test: done** (2026-11-30; PLAN.md, "Step 1, the engine test"; pictures in
+1. **The engine test: done** (2026-11-30; the archived plan, "Step 1, the engine test"; pictures in
    `out/engine-test/`). A field needs cells a quarter to a fifth of its smallest baked lobe at
    every distance, what is finer drawn at render time: baked at 112 m the cloud can't be told from
    56 m from 8 to 45 km, at 448 m it loses its 1 km lobes even from 45 km. So the engine's 128 m
@@ -70,7 +70,7 @@ first.
 2. **The representation: decided** (the author agreed to the recommendation, 2026-11-30). The
    engine's stays (a distance field in clipmaps, the medium by depth under its
    surface, the finest detail at render time), its far level made 256 m.
-3. **Shape rounds: seven done** (2026-11-30; PLAN.md, "Step 3, shape rounds in the tracer"; pictures in
+3. **Shape rounds: seven done** (2026-11-30; the archived plan, "Step 3, shape rounds in the tracer"; pictures in
    `out/r1` to `out/r7`), the best above. In the tracer at the engine's cells (`--cell 128` within
    12 km, `--cell 256` past; what is drawn at render time, the domes, is the engine's render-time
    detail too). Seeds 5 and 6, from 8 km off their face with the sun behind and beside, 17 km
@@ -82,7 +82,7 @@ first.
    below and on old flanks, and deeper creases without balls; for the massing, walls, boxes and
    pillars, and ragged old edges that are not blur; the rim and the pale body against the light
    wait for step 4.
-4. **The light: done** (2026-12-01; PLAN.md, "Step 4, the light"; pictures in `out/s4a-exposure/`,
+4. **The light: done** (2026-12-01; the archived plan, "Step 4, the light"; pictures in `out/s4a-exposure/`,
    `out/s4b-sea.png`, `out/s4c-light.png`). What two unprimed reviews found in the best cloud
    (milky shade, against the light a body as pale as the sky under an even rim, no gold tops over
    mauve lower parts) taken apart in three, cheapest first:
@@ -112,7 +112,7 @@ first.
    on sunlit balls). Taken into the piece (the author left the choices to the session, the sun to
    stay at 7 degrees, 2026-12-01): the cloud's light scaled for whole clouds where the trace sums
    it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN`), and a meter that lowers a bright frame as well as
-   lifting a dull one, fitted to 4a's review (PLAN.md). Left: the light a tower's body carries,
+   lifting a dull one, fitted to 4a's review (the archived plan). Left: the light a tower's body carries,
    modelled in place of the gain (done: the light grid, step 5e); the far view against the sun with the
    towers round it.
 5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`): planned 2026-12-03,
@@ -154,7 +154,7 @@ first.
      middle level within 0.02 of a fresh start's). In the views little shows yet (`far`'s sea under
      a tower's shadow where it was lit, the middle sea's heaps a little more defined): the gain is
      for the skin's 1 km billows (c.1). Between 44 and 55 km the 2 km level now stands where 512 m
-     cells stood (PLAN.md, known issues). No memory tiers or worker pool: nothing asked for them.
+     cells stood (the archived plan, known issues). No memory tiers or worker pool: nothing asked for them.
    - **b. The shelf, measured: done** (2026-12-03, [tools/shelf.mjs](tools/shelf.mjs)): how much
      of a ring round a tower is cloud at each height, the engine's towers with their sea against
      `mass.mjs`. **The world's towers already stand on the broad body**: 1 to 2.5 km over a tower's
@@ -239,7 +239,7 @@ first.
         scripted `skim` now dives ~450 m and through a tall heap (flown into by design), and the
         flight check judges it by the floor's distance, logged since; the other flights are the
         same. Views placed by pose beside a near cloud (`past`, `gap`, `entry`, `exit`) lost it:
-        new poses after d. (PLAN.md, known issues.)
+        new poses after d. (the archived plan, known issues.)
      2. the packed domes at render time (`page/shaders/chunks/medium-field.wgsl`'s `domeLift`:
         from 440 m in four sizes at 0.85 of their cell, drawn in by their mean, the smaller on
         young crowns, youth the engine's liveliness `sh.z`), in place of the 320 and 160 m domes and
@@ -398,7 +398,7 @@ first.
        their cauliflower without the grain of domes drawn under a pixel.
      Then the same review against `c1-before`. If c.4 wins, d, then e. If it still loses, its
      review decides as the rule above: d if it names shape first, e if it names the light.
-     **c.4, built** (2026-12-15; commit e5979ba, reverted in the next;
+     **c.4, built** (2026-12-15, then reverted;
      `screenshots/compare/c4-before_vs_c4-after/`, the survey's `c4-after-s7` and `-s3`):
      - the detail in the light (`detailLight`): at the trace's lit samples near the surface, the
        sizes fading out of the shape read at the footprint's mip level, down to cells of about a
@@ -471,7 +471,7 @@ first.
        fault). An early blind round (8 scenes, the target's cameras and four views, heap, v0 and a
        broader v0): heap first in 5, v0 in none and last in 5. In the tracer only the target tower
        had been a group; here every cell is. And a world tower is as broad as the bench's whole cloud
-       of groups, not one of them (PLAN.md, 2026-11-29: size): heap's towers measured 8.1, 6.9, 6.9
+       of groups, not one of them (the archived plan, 2026-11-29: size): heap's towers measured 8.1, 6.9, 6.9
        and 4.2 km wide at 15, 40, 65 and 90% of their rise, v0-like groups 7.5, 5.1, 4.8 and 1.8.
      - **So a strong cell is a few groups** (one to five by P, 1.4 P apart, round the lead at 0.6 to
        0.86 of its height); in each the turrets step down from the lead to the foot, the lower the
@@ -1210,8 +1210,8 @@ bench reads the PNG. The downloaded files are data: keep scripts out of `data/`.
   ([page/shaders/chunks/medium-field.wgsl](page/shaders/chunks/medium-field.wgsl)).
 - **The field is coarse**: cells of 56 m (or `--cell`), 8 bits of distance. From 9 km its pieces show hard edges.
 - **A seed's cloud is fixed.** `cloud/mass.mjs` keeps the order of a seed's draws so that seeds 1
-  to 9 stay the clouds PLAN.md and the reviews speak of; `check.mjs` holds it to that.
-- **Scores from this bench do not carry over to the engine** (PLAN.md): the prototype was judged at
+  to 9 stay the clouds the archived plan and the reviews speak of; `check.mjs` holds it to that.
+- **Scores from this bench do not carry over to the engine** (the archived plan): the prototype was judged at
   10 m a pixel in daylight, the engine shows its towers 13 to 46 km off under a low sun.
 - A session's eye for its own variants has lost to a reviewer who saw only pictures under neutral
   letters, every time it was tried. Rank variants that way, against the author's photographs 2 and 6.

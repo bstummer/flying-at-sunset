@@ -126,4 +126,4 @@ for a stray pixel a level off.
 The build is `dist/index.html`. GitHub Actions verifies every push that changes more than Markdown.
 `main`'s, once verified, is deployed to Pages and published as the download above; every other
 branch's goes up at once, unverified, at `https://bstummer.github.io/flying-at-sunset/<branch>/`. [CLAUDE.md](CLAUDE.md) holds the project's
-rules, architecture and workflow; [PLAN.md](PLAN.md) what was tried and failed, and what is still open.
+rules, architecture and workflow; [PLAN.md](PLAN.md) where the piece stands and what is still open.

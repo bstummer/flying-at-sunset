@@ -1,7 +1,7 @@
 # Flying at Sunset
 
 Standing instructions for every session in this repo. Read this file fully before changing anything,
-then [PLAN.md](PLAN.md): what was tried and failed, and why, and what is still open. §11 says how to
+then [PLAN.md](PLAN.md): where the piece stands, what comes next, what is still open. §11 says how to
 work a request.
 
 ## 1. Vision
@@ -189,7 +189,7 @@ For every change that can affect pixels:
   towers in clear sight, likely the best parts of the world (the author, 2026-11-26); and a
   session's eye for its own variants has lost to a reviewer who saw only images under neutral
   letters (§11, PLAN.md): rank variants that way, against the author's reference photographs
-  (PLAN.md lists them: the yardstick for how cloud is built, since 2026-11-27).
+  (PLAN.md says where they are: the yardstick for how cloud is built, since 2026-11-27).
 - A change that can touch the flight (flight, input, camera, the probe, the world near the bird):
   `node tools/flights.js --label before` before, `--label after` after, then `--compare`.
 - Something new worth watching gets a view in `tools/views.js`, with a `brief`: one line on what the
@@ -200,8 +200,7 @@ For every change that can affect pixels:
   question to look at the image, and a change that raises one says why when it is handed over. They are
   set for the default 960×540: sunlit rims made `high2` warn there just over (0.517% with the
   port's c.3; 0.318% since d moved the start's world, and with it the view; 0.263% with e.1, 0.199%
-  with e.2: below the limit), more at smaller sizes
-  (PLAN.md, known issues). The measurements move with exposure, glow and the tone curve too: a change in them is
+  with e.2: below the limit), more at smaller sizes. The measurements move with exposure, glow and the tone curve too: a change in them is
   a question for `shimmer.png` and `banding.png`, not a result.
 - After a deliberate change to the world, `node tools/world/fingerprint.js --write`, and say so in the
   commit.
@@ -229,7 +228,7 @@ For every change that can affect pixels:
   path tracer: the `light` check wants every level baked, finite, and alike to the next where both hold
   the same clouds, and a bake in slices, as in flight, the same light bit for bit as one at once (the streaming check holds
   the light after 8 km of flight to a fresh start's); how near the light is to a real cloud's was measured on whole towers against the
-  prototype's path tracer (`prototype/README.md`, step 5e; the numbers in PLAN.md).
+  prototype's path tracer (`prototype/README.md`, step 5e).
   `tests/light.test.js` holds a second reference to closed forms, a Monte Carlo of simple shapes of
   the medium in `constants.js` (`tools/light/mc.js`; `reference.js` prints its numbers).
 - The checks test the piece, and the tools themselves: the streaming check compares the streamed
@@ -247,7 +246,8 @@ For every change that can affect pixels:
 ```
 index.html            source template: canvas, hint, touch ring, note, the benchmark's panel
 vite.config.js        single-file build to dist/ (the shaders' includes, their comments dropped: tools/wgsl.js; the world's worker, inlined; __BUILD__, the build id)
-PLAN.md               what was tried and failed, and why; what is still open
+PLAN.md               where the piece stands, what comes next, the lessons worth knowing, known issues; kept short
+archive/              the plan's full log until 2026-12-22 (what was tried, with numbers): to search, not to read first
 src/
   main.js             the start, the main loop (frameStep), the steering hint, a lost device, window.__debug
   worker.js           the world's worker: src/world/ off the page's thread (the spawn draw, column data, bubbles, the
@@ -396,8 +396,8 @@ it runs them interleaved (A B B A A B, the older one in a git worktree), a view 
 few hundred frames each: the NVIDIA laptop's clocks drift between runs (the same bake 2× apart,
 separate captures ±25%), a page that waited idle runs its frames slower, and two pages side by side
 (as `npm run shot` renders them) share the GPU. On Windows the tools' shaders are DXC's, as in
-visitors' Chrome (FXC, the headless shell's, had a cliff of registers in the trace that DXC doesn't:
-PLAN.md, leg 10). Watch the CPU too: the world generator
+visitors' Chrome (FXC, the headless shell's, had a cliff of registers in the trace that DXC doesn't).
+Watch the CPU too: the world generator
 runs in a worker, but the page applies what it sends within a budget of main-thread and estimated GPU
 time (`render/stream.js`; the estimate scaled by what the bakes take on the device, where it has
 timestamp queries: `render/bakescale.js`), and the light grid is baked in slices, a fixed share of the GPU's time
@@ -414,8 +414,9 @@ timestamp queries: `render/bakescale.js`), and the light grid is baked in slices
 - The before/after `--compare` sheet has been opened and reviewed, and you can say what changed.
 - Something new worth watching has a view in `tools/views.js`.
 - This file is updated if the structure, commands, conventions or contract changed.
-- PLAN.md is updated: an approach that failed goes in its decisions, with why and when; what is still open in
-  its known issues; what got fixed comes out. Commit and push only when the user asks; pushing to
+- PLAN.md is updated and stays short (under about 150 lines): what is still open goes in, what got done or
+  fixed comes out, and a lesson only if it saves a later session real work, in a line or two. A longer
+  account goes in `archive/`. Commit and push only when the user asks; pushing to
   `main` publishes the piece.
 
 ## 11. How to work a request

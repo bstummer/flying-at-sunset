@@ -48,7 +48,7 @@ export const LIGHT = {
 export const PATHS = { bounces: 100000, similarAfter: 12 };
 
 // The cheap light's numbers (page/shaders/chunks/march.wgsl), one set a medium, as last left. NOT FITTED: the Disney set is the
-// last fit to Disney's picture (7.7 levels), which read blurred densities that were partly empty (PLAN.md); the generated
+// last fit to Disney's picture (7.7 levels), which read blurred densities that were partly empty (archive/plan-2026-12-22.md); the generated
 // cloud's set was set by hand before that. Fitting them to the path tracer's frames is the next step.
 //   step: the view's; lightScale: the light marches' steps are in the Disney scene's units, times this;
 //   skyGain, gndGain, fill: the sky's and the ground's light scaled, and a light from everywhere added;

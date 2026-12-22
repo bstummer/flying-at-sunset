@@ -21,7 +21,7 @@ export const STALL_MS = 300_000;
 // The Chromium build the tools run, always headless (headed, its window can clip the user's real
 // mouse on Windows). On Windows the full build: its Dawn compiles the shaders for D3D12 with DXC, as
 // visitors' Chrome does there; the headless shell ships without DXC, and FXC put the trace at a cliff
-// of registers DXC doesn't have (PLAN.md, leg 10). Elsewhere the headless shell: CI's, and in
+// of registers DXC doesn't have. Elsewhere the headless shell: CI's, and in
 // tools/linux.js's container CI's captures byte for byte. install: what tools/install-chromium.js runs.
 const FULL_BUILD = process.platform === 'win32';
 export const CHROMIUM = {

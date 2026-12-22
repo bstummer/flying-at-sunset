@@ -1,7 +1,7 @@
 # Five of the author's reference photographs
 
 Five of the twenty photographs of real cumulus the author picked on 2026-11-27 as the yardstick for
-how cloud is built ([PLAN.md](../../PLAN.md), "The author's reference photographs", which lists all
+how cloud is built ([the archived plan](../../archive/plan-2026-12-22.md), "The author's reference photographs", which lists all
 twenty), copied here so that a session without them can see them. The numbers are the list's. All
 twenty are in `screenshots/refphotos/` (git-ignored, on the author's machine).
 

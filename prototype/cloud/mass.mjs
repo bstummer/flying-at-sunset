@@ -1,7 +1,7 @@
 // The mass of a generated cloud: a ridge of groups of turrets over a broad low body, as a list of ellipsoids ("blobs") for the
 // bake (page/bake.js) to join into one distance volume. A seed draws everything; nothing is fitted to a cloud.
 //
-// How a cloud is built, as the author's photographs 2 and 6 show cumulus (PLAN.md lists them and the reviews that led here):
+// How a cloud is built, as the author's photographs 2 and 6 show cumulus (archive/plan-2026-12-22.md lists them and the reviews that led here):
 //   - five to seven groups stand along a bent line, one leading, the others lower; each is five to nine turrets of different
 //     heights around its middle, some of them old;
 //   - weak thermals between and before the groups, a loose neighbour off the line, low heaps over the whole field, and up to two
@@ -74,7 +74,7 @@ export function mass(seed, o = {}) {
   const shelf = o.shelf ?? 1, spread = o.spread ?? 0;
   // ---- where the turrets stand and how high
   const R = rng32(seed * 7919 + 13);
-  // (A seed's draws stay in the order the reviewed clouds were made in, so seeds 1 to 9 still name the clouds PLAN.md speaks of.
+  // (A seed's draws stay in the order the reviewed clouds were made in, so seeds 1 to 9 still name the clouds archive/plan-2026-12-22.md speaks of.
   // `spent` passes over draws that once steered something the recipe has dropped.)
   const spent = (n) => { for (let i = 0; i < n; i++) R(); };
   const given = o.groups, drawn = lerp(8600, 10800, R());

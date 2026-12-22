@@ -60,7 +60,7 @@ export const SIGMA = 0.07, CLOUD_EDGE0 = 0.5, CLOUD_EDGE_W = 40;
 // distance the bake clamps to, the smallest bubble each takes, and the lod its column data is
 // filled at (world/columns.js). (A field holds lobes four to five times its cell: the middle
 // level's 256 m keep a tower's 1 km lobes out to 45 km, its 512 m before lost them even from 30;
-// the prototype's step 1, PLAN.md)
+// the prototype's step 1, archive/plan-2026-12-22.md)
 export const CLIP_LEVELS = [
   { cell: 128, cellV: 128, nz: 112, n: 256, maxD: 1200, minBR: 0, lod: 0 },
   { cell: 256, cellV: 256, nz: 56, n: 384, maxD: 4000, minBR: 200, lod: 1 },
