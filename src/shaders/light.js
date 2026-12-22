@@ -1,7 +1,7 @@
 // The light grid (render/lightgrid.js bakes it): the light that reaches a point from all round, all of it but the
-// sun's unscattered (the sky's, the sea's, the cloud's own scattered light), in three levels of cells around the camera
-// (128, 256 and 512 m, out to 49 km), each made by a solve of its own (the prototype's step 5e: held there to a path-traced
-// grid and to its tracer's frames). The trace lights a cloud by it (shaders/trace.js; how a view ray takes it: chunks/lightgrid.wgsl).
+// sun's unscattered (the sky's, the sea's, the cloud's own scattered light), in four levels of cells around the camera
+// (128, 256, 512 and 1024 m, out to 98 km), each made by a solve of its own (the prototype's step 5e: held there to a path-traced
+// grid and to its tracer's frames). All that is lit in or by the clouds takes it (chunks/lightgrid.wgsl): the trace, the mist, the bird.
 //
 // The solve takes the cloud as the similar cloud (its extinction times 1 - g, scattering evenly), on the grid's own
 // cells, a compute pass a step (chunks/lightsolve.wgsl, what they share):
@@ -24,9 +24,9 @@ import { U_CLIP, U_CLOUD } from './cloud.js';
 
 // the lookup's (chunks/lightgrid.wgsl)
 export const U_LIGHTGRID = {
-  lgA: 'vec4f[3]',      // per level: the render-space centre of its first cell; w its cell (m), 0 before it is baked
-  lgB: 'vec4f[3]',      // its cells along x, up and along z; w its first layer in the texture
-  lgC: 'vec4f[3]',      // what its light misses within its cells: of the sunlight, by the cloud toward the sun from the point
+  lgA: 'vec4f[4]',      // per level: the render-space centre of its first cell; w its cell (m), 0 before it is baked
+  lgB: 'vec4f[4]',      // its cells along x, up and along z; w its first layer in the texture
+  lgC: 'vec4f[4]',      // what its light misses within its cells: of the sunlight, by the cloud toward the sun from the point
                         //   and from its cells, and the share of its light too much; w the metres it fades over at its edge
 };
 export const U_LIGHTSOLVE = {

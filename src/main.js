@@ -18,6 +18,7 @@ import { cloudTopAt, seaTopAt, towersNear } from './world/queries.js';
 import { generateStatic, T } from './render/setup.js';
 import { LEVELS, shiftWorld, TSVL, worldStats } from './render/stream.js';
 import { SUNMAPS } from './render/sunmap.js';
+import { LIGHT } from './render/lightgrid.js';
 import { R, resize, screenAspect } from './render/targets.js';
 import { inCloud, probeBusy, probeData, updateInCloud } from './render/probe.js';
 import { PROBE_AT } from './shaders/probe.js';
@@ -109,7 +110,7 @@ device.lost.then(async info => {
 });
 document.addEventListener('visibilitychange', () => { last = -1; });
 window.__debug = {
-  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, worldStats, patchStats, device, T, readTexture,
+  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, worldStats, patchStats, device, T, readTexture,
   // (struct Probe, each field its vec4f; struct Ambient and struct Exposure, chunks/ambient.wgsl and exposure.wgsl)
   probe: async () => {
     const b = Array.from(await readBuffer(T.probe)), a = Array.from(await readBuffer(T.amb));

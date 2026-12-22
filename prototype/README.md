@@ -113,8 +113,7 @@ first.
    stay at 7 degrees, 2026-12-01): the cloud's light scaled for whole clouds where the trace sums
    it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN`), and a meter that lowers a bright frame as well as
    lifting a dull one, fitted to 4a's review (PLAN.md). Left: the light a tower's body carries,
-   modelled in place of the gain (likely baked once along the sun's way, as the sun map is), held
-   to these frames; `tools/light/model.js` held to them; the far view against the sun with the
+   modelled in place of the gain (done: the light grid, step 5e); the far view against the sun with the
    towers round it.
 5. **The port**, the recipe into the engine (`src/world/`, `src/shaders/`): planned 2026-12-03,
    five or six sessions (the bench's builder joins: the mass test, 2026-12-04). Each piece is a change of its own, committed once verify passes and
@@ -850,7 +849,7 @@ first.
      from the last solve. The flatness, if it shows in the engine: a 64 m solve, or the surface's
      cells as lumps.
      **The grid in the engine, first step: far off it holds, near it is flat** (2026-12-21; the
-     piece's `?grid`, `render/lightgrid.js`; its frames `screenshots/lg4/`, against e.3's
+     piece's `render/lightgrid.js`; its frames `screenshots/lg4/`, against e.3's
      `screenshots/compare/e3-after_vs_lg4/`; the like-for-like `out/like-e3t/lg4-parts.png`). The
      solve as here, on the near level's cells in a window round the camera, from the engine's own
      field and skin; the sun's first scattering at each point through the trace's light march, its
@@ -970,7 +969,7 @@ first.
      soft folds and creases. The sky's light has no such rule: over a grid solved without the sun
      (`--gridsky`, `--fit sky`), how open a point is, up or to the sides, explains next to nothing the
      grid doesn't have; the grid's is 13% low.
-     **In the engine** (`?grid`, `chunks/lightgrid.wgsl`): like for like at `tower` (`out/engine/deep1`)
+     **In the engine** (`chunks/lightgrid.wgsl`; since 2026-12-22 its only light): like for like at `tower` (`out/engine/deep1`)
      the tower 0.88 / 0.87 / 1.00 / 1.05 / 1.07 of the tracer's light from its darkest tenth to its
      brightest, the sea 1.03 / 0.96 / 0.96 / 1.03 / 1.09.
      **The formula at coarser cells**, for the engine's far levels (2026-12-22; `out/sp-fit128-*`,

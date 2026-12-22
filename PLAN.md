@@ -247,7 +247,7 @@ engine's own first scattering, its cells' extinction from its field and skin, th
 whole level and as blocks stream. Open with it: what the bake's passes cost; the CPU's bubbles no longer where the cloud's surface is (by
 up to a kilometre: the probe is the GPU's, the flight's floor the sea's); integrated graphics;
 motion; old cloud frayed.
-**The light grid in the engine, first step** (2026-12-21, behind `?grid`, the piece as e.3 without it):
+**The light grid in the engine, first step** (2026-12-21, then behind a switch, `?grid`):
 `render/lightgrid.js`, `shaders/light.js`: the prototype's solve on the near level's cells (128 m) in
 a 24.6 km window round the camera, up to 12.8 km, from the engine's own field and skin; the trace
 lights a cloud by it, the sun's first scattering at the point added (its shadow through the march's
@@ -266,10 +266,7 @@ card, `side`'s sea smooth pillows (the texture at `side` 10.4 → 2.9, at `close
 in almost every view. Next: the light near the camera (measured below: not a finer solve, not the
 first scatterings per pixel), then a blind review against e.3; the bake spread over frames (now all of it in one frame, 0.75 to 0.8 s of the NVIDIA
 laptop's GPU: a hitch; the trace 9 to 11% cheaper in the window, its sky taps gone); memory (210 MB
-for the solve, more than integrated graphics should give). The trace is two variants of one body
-(`chunks/trace-main.wgsl`): without `?grid` it reads the lit map, as e.3 (every view identical);
-with it the grid takes the lit map's texture (all sixteen are taken), and past the window the
-trace's own terms take an open sea's lit share.
+for the solve, more than integrated graphics should give).
 **Why the grid goes flat up close, measured** (2026-12-21, in the bench: prototype/README.md, step 5e;
 the sheets in `screenshots/session-tools/split/`). The best cloud's exact frames from 1 to 8 km and
 against the light, their light split by how many times it scattered, and frames whose first N
@@ -300,8 +297,7 @@ collisions are exact and the rest the grid's:
   box near the camera, 26 to 86 s on the laptop's NVIDIA) puts the relief in the right places but
   not its form: the light a camera sees lies in the surface's first ~20 m and changes fast with
   depth, where a store's points lie up to a cell's diagonal in.
-**The grid's light along the view ray, in the engine** (2026-12-22, `?grid`; the piece without it
-unchanged; `screenshots/deep1/`, sheets `screenshots/session-tools/split/deep1-*.png`). The paths above
+**The grid's light along the view ray, in the engine** (2026-12-22; `screenshots/deep1/`, sheets `screenshots/session-tools/split/deep1-*.png`). The paths above
 turned the light at the first collision; in a cloud a scattering sends it on nearly straight, so what
 is seen of it comes from ~30 m and more along the ray, through a billow's edge from what lies behind.
 Followed so (delta-Eddington) the bench's frames came nearest of all to the exact ones, and a formula
@@ -325,10 +321,8 @@ Open, in this order:
   `start`'s near sea turns to rows of balls (`screenshots/deep2/`; put back: the author's choice).
 - Small bright slivers in a tower's shade (`belly`), ragged lit patches on the shaded sea (`tower`):
   the sun through small gaps, sharper than light that has spread.
-- The bake in one frame (0.83, 0.43 and 0.29 s the levels'), its memory, the mist and the probe still
-  by the old light.
-Then a blind review against e.3.
-**The grid's far levels** (2026-12-22, `?grid`; `screenshots/lev1f/`, `lev1/`; the sheet
+- The bake, below. Then a blind review against e.3.
+**The grid's far levels** (2026-12-22; `screenshots/lev1f/`, `lev1/`; the sheet
 `screenshots/session-tools/split/summary-levels.png`: e.3, the near level alone, the three). 256 m cells
 to 24.6 km and 512 m to 49 km round the near level's 128 m, solved the same way (two were planned; with
 two, `tower`'s second tower at 25 km still had the old light, not hidden by haze). No cloud is lit
@@ -350,6 +344,37 @@ Against the tracer at `tower`: the tower 1.00 to 1.18 of its light (its brightes
 e.3's (`start` 0.25%, `side` 0.039%, `past` 0.29%). Short: `giant`'s shaded sea grey-brown, dull;
 `far` 0.75 of the tracer's light against the sun (its box 32 km wide, without the clouds that shade it
 from farther off, so how much of that is wrong is open).
+**The grid is the clouds' only light** (2026-12-22, the author agreed to it the same day): the old formula
+(`sunScatter`, the gains, the lit map, the sky's taps, `tools/light/model.js`, their half of
+`tests/light.test.js`) and `?grid` are gone. Within 49 km the views are as they were behind the
+switch (`tower` 0.2% of its pixels over three levels apart; `screenshots/compare/sw-before_vs_sw-after/`), and the
+bluish slivers in the sea's deep holes are gone; the flights are identical; the trace costs 17% less than
+under the old light (`start`, `tower`, `giant`), the start needs about 430 MB of GPU memory. Three things still used the old light:
+- **Clouds past 49 km**: a fourth level, 1024 m cells to 98 km, and past that a formula of constants
+  (`LG_PAST`). The formula from 49 km on, tried first, drew the far towers as rock, every edge a hard
+  crease. With the level the cracks stayed, from the light's march toward the sun: the clipmaps' last
+  level holds its shapes in 2 km cells, and the march drew each facet's shadow. There the deep light goes
+  by how squarely the large shapes face the sun over about a kilometre (`deepTau`). The level's terms
+  are chosen by eye: least squares (4.8% off at the median) gave the tops dark edges.
+- **The mist in front of the camera**: lit as the trace lights fog.
+- **The bird**: the light from below it is now what the clouds down there send up (32 rays), and in
+  cloud it takes the mist's light from all round. White paper in an even mist is the mist's colour,
+  physically, and a ghost in the picture: it takes up to 0.42 of that light, so it stands dark
+  against the mist, and a quarter of the mist in front of it (0.4 before).
+Dropped: leaving out the light march's near steps, to be rid of the creases: towers went flat as cut-outs.
+Open:
+- **A bake is a hitch, now for every visitor**: 1.7 s of the NVIDIA laptop's GPU before the first frame, and
+  in flight 0.6 to 0.8 s about every 48 s at cruise (the near level: 3 km), 0.2 to 0.4 s for the others, more rarely.
+  Such frames stay out of the time dynamic resolution steers by (with them the clouds fell from 0.55 of the
+  canvas to 0.36 after each, and to 0.26 at the start). Next: the bake spread over frames.
+- **Weaker computers**: the solve takes 210 MB and the grid 53 MB; its time on integrated graphics is
+  unknown, and so is SwiftShader's (CI's verify, 33 to 45 of its 60 minutes before): to be tried in the Linux
+  container before the next push.
+- **The lattice at 34 to 44 km is plainer in `far`** (known issues): the far level's lit rims against the
+  sky, its grain 0.22 → 0.33%. The towers past it are smooth shapes, their billows gone (`side`, `mound`).
+- **Inside a cloud the frame is an even card still** (`inside`; leg 19). With the mist lit by the old formula in
+  fog lit by the grid its puffs were dark smudges; lit alike they vanish in the fog, as they did in e.3.
+- The dull shade and the flat broad shade, above.
 
 Legs 18 to 22 below come from a review of 2026-11-25 (every view at 960×540, two reviewers) and the
 author's answers: no view passed as a photograph; toward the sun four or five passed as paintings;
@@ -472,8 +497,6 @@ With the edge and the shapes in place. The reference (tools/light/) keeps the en
 its Monte Carlo is of smooth, even shapes, and real cloud is porous: its light spreads farther and
 shades less at small scales.
 
-- `sunScatter`'s fit to the reference at the sun's new height (leg 13 found it as near as at 5°,
-  but the glare off tops toward the sun 0.77–0.85× the cloud's, from 0.83–0.95×).
 - Lit faces nearly even: a bump shown by its neighbour's shadow and its rim, not by a highlight
   of its own.
 - Deep folds luminous, never navy pits (`tower`, `close`); the shade smooth, warm where lit cloud
@@ -1252,20 +1275,8 @@ fine-celled deck, not smooth mounds.
   (16 in core, 32 to 48 on most desktops), the core layout as the fallback. Apart: `shader-f16`
   where present, to speed the trace on integrated GPUs. Not worth it: RAM (not a limit), capping
   120 Hz screens at 60, keeping the world between visits.
-- **A whole cloud's light is a gain** (2026-12-01, the prototype's step 4c; since the port's e.2 the
-  sun's 1.08 and the diffusion's fall with depth a quarter of a slab's, held like for like on the
-  target's tower; since e.3 the sky's 1.75, past the tracer on the sea, by a blind review: the
-  target's tower 0.86 to 1.44 times the path tracer's from its darkest tenth to its brightest, at
-  `tower` its sea 1.1 to 1.2): the trace's light,
-  fitted to simple shapes, gives a whole tower half a path tracer's light, and `CLOUD_SUN_GAIN` 1.8
-  and `CLOUD_SKY_GAIN` 1.4 make that up evenly, where the shortfall is not even (the sunlit faces
-  0.55 of the reference, half-lit ones 0.4, the shade 0.2). The light a tower's body carries from
-  its sunlit faces to the rest, modelled (likely baked once along the sun's way, as the sun map
-  is) and held to the prototype's like-for-like frames (`prototype/tools/like.mjs`), would replace
-  them. With them the meter now lowers bright frames (8 to 10 where it held 14): the bird's paper,
-  lit by its own light, reads greyer in shade; frames three-quarters against the sun keep about the
-  base where the review of exposures wanted them darker; grain at edges lit against the light shows
-  about twice as much (more contrast), to be judged in motion.
+- **The meter lowers bright frames** (2026-12-01, 8 to 10 where it held 14): frames three-quarters
+  against the sun keep about the base, where the review of exposures wanted them darker.
 - **Measured on few devices**: the NVIDIA laptop (60 fps, the clouds at their 0.75 ceiling at
   640×360), a desktop in Firefox (60 fps at 2173×1058, clouds 0.36), a mid-range Mali phone in Chrome
   (leg 12: 57–59 fps at 0.56–0.8 Mpx, the clouds at their floor, blurry; 4 hitches in the first
@@ -1449,18 +1460,9 @@ fine-celled deck, not smooth mounds.
   outside it: the trace would have to enter a cloud farther out) and a far edge soft on old parts by
   the outline's width (the fray keeps the medium's mean, so from afar an edge is as before). Shreds
   (finer octaves, steps a pixel long where they show): the author doesn't miss them (2026-11-26).
-- **The light against its reference** (`node tools/light/reference.js`): an isolated small ball's lit
-  side 5.7× (the trace can't see how little cloud lies behind a billow), its edge 1.75×; a tower's
-  shade 3.4–3.7× a ball's, 0.6× a wall's (real towers lie between); tops with the sun behind
-  1.2–1.9×, faces 0.83×, the glare off tops toward the sun 0.83–0.95×. In shade (`--shade`): an open
-  top 0.76–1.02, creases 1.1–1.25, bellies 0.56–0.84 over a lit sea (a Lambertian deck has no glare
-  toward the sun at the horizon) and 0.66–0.77 over one in shadow, a tower's shade 0.65×, a top
-  beside a sunlit wall a kilometre off 0.36–0.81× (the lit map sees the sea's lit share, not a wall
-  rising beyond it).
 - **Colour and range**: the brightest tenth of a lit view (254,208,164) (`tower`), cream where a
   sunset photo shows orange to salmon; toward the sun the haze is a milky band over the low sea
-  (`high2`, `seed3`). The reviews disagree: deeper darks, or the creases lit. Levers: sunScatter's
-  DIFFUSE and μ power (change model.js with them), CLOUD_SAT, the meter's reference (HREF), the
+  (`high2`, `seed3`). The reviews disagree: deeper darks, or the creases lit. Levers: CLOUD_SAT, the meter's reference (HREF), the
   veil. **The sun's height** (leg 13): 7° recommended, the author's to choose (`?sun=5`..`8`);
   another height moves `backlit`'s shadow and lights more or less of every view. **Dodging** (a
   region of shade lifted) was not needed; `close` and `entry` keep 55% of their frame under luma 96,

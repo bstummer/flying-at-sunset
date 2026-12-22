@@ -100,20 +100,20 @@ What the author keeps coming back to (what the result should be; how to get ther
 |---|---|
 | `npm install` | Installs the dev dependencies (Vite, Playwright) and Playwright's Chromium, the only browser the tools use, always headless (`tools/install-chromium.js`): on Windows the full build, whose Dawn compiles the shaders with DXC as visitors' Chrome does; elsewhere the headless shell. |
 | `npm run dev` | Vite's dev server: the sources as ES modules, reloading on every edit. |
-| `npm test` | Tests, `tests/*.test.js` (Node's built-in runner): the world generator, the flight model and the chase camera (§5), the URL parameters and the views, the detail volume's turn, the sun map's grid, the light's reference and the trace's light against it, the shaders' includes, the bakes' scale (`render/bakescale.js`), whether the GPU's timestamps may steer (`render/gputrust.js`), the screenshot tool's arguments and compares, the cost tool's runs, the image measurements, the build check, the PNG codec, the site's folders, the repo's layout. ~15 s. |
+| `npm test` | Tests, `tests/*.test.js` (Node's built-in runner): the world generator, the flight model and the chase camera (§5), the URL parameters and the views, the detail volume's turn, the sun map's grid, the light's reference against closed forms, the shaders' includes, the bakes' scale (`render/bakescale.js`), whether the GPU's timestamps may steer (`render/gputrust.js`), the screenshot tool's arguments and compares, the cost tool's runs, the image measurements, the build check, the PNG codec, the site's folders, the repo's layout. ~1.5 min. |
 | `npm run build` | `dist/index.html`. Fails on any other output, or a module from outside `src/`. |
 | `npm run check` | `tools/check-build.js`: one self-contained file within the size budget, and the `src/` lint. |
 | `npm run shot -- [args]` | Builds, then `tools/screenshot.js`: a PNG per view of `tools/views.js`, `contact-sheet.png` and `info.json` in `screenshots/<label>/`, and per view its measurements in `<label>/<view>/` (`tools/measure.js`): `banding.png` and the share of the frame in visible bands, zoomed `crop-*.png`, `shimmer.png` and the share that flickers while nothing moves, `grain.png` and the share where the flight (the motion strip's frames) differs from itself rendered with other jitter (the grain the history can't average in motion, over the frame and each crop), `motion.png` (the flight on from the still, a strip of frames) and the share of pixels that change along it; the still's tone (the share under luma 96 and over 200, the colour of its darkest third and its brightest tenth) and each crop's texture (its contrast octave by octave). Measurements past their limits warn (the tone, the texture and the motion have none yet: they guard, from rows the author has approved). Fails on any console, page or WebGPU error, network request or timeout. |
-| `npm run verify` | test + build + check + shot with `--checks` (`tools/checks.js`: streaming, the domes kept ahead of the bird at top speed, flight, steering, captures that repeat byte for byte, running out of GPU memory, the baked volumes, pointer and keys, errors the tools must hear, what a visitor sees, the benchmark). Args after `--` go to the capture (`npm run verify -- --size 640x360`). About 7 min on a desktop GPU (the NVIDIA laptop: the views ~3.5, the checks ~3.5). **The definition-of-done command.** |
+| `npm run verify` | test + build + check + shot with `--checks` (`tools/checks.js`: streaming, the domes kept ahead of the bird at top speed, flight, steering, captures that repeat byte for byte, running out of GPU memory, the baked volumes, the light grid, pointer and keys, errors the tools must hear, what a visitor sees, the benchmark). Args after `--` go to the capture (`npm run verify -- --size 640x360`). On the NVIDIA laptop the views take ~13 min, the checks some minutes more. **The definition-of-done command.** |
 | `npm run verify:ci` | verify as CI runs it: SwiftShader, 320×180, 8 frames, no measurements. The one to run without a GPU (cloud sessions; `node tools/linux.js npm run verify:ci` on Windows and macOS). |
 | `node tools/screenshot.js --compare A B [--views a,b]` | Before/after sheet `screenshots/compare/A_vs_B.png` with a diff column, per view how many pixels differ and how the measurements changed, and for each view that changed `compare/A_vs_B/<view>.png`: A, B and the diff at full size, then the view's crops zoomed. |
-| `node tools/checks.js [names]` | The behaviour checks alone (`streaming top-speed flight steering reproducible out-of-memory volumes pointer-and-keys errors player benchmark`), writing into `screenshots/checks/`. |
+| `node tools/checks.js [names]` | The behaviour checks alone (`streaming top-speed flight steering reproducible out-of-memory volumes light pointer-and-keys errors player benchmark`), writing into `screenshots/checks/`. |
 | `node tools/cost.js [--against HEAD] [--views a,b] [--frames 200] [--rounds 3]` | What a change costs the GPU: the working tree's build against another commit's (built in a temporary git worktree), interleaved A B B A A B, a view at a time, with `?cpuprof`; per view and pass the totals, the change and each side's spread (a change within it is noise), every run in `screenshots/cost/<label>.json`. After committing a change, `--against HEAD~1`. About 6 minutes for the six default views on a desktop GPU. The same build against itself reads the trace within 0–2%: a change past ~3% is real (`world` and `sunmap` swing far more: the first frame's bakes). |
 | `node tools/flights.js [--label L]`, `--compare A B` | The scripted flights' logs (15 s each, from the start and diving into the cloud tops; and `reach`, 6 minutes from the start up the first tower in its rising air: when the air is felt, how high it carries the bird) into `screenshots/flights/<label>.json`; compare says per flight "identical" or where they part and by how much. About 1.5 min. |
 | `node tools/survey.js [--label L] [--towers 8] [--seed 3]`, `--poses A`, `--query Q` | An unpicked sample of the world's towers, rendered: the towers nearest the start, each from two sides (sun behind, and against the light), into `screenshots/survey/<label>/` (`NN-k.png`, `sheet-K.png`, `poses.json`); `--poses A` renders survey A's cameras and weather again (another build, or a changed world: view for view); `--query` adds URL parameters to every view (§7). The tower presets choose sunlit towers in clear sight and flatter the generator: a change to the world's shapes is judged here. About 20 s a tower. |
 | `npm run map` | `tools/world/map.js`: a top-down map of the world (restlessness, towers by height), without rendering. |
 | `node tools/world/fingerprint.js [--write]` | Whether the CPU world is the one recorded in `tests/fixtures/world-fingerprint.json`; `--write` records it after a deliberate change. |
-| `node tools/light/reference.js [--cases top,face] [--shade] [--fresh]` | The trace's light against a Monte Carlo of the medium (`tools/light/`): per shape (tops, slopes, faces, walls lit from behind, balls) and view, the radiance a real cloud sends and the trace's (its model, `tools/light/model.js`); then the shade (`--shade` alone): in colour under the page's sky, in another cloud's shadow, beside a sunlit wall, folds, an overhang over a sea lit or in shadow. The Monte Carlo's numbers are kept in `screenshots/light/` (minutes to make again; made again when the medium in `constants.js` or the sky changes). The sky is read out of the built page once (`tools/light/sky.js`; again when the atmosphere changes). |
+| `node tools/light/reference.js [--cases top,face] [--shade] [--fresh]` | The light a real cloud sends, by a Monte Carlo of the medium (`tools/light/`): per shape (tops, slopes, faces, walls lit from behind, balls) and view; then the shade (`--shade` alone): in colour under the page's sky, in another cloud's shadow, beside a sunlit wall, folds, an overhang over a sea lit or in shadow. The Monte Carlo's numbers are kept in `screenshots/light/` (minutes to make again; made again when the medium in `constants.js` or the sky changes). The sky is read out of the built page once (`tools/light/sky.js`; again when the atmosphere changes). |
 | `node tools/linux.js <command>` | Runs a command in a Linux container like CI's runner (Docker): SwiftShader captures on Windows and macOS (§4). |
 
 The tools test `dist/index.html` as built, and refuse one older than its sources: `npm run build` first
@@ -225,17 +225,12 @@ For every change that can affect pixels:
 - The chase camera follows it in Node (`src/flight/camera.js`): `tests/camera.test.js` holds it to
   where the bird sits in the frame on a wide screen, a tablet and a phone (low, in the middle), and
   to keeping it whole through a held climb, a held dive and turns at full bank.
-- The light has a reference: `tests/light.test.js` holds the Monte Carlo (`tools/light/mc.js`, of
-  the medium in `constants.js`: its extinction and profile) to closed forms, the trace's light
-  within a factor two of it and independent of the outline's width, and its shade under a sky near
-  it (a crease darker than an open top in both). The trace's light is `tools/light/model.js`, a
-  copy of the shaders' (`sunScatter`, `lightPath`, the skin, the profile's depths, the sky light:
-  `traceAmbient`): a change to those formulas changes it too, and `reference.js` says how far it
-  then is from a real cloud. On whole towers those formulas don't give the light a path tracer
-  gives the same tower (the prototype's step 4c and the port's e.2, PLAN.md): the trace scales a cloud's light where it
-  sums it (`CLOUD_SUN_GAIN`, `CLOUD_SKY_GAIN` in `chunks/cloud.wgsl`; the sky's set past the path
-  tracer's by a blind review, the port's e.3), and its diffusion falls slower with depth there than
-  through a slab (`DIFFUSE_FALL`), outside what `model.js` copies.
+- The clouds' light is a solve on the GPU (`render/lightgrid.js`), so what holds it is a check and a
+  path tracer: the `light` check wants every level baked, finite, and alike to the next where both hold
+  the same clouds; how near the light is to a real cloud's was measured on whole towers against the
+  prototype's path tracer (`prototype/README.md`, step 5e; the numbers in PLAN.md).
+  `tests/light.test.js` holds a second reference to closed forms, a Monte Carlo of simple shapes of
+  the medium in `constants.js` (`tools/light/mc.js`; `reference.js` prints its numbers).
 - The checks test the piece, and the tools themselves: the streaming check compares the streamed
   volumes with a fresh start's texel by texel, and the errors check proves the tools hear a WebGPU
   validation error and a lost device.
@@ -268,8 +263,8 @@ src/
                       against the start), the towers' turrets (group.js), shapes, what the GPU and the flight get.
                       No DOM, no GPU
   render/             WebGPU: the device and pipelines (gpu.js), static resources (setup.js), streamed volumes (stream.js),
-                      the sun map and the lit map (sunmap.js; its grid, sungrid.js), the light grid (lightgrid.js, being built:
-                      ?grid), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
+                      the sun map (sunmap.js; its grid, sungrid.js), the light grid (lightgrid.js: the clouds' light, solved
+                      on cells around the camera), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
                       (frame.js), dynamic resolution
   shaders/            WGSL: a .wgsl file per shader, chunks/ they include; per family (sky, textures, cloud, volumes,
                       light, trace, taau, probe, mist, bird, post) a .js module with the uniforms and the shaders
@@ -319,7 +314,7 @@ The tools rely on these; keep them, or change the tools with them.
   and 2). `window.__BENCH__` = `{ done, summary, legs }` once it ends; `#bench` holds the summary.
 - Globals: `window.__done`, `__error` (also shown in `#note`), `__frame`, `__png`, `__frames`, `__gpu` (with
   `?cpuprof`: per-pass GPU times summed over the run), `__log`, `__debug` (`bird`, `cam`, `R`,
-  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `worldStats`, `patchStats` (the domes around the bird: core/world.js), `device`, `T`,
+  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `worldStats`, `patchStats` (the domes around the bird: core/world.js), `device`, `T`,
   `readTexture(texture, z, nz)`, `probe()`), `__BENCH__`. Elements: `#view` (the canvas, class `on`
   once shown), `#hint` (class `on`), `#touch`, `#note`, `#stats`, `#bench`.
 - Out-of-memory error scopes open in two places only (the out-of-memory check counts on it): `render/gpu.js`,
@@ -337,10 +332,9 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?weather=rx,rz,sx,sz` | where the weather (the restless air, the cells' grids) lies against the sea and the start, in place of the spawn draw's choice (`world/cells.js`; `node tools/world/stats.js` prints the draw's): the views made before leg 14 keep their world by it |
 | `?preset=start\|sun\|away\|side\|skim\|high\|bank\|fastdive\|humps\|high2\|upward\|tower\|giant\|far\|close\|approach\|inside\|under` | where the bird starts (in normal play too: `?preset=tower`); the last seven look at generated towers |
 | `?view=1..5` | cloud transmittance, raw cloud light, depth, sun rays, bloom |
-| `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, lighting terms |
+| `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, then the lighting: the sun's first scattering, the rest of the light, that rest with the light grid baked by the sky's light alone |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
 | `?nobird` | the world without the bird: the prototype's frames of the piece, set beside its path tracer's (`prototype/engine/capture.mjs`) |
-| `?grid` | the clouds lit by the light grid (`render/lightgrid.js`, being built: the prototype's solve on three levels of cells out to 49 km, taken along the view ray, `shaders/chunks/lightgrid.wgsl`; broad shade flat so far, PLAN.md); `?dbg=5/6/7` then show the first scattering, the rest of the light, the grid baked with the sky's light alone |
 | `?sun=D` | the sun's height in degrees (default 7) |
 | `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
 | `?cpuprof` | with `?test`: `window.__gpu` sums the per-pass GPU times over the run (timestamp queries; `--profile`) |

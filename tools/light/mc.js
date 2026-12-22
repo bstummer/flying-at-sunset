@@ -5,8 +5,7 @@
 // beside other clouds (radianceUnder: what a path meets when it leaves, the sun's colour or its
 // shadow). Backward path tracing from the viewer, the sun sampled at every
 // scattering (next-event estimation), free paths through the profile by delta tracking and the
-// sun's optical depth through it in closed form: the ground truth the trace's light (model.js) is
-// held to.
+// sun's optical depth through it in closed form: ground truth for a formula of the clouds' light.
 //
 //   import { slab, viewDir, radiance, radianceUnder, PHASES } from './mc.js';
 //   const s = slab([0, 1, 0], 800);                   // a flat top, 800 m of cloud below it
@@ -53,9 +52,8 @@ function phase(lobes) {
     },
   };
 }
-// cloud: real droplets' asymmetry (g 0.85: the diffusion's 0.11 assumes it); trace: the trace's
-// first octave (chunks/cloud.wgsl phaseOctaves), more light scattered back
-export const PHASES = { cloud: phase([[1, 0.85]]), trace: phase([[0.38, -0.3], [0.62, 0.8]]) };
+// cloud: real droplets' asymmetry (g 0.85); twoLobes: more light scattered back
+export const PHASES = { cloud: phase([[1, 0.85]]), twoLobes: phase([[0.38, -0.3], [0.62, 0.8]]) };
 
 const norm = v => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
 export function slab(n, H) {

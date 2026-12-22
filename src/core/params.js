@@ -22,8 +22,7 @@
 //              frames to set beside its path tracer's), tm (1: hue-preserving filmic, 0: ACES),
 //              con (1: contrast), haze (2.6e-5), exp (14: the base exposure), rays (0.18), veil (0.05:
 //              the lens's veiling glare), bloom (0.09), bloomw (0.6: each coarser level's weight),
-//              bclamp (3000): render/frame.js; grid (the clouds lit by the light grid, being built:
-//              render/lightgrid.js)
+//              bclamp (3000): render/frame.js
 //   benchmark  benchSeconds (8), benchWarmup (2): core/benchmark.js
 //   test mode  dt (0.0166), freeze: main.js; frames (24), keep (1), every (1), log, live, script:
 //              core/capture.js; w (960), h (540), scale (0.5): render/targets.js; closeup
@@ -53,7 +52,7 @@ export const PARAMS = {
   test: flag, bench: flag, debug: flag,
   seed: number(-INT32, INT32 - 1, { whole: true }), towers: number(0, 100), sun: number(1, 60), weather: numbers(4, 4),
   preset: text, pose: numbers(3, 7),
-  view: number(0, 5, { whole: true }), dbg: number(0, 7, { whole: true }), raw: flag, nobird: flag, grid: flag, tm: number(0, 1, { whole: true }),
+  view: number(0, 5, { whole: true }), dbg: number(0, 7, { whole: true }), raw: flag, nobird: flag, tm: number(0, 1, { whole: true }),
   con: number(0, 10), haze: number(0, 1), exp: number(0, 1e6), rays: number(0, 100), veil: number(0, 1),
   bloom: number(0, 1), bloomw: number(0, 0.99), bclamp: number(0, 1e9),
   benchSeconds: number(0.05, 600), benchWarmup: number(0, 600),

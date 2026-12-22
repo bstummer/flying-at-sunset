@@ -1,18 +1,17 @@
 // The light grid (shaders/light.js): the light that reaches a point from all round, all of it but the sun's unscattered
-// (the sky's, the sea's, the cloud's own scattered light), made by a solve over cells around the camera; the trace lights a
-// cloud by it, along the view ray (chunks/lightgrid.wgsl, shaders/trace.js). The light travels through a cloud this way, as
-// in a path tracer: a tower's shade gets the gold diffused through its body and the sea's bounce, where the trace's own
-// terms lit each point from what was near it (the prototype's step 5e: the look held at the near cells against its
-// tracer's frames, 2.7 to 3.8 levels off). Being built: on with ?grid (prototype/README.md, step 5e, and PLAN.md: broad
-// shade is flat), else none of it is made.
+// (the sky's, the sea's, the cloud's own scattered light), made by a solve over cells around the camera; all that is
+// lit in or by the clouds takes it (chunks/lightgrid.wgsl): the trace along the view ray (shaders/trace.js), the mist and
+// the bird (shaders/mist.js, shaders/probe.js). The light travels through a cloud this way, as in a path tracer: a
+// tower's shade gets the gold diffused through its body and the sea's bounce (the prototype's step 5e: the look held at
+// the near cells against its tracer's frames, 2.7 to 3.8 levels off).
 //
-// Three levels (LEVEL), each a window of NX × NZ columns around the camera, world-anchored on its own lattice, 512 m to
-// 12.8 km high: 128 m cells out to 12.3 km, 256 m to 24.6 km, 512 m to 49 km; the trace takes the finest that holds a
-// point, faded over at its edge, and past the last its own terms. A level is baked anew once the camera has wandered off
-// its middle, and only once the clipmaps it reads have settled. For now a bake is all of a level in one frame (in pieces
-// submitted one after another, none long enough for a GPU's watchdog): 0.83, 0.43 and 0.29 s of
-// the NVIDIA laptop's GPU, a hitch (all three before the first frame, then one a frame).
-// Memory: the texture 50 MB (rgba16float), the solve's buffers 210 MB (the near level's: they take turns).
+// Four levels (LEVEL), each a window of NX × NZ columns around the camera, world-anchored on its own lattice, 512 m to
+// 12.8 km high: 128 m cells out to 12.3 km, 256 m to 24.6 km, 512 m to 49 km, 1024 m to 98 km; a point takes the finest
+// that holds it, faded over at its edge, and past the last a formula (LG_PAST). A level is baked anew once the camera has
+// wandered off its middle, and only once the clipmaps it reads have settled. For now a bake is all of a level in one
+// frame (in pieces submitted one after another, none long enough for a GPU's watchdog): 0.83, 0.43, 0.29 and 0.2 s of
+// the NVIDIA laptop's GPU, a hitch (all four before the first frame, then one a frame).
+// Memory: the texture 53 MB (rgba16float), the solve's buffers 210 MB (the near level's: they take turns).
 
 import { params } from '../core/params.js';
 import { buffer, dispatch, enc, flush, texture } from './gpu.js';
@@ -27,6 +26,7 @@ const LEVEL = [
   { lv: 0, h: 128, K0: 4, NY: 96, step: 24, top: 1, miss: [0.061, 0.061, 0], fade: 1500 },
   { lv: 1, h: 256, K0: 2, NY: 48, step: 24, top: 0.5, miss: [0.076, 0.035, 0.162], fade: 3000 },
   { lv: 1, h: 512, K0: 1, NY: 24, step: 12, top: 0.2, miss: [0.140, 0.098, 0.293], fade: 8000 },
+  { lv: 1, h: 1024, K0: 0.5, NY: 12, step: 8, top: 0.1, miss: [0.2, 0.1, 0.65], fade: 16000 },
 ];
 // L0: a level's first layer in the texture; glim: how far from the large shapes' surface a point is gathered (m: the skin's
 // furthest out at the grid's detail, 509 m, and two cells' diagonal); I0, J0: its window's first cell, valid once baked
@@ -38,15 +38,13 @@ const SWEEPS = 100, OMEGA = 1.9, ROUNDS = 3, DIRS = 32;
 // cells a dispatch of the heavy passes: four layers (each submitted alone)
 const CHUNK = NX * NZ * 4;
 
-// (without ?grid a texel, the trace's binding, and nothing else)
-const ON = params.grid;
 const TU = GPUTextureUsage;
-T.light = ON ? texture(NX, NZ, 'rgba16float', { depth: LAYERS, dim: '3d', usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING }) : texture(1, 1, 'rgba16float', { depth: 1, dim: '3d', usage: TU.TEXTURE_BINDING });
+T.light = texture(NX, NZ, 'rgba16float', { depth: LAYERS, dim: '3d', usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING | TU.COPY_SRC });
 // (one level's solve at a time: the near one's, the larger, sizes them)
-const B = ON ? {
+const B = {
   bLgSig: buffer(N * 4), bLgBeam: buffer(N * 8), bLgPhi: buffer(N * 16), bLgSrc: buffer(N * 4), bLgGat: buffer(N * 28),
   bLgSky: buffer(8 * 16),
-} : null;
+};
 
 // a level's first cell's centre in render space around the origin O, and its cell (m)
 const firstCell = (g, O) => [(g.I0 + 0.5) * g.h - O[0], (g.K0 + 0.5) * g.h, (g.J0 + 0.5) * g.h - O[2], g.h];
@@ -59,7 +57,6 @@ export function lightGridUniforms(O) {
 // none yet) and the clipmaps it reads have settled; one a frame, but at the start. common: the frame's cloud uniforms;
 // camH: the sky view's height (km).
 export function refreshLightGrid(camPos, O, common, camH) {
-  if (!ON) return;
   for (const g of LIGHT) {
     if (LEVELS.some((L, l) => l >= g.lv && (L.pending || !L.valid))) continue;
     const ci = Math.floor(camPos[0] / g.h), cj = Math.floor(camPos[2] / g.h);

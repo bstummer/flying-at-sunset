@@ -1,11 +1,10 @@
 // One frame, render(time, dt): its passes in order, each group timed (render/timing.js)
 //
 // - world: apply what the world's worker sent for the clipmaps (render/stream.js); sunmap: bake a slab
-//   of the sun map (render/sunmap.js), with the billows as they are now; litmap: once a window's bake
-//   is done, the lit map from it;
+//   of the sun map (render/sunmap.js), with the billows as they are now;
 // - sky: the sky view (192×108) and the ambient light, again whenever the camera has moved 10 m up
-//   or down; probe: light and cloud at the bird and the camera, read back later (render/probe.js);
-//   light: the light grid, baked where the camera is once it has wandered off its window (render/lightgrid.js);
+//   or down; light: the light grid, baked where the camera is once it has wandered off its window
+//   (render/lightgrid.js); probe: light and cloud at the bird and the camera, read back later (render/probe.js);
 // - trace: the clouds at R.scale of the canvas, jittered each frame (shaders/trace.js);
 // - taau: upsampled to full resolution over the sky, the sun's disk, the cirrus and the two high
 //   layers (shaders/taau.js); drifting mist puffs while the camera is in cloud (shaders/mist.js);
@@ -22,7 +21,7 @@ import { clearPass, context, dispatch, flush, pass } from './gpu.js';
 import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
 import { BAKES, originOf, streamWorld, worldUniforms } from './stream.js';
-import { refreshLitMap, refreshSunMap, sunMapUniforms } from './sunmap.js';
+import { refreshSunMap, sunMapUniforms } from './sunmap.js';
 import { lightGridUniforms, refreshLightGrid } from './lightgrid.js';
 import { bloomLevels, R } from './targets.js';
 import { inCloud, mapProbe, readProbeAsync } from './probe.js';
@@ -36,7 +35,6 @@ export let frame = 0;
 let prevVP = null;
 let skyH = null;     // the camera height the sky view and the ambient light were made for
 const SKY_STEP = 10; // m: made again once the camera has moved this far up or down
-const SEA_ALBEDO = 0.89;   // the sea of clouds below: a thick deck, with the sun low
 
 function viewProjRot(camR, camU, camF, fovy, aspect) {
   const V = viewFromBasis(camR, camU, camF, [0, 0, 0]);
@@ -66,10 +64,6 @@ export function render(time, dtFrame) {
   // the skin's dome tile the same way, at each size's cells (8 to the tile; the sizes set apart as the
   // prototype's are)
   const domeOff = DOME_CELLS.flatMap((c, k) => [...turned.map((v, a) => fmod(v / c + [7.3, 1.7, 4.1][a] * (k + 1), 8)), c]);
-  // the sunlit sea of clouds below as a Lambertian deck lit by the low sun: its radiance per unit of
-  // sunlight (albedo · sin of the sun's height / π), the light from below on the clouds' bellies and the bird's alike where
-  // the sea is in the sun (the lit map's share, chunks/sealit.wgsl)
-  const ambSea = scl(sunColorAt(1500), SEA_ALBEDO * SUN_DIR[1] / PI);
   const common = Object.assign(worldUniforms(O), sunMapUniforms(O), {
     tDome: T.dome, tDetail: T.detail, tTsv: T.tsv,
     detailOff, domeOff, sunDir: SUN_DIR, sunCol: sunColTable,
@@ -77,10 +71,6 @@ export function render(time, dtFrame) {
   // (the lookups take its window as it is after)
   tBegin('sunmap');
   refreshSunMap(cam.pos, O, common);
-  Object.assign(common, sunMapUniforms(O));
-  tEnd();
-  tBegin('litmap');
-  refreshLitMap(O, common);
   Object.assign(common, sunMapUniforms(O));
   tEnd();
 
@@ -92,25 +82,29 @@ export function render(time, dtFrame) {
     dispatch(P.amb, { tSky: T.sky, bAmb: T.amb, sunDir: SUN_DIR, camH: skyH * 0.001 }, [3]);
   }
 
-  // --- probe (bird lighting, mist)
-  const birdRel = sub(bird_.pos, cam.pos);
-  dispatch(P.probe, Object.assign({}, common, {
-    bAmb: T.amb, bProbe: T.probe, camPos: camR, birdRel, ambSea, origin: [O[0], O[2]],
-  }), [PROBE_FIELDS]);
   tEnd();
-  readProbeAsync();
+
   // --- the light grid, baked where the camera is once it has wandered off its window (render/lightgrid.js)
-  tBegin('light');
+  tBegin('light', true);
   refreshLightGrid(cam.pos, O, common, skyH * 0.001);
   Object.assign(common, lightGridUniforms(O));
   tEnd();
+
+  // --- probe (bird lighting, mist)
+  tBegin('probe');
+  const birdRel = sub(bird_.pos, cam.pos);
+  dispatch(P.probe, Object.assign({}, common, {
+    bAmb: T.amb, bProbe: T.probe, camPos: camR, birdRel, origin: [O[0], O[2]],
+  }), [PROBE_FIELDS]);
+  tEnd();
+  readProbeAsync();
 
   // --- clouds (low res)
   tBegin('trace');
   pass(P.trace, [T.cloudCol, T.cloudDepth], Object.assign({}, common, {
     tSky: T.sky, bAmb: T.amb, res: [R.lowW, R.lowH], jitter, camPos: camR,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY], frame: jf,
-    ambSea, hazeK: HAZE_K, dbgMode: DBG_MODE,
+    hazeK: HAZE_K, dbgMode: DBG_MODE,
   }), { viewport: [0, 0, R.lowW, R.lowH], load: false });   // (nothing reads past it)
 
   tEnd();

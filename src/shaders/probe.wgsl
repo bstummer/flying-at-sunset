@@ -1,9 +1,8 @@
 #include "chunks/common.wgsl"
 #include "chunks/atmo.wgsl"
 #include "chunks/cloud.wgsl"
-#include "chunks/ambient.wgsl"
+#include "chunks/lightgrid.wgsl"
 #include "chunks/probe.wgsl"
-#include "chunks/sealit.wgsl"
 #include "chunks/billows.wgsl"
 
 // The probe: the light and cloud at the bird and around the camera (shaders/probe.js)
@@ -18,10 +17,49 @@ fn sigmaAt(wp: vec3f, h: f32) -> vec2f {
   return vec2f(densityFromSDF(sdf, wp, 0.6, 40.0, 0.0, edgeReach(wp, sh.z), 1.0) * SIGMA, sdf);
 }
 fn floorH(xz: vec2f) -> f32 { let C = colAt(xz, 0); return min(C.x, C.w + 330.0); }
+// the optical depth toward the sun at a point near the camera
+fn sunTauAt(wp: vec3f) -> f32 {
+  let b = billowAt(wp, 0);
+  return sunTau(lightPath(wp, wp.y, sigmaAt(wp, wp.y).y, 0, colAt(wp.xz, 0), b, 0.0, edgeReach(wp, b.y), 1.0), tsvTau(wp, wp.y));
+}
+// The light the clouds below send up to the bird, as the camera would see it (the deep light, chunks/lightgrid.wgsl):
+// along ray k of N, spread over the lower half sky by the cosine, to the large shapes' surface and on into the cloud as
+// far as what is seen of the deep light comes from, spread by how much of it gets through
+const N = 32u;
+var<workgroup> below: array<vec3f, 32>;
+fn fromBelow(p0: vec3f, k: u32) -> vec3f {
+  let q = (f32(k) + 0.5) / f32(N);
+  let ph = f32(k) * 2.39996323;
+  let d = vec3f(sqrt(q) * cos(ph), -sqrt(1.0 - q), sqrt(q) * sin(ph));
+  var t = 0.0;
+  for (var i = 0; i < 48; i++) {
+    let p = p0 + d * t;
+    let s = macroAt(p, levelAt(p.xz, t, 0.5));
+    if (s < 5.0 || p.y < SEA_BASE) { break; }
+    t += max(0.9 * s, 5.0);
+  }
+  t -= log(fract(f32(k) * 0.61803399 + 0.5) * 0.98 + 0.01) / (LG_TURN * LG_SIGMA);
+  let p = p0 + d * t;
+  let l = levelAt(p.xz, t, 0.5);
+  let C = colAt(p.xz, l);
+  let lp = lightPath(p, p.y, sceneSDF(p, p.y, l, 0.3), l, C, billowAt(p, l), 0.3, REACH.y, 0.0);
+  return filmed(deepLight(lightGridAt(p), sunColorAt(p.y), sunTau(lp, tsvTau(p, p.y)), dot(d, u.sunDir)), CLOUD_SAT);
+}
 // One workgroup per field of Probe: they cost very differently, and none waits for another.
-@compute @workgroup_size(1) fn cs(@builtin(workgroup_id) wg: vec3u) {
+@compute @workgroup_size(32) fn cs(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_index) li: u32) {
   let bwp = u.camPos + u.birdRel;
   let bh = bwp.y;
+  if (wg.x == 2u) {
+    below[li] = fromBelow(bwp, li);
+    workgroupBarrier();
+    if (li == 0u) {
+      var s = vec3f(0.0);
+      for (var k = 0u; k < N; k++) { s += below[k]; }
+      bProbe.ambDn = vec4f(s * (3.14159 / f32(N)), 1.0);
+    }
+    return;
+  }
+  if (li != 0u) { return; }
   let C = colAt(bwp.xz, 0);
   let ambSky = bAmb.up.rgb;
   switch wg.x {
@@ -29,7 +67,7 @@ fn floorH(xz: vec2f) -> f32 { let C = colAt(xz, 0); return min(C.x, C.w + 330.0)
       let far = tsvTau(bwp, bh);
       let bb = billowAt(vec3f(bwp.x, bh, bwp.z), 0);
       let lp = lightPath(bwp, bh, sigmaAt(bwp, bh).y, 0, C, bb, 0.0, edgeReach(bwp, bb.y), 1.0);
-      let tau = (lp.own + lp.other) * 0.6 + far.x + beyond(lp, far);
+      let tau = sunTau(lp, far) - 0.4 * (lp.own + lp.other);
       let tr = exp(-tau);
       bProbe.sun = vec4f(sunColorAt(bh) * tr, tr);
     }
@@ -38,26 +76,20 @@ fn floorH(xz: vec2f) -> f32 { let C = colAt(xz, 0); return min(C.x, C.w + 330.0)
       let occ = exp(-max(-sb.y, 0.0) / 150.0);
       bProbe.ambUp = vec4f(ambSky * 3.14159 * occ, occ);
     }
-    case 2u: {
-      // light from the sea of clouds below, sunlit or in shadow: the irradiance of a lower half sky
-      // of its radiance
-      bProbe.ambDn = vec4f(seaBounce(seaLitBelow(bwp.xz, bh - C.x), u.ambSea, ambSky) * 3.14159, 1.0);
-    }
     case 3u: {
       let sc = sigmaAt(u.camPos, u.camPos.y);
       let sb = sigmaAt(bwp, bh);
       bProbe.medium = vec4f(sc.x, sb.x, sb.y, C.x);
     }
     case 4u: {
-      // in-cloud mist radiance around the camera (same light model as the cloud volume)
-      let scam = sigmaAt(u.camPos, u.camPos.y);
-      let depth = max(-scam.y, 0.0);
-      let bc = billowAt(u.camPos, 0);
-      let lp = lightPath(u.camPos, u.camPos.y, scam.y, 0, colAt(u.camPos.xz, 0), bc, 0.0, edgeReach(u.camPos, bc.y), 1.0);
-      let far = tsvTau(u.camPos, u.camPos.y);
-      let sunL = sunColorAt(u.camPos.y) * sunScatter(lp, far, phaseOctaves(0.3), 1.0, depth);
-      bProbe.mistL = vec4f(sunL * CLOUD_SUN_GAIN + ambSky * (AMB_K * CLOUD_SKY_GAIN * 0.75 * mix(0.5, 1.0, exp(-profileDepth(depth) / 55.0))), 1.0);
+      // the mist around the camera, as the trace's fog looking toward the bird
+      let sc = sunColorAt(u.camPos.y);
+      let tau = sunTauAt(u.camPos);
+      let c = dot(normalize(u.birdRel), u.sunDir);
+      let L = firstLight(sc, tau, c) + deepLight(lightGridAt(u.camPos), sc, tau, c);
+      bProbe.mistL = vec4f(filmed(L, fogSat(-sigmaAt(u.camPos, u.camPos.y).y)), 1.0);
     }
+    case 5u: { bProbe.mistAll = vec4f(roundLight(lightGridAt(bwp), sunColorAt(bh), sunTauAt(bwp)), 1.0); }
     default: {
       // distance to the sea of clouds the bird skims (heaps piled high above it and towers may be
       // entered): drives the gentle floor. The large billows as the bake makes them, along the sea's

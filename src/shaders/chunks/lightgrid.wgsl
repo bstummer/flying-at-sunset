@@ -1,11 +1,11 @@
-#include "seabounce.wgsl"
+#include "ambient.wgsl"
 
-// The light grid (render/lightgrid.js), as the trace reads it: the light that reaches a point from all round, all of it
-// but the sun's unscattered (the sky's, the sea's, the cloud's own scattered light), trilinear in the cells of the finest
-// level that holds the point (u.lgA: the render-space centre of its first cell, w the cell, 0 before it is baked; u.lgB: its
-// cells along x, up and along z, w its first layer in the texture), each level fading into the next over its window's last
-// metres (u.lgC.w); w: how much of it to take, none past the last. (A pass that bakes it can't read it:
-// shaders/chunks/lightsolve.wgsl.)
+// The clouds' light (the trace, the mist, the probe). From the light grid (render/lightgrid.js): the light that reaches a
+// point from all round, all of it but the sun's unscattered (the sky's, the sea's, the cloud's own scattered light),
+// trilinear in the cells of the finest level that holds the point (u.lgA: the render-space centre of its first cell, w the
+// cell, 0 before it is baked; u.lgB: its cells along x, up and along z, w its first layer in the texture), each level
+// fading into the next over its window's last metres (u.lgC.w), over the top of its cells their last layer; past the last
+// level's (98 km) a formula (LG_PAST). (A pass that bakes it can't read it: shaders/chunks/lightsolve.wgsl.)
 //
 // How a view ray takes it (the prototype's step 5e, held there to path-traced frames from 1 to 8 km). A scattering in a
 // cloud sends light on nearly straight, so what a camera sees of the light that wandered about in the cloud comes not
@@ -20,50 +20,58 @@
 // sky's has no such fault. And the sun's light scattered once (firstLight), by the medium's own phase, less what the deep
 // light counts of it.
 // What stands out from the domes' mean gets more of the deep light, a crease between them less (LG_LUMPS of gLumps,
-// chunks/cloud.wgsl, near the camera and past 12 km): the march toward the sun sees only the largest domes, and far off the rest have faded from the
-// shape. On the sea by its domes' height. Without it far towers were smooth peach; with it their texture is the tracer's
+// chunks/cloud.wgsl, near the camera and past 12 km): the march toward the sun sees only the largest domes, and far off
+// the rest have faded from the shape. On the sea by its domes' height. Without it far towers were smooth peach; with it their texture is the tracer's
 // (`tower`: 0.7 of it with 0.4 everywhere, 0.9 with this; at 0.8 near clouds were mottled).
-const LG_ON = true;
 const LG_PHASE = LIGHT_G / (1.0 + LIGHT_G);
 const LG_TURN = 1.0 - LIGHT_G * LIGHT_G;
-const LG_MISS_K = 0.6;
 const LG_LUMPS = vec2f(0.4, 0.8);
-struct GridLight { L: vec3f, own: f32, cells: f32, w: f32 }
+// Past the last level: what reaches a point there, of the sunlight what the cloud toward the sun lets by (x: as own) and
+// evenly (y), and of the sky's light on a level top (z). Fitted to the third level's own light 28 to 47 km off (9 to 12%
+// off it at the median, but hard creases on towers: nearer than the haze, they read as rock).
+const LG_PAST = vec3f(0.25, 0.0145, 1.25);
+// a colour film's saturation of the clouds' light: golden-hour orange on the lit faces, the sky's blue in the shade; in
+// the fog around the camera, less the deeper it lies in cloud (depth: m): there the light has wandered in from everywhere
+const CLOUD_SAT = 1.35;
+fn filmed(c: vec3f, sat: f32) -> vec3f { return max(mix(vec3f(luma(c)), c, sat), vec3f(0.0)); }
+fn fogSat(depth: f32) -> f32 { return mix(CLOUD_SAT, 1.0, smoothstep(0.0, 30.0, depth)); }
+struct GridLight { L: vec3f, own: f32, cells: f32 }
 fn deepT(T: f32) -> f32 { return pow(T, LG_TURN * LG_SIGMA / SIGMA); }
-// (sc: the sunlight there, tau: the optical depth toward the sun, c: the cosine between the ray and the sun)
+// (sc: the sunlight there, tau: the optical depth toward the sun, chunks/cloud.wgsl's sunTau, c: the cosine between the ray
+// and the sun)
 fn deepLight(lg: GridLight, sc: vec3f, tau: f32, c: f32) -> vec3f {
   let t = tau * LG_SIGMA / SIGMA;
   return max(sc * (exp(-LG_TURN * t) * HG(c, LG_PHASE) + lg.own * exp(-LG_MISS_K * (1.0 - LIGHT_G) * t) + lg.cells) + lg.L, vec3f(0.0));
+}
+// ... what of it reaches the point from all round (a thing in the cloud there is lit by it: the bird)
+fn roundLight(lg: GridLight, sc: vec3f, tau: f32) -> vec3f {
+  return max(sc * (lg.own * exp(-LG_MISS_K * (1.0 - LIGHT_G) * tau * LG_SIGMA / SIGMA) + lg.cells) + lg.L, vec3f(0.0));
 }
 fn firstLight(sc: vec3f, tau: f32, c: f32) -> vec3f { return sc * (exp(-tau) * (HG(c, LIGHT_G) - LG_TURN * HG(c, LG_PHASE))); }
 // how much of level k to take at p, by itself
 fn gridW(p: vec3f, k: i32) -> f32 {
   let h = u.lgA[k].w;
   if (h <= 0.0) { return 0.0; }
-  let n = u.lgB[k].xyz;
-  let f = (p - u.lgA[k].xyz) / h + 0.5;
-  let e = (min(min(f.x, n.x - f.x), min(f.z, n.z - f.z)) - 1.0) * h;
-  return saturate(e / u.lgC[k].w) * select(0.0, 1.0, f.y > 0.5 && f.y < n.y - 0.5);
+  let n = u.lgB[k].xz;
+  let f = (p.xz - u.lgA[k].xz) / h + 0.5;
+  return saturate((min(min(f.x, n.x - f.x), min(f.y, n.y - f.y)) - 1.0) * h / u.lgC[k].w);
 }
 fn lightGridAt(p: vec3f) -> GridLight {
-  var g = GridLight(vec3f(0.0), 0.0, 0.0, 0.0);
-  for (var k = 0; k < 3; k++) {
-    let w = (1.0 - g.w) * gridW(p, k);
+  var g = GridLight(vec3f(0.0), 0.0, 0.0);
+  var left = 1.0;
+  for (var k = 0; k < 4; k++) {
+    let w = left * gridW(p, k);
     if (w > 0.0) {
       let n = u.lgB[k];
       let f = (p - u.lgA[k].xyz) / u.lgA[k].w + 0.5;
-      let t = textureSampleLevel(tLight, sLin, vec3f(f.x / n.x, f.z / n.z, (f.y + n.w) / f32(textureDimensions(tLight).z)), 0.0);
+      let t = textureSampleLevel(tLight, sLin, vec3f(f.x / n.x, f.z / n.z, (clamp(f.y, 0.5, n.y - 0.5) + n.w) / f32(textureDimensions(tLight).z)), 0.0);
       let m = u.lgC[k];
       g.L += w * t.rgb;
       g.own += w * m.x;
       g.cells -= w * (m.y * pow(max(t.a, 1e-9), LG_MISS_K) + m.z * luma(t.rgb) / luma(sunColorAt(p.y)));
-      g.w += w;
+      left -= w;
     }
-    if (g.w >= 1.0) { break; }
+    if (left <= 0.0) { return g; }
   }
-  let q = 1.0 / max(g.w, 1e-6);
-  return GridLight(g.L * q, g.own * q, g.cells * q, g.w);
+  return GridLight(g.L + left * LG_PAST.z * bAmb.up.rgb, g.own + left * LG_PAST.x, g.cells + left * LG_PAST.y);
 }
-// The grid takes the lit map's texture in the trace (shaders/trace-grid.wgsl: its sixteen are all taken), so past its
-// window the trace's own terms take an open sea's lit share (chunks/sealit.wgsl's, with the lit map)
-fn seaLitBelow(xz: vec2f, h: f32) -> f32 { return SEA_LIT; }

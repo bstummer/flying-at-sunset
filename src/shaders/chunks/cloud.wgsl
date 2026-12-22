@@ -65,9 +65,8 @@ fn detailAt(p: vec3f) -> vec3f { return DETAIL_ROT * p + u.detailOff; }
 // DOME_STEP of the one above. Under them the fine billows (alligator noise, 28 and 14 m high). Each
 // size fades to its mean as its cells shrink to a few pixels (domeFade; the prototype's renderers
 // averaged many samples a pixel), the largest also where the nearest bubble's billows are small
-// (sh.y). Low between the domes less of the sky's light (gRelief); the light's march toward the
-// sun sees only the largest (gSizes), and the sun's light comes through the large shapes (lightPath),
-// so the domes light themselves (gLumps): their crowns brighter, their creases darker.
+// (sh.y). The light's march toward the sun sees only the largest (gSizes), and the light that has spread
+// in the cloud none, so the domes light themselves (gLumps): their crowns brighter, their creases darker.
 // (the tracer's height on the towers: under the light through the large shapes a heap of billows,
 // where 0.45 was smooth lobes; on the sea it was foam, so there the surface renderer's)
 const DOME_H = 0.85;
@@ -90,15 +89,9 @@ fn domeAt(rp: vec3f, k: i32, lod: f32) -> f32 {
   let lv = clamp(log2(max(lod * 832.0 / o.w, 1.0)), 0.0, DOME_MIPS - 1.0);
   return textureSampleLevel(tDome, sRep, (rp / o.w + o.xyz) * 0.125, lv)[k % 4] * (1.0 / 0.94);
 }
-// how high the domes rise where cloudSDF last drew them (m, all sizes; 1e4 where it drew none): low
-// between them the sky's light is less (the prototype's domeShade: 0.2 less at nothing, all of it at 90 m)
-var<private> gRelief: f32 = 1e4;
-const DOME_SHADE = 0.2;
 // how many sizes of domes cloudSDF draws (the largest), and with all of them the fine billows: in the
-// light's march toward the sun DOME_LITE (the prototype's domeLite; there they set which way a face
-// turns, to the sun and to the sky, and the shadows of clouds near by: the sun's own light comes through
-// the large shapes, lightPath), in the sun map none (in a slab baked from the middle level their shadows
-// were twice as unlike the near level's)
+// light's march toward the sun DOME_LITE (the prototype's domeLite), in the sun map none (in a slab baked
+// from the middle level their shadows were twice as unlike the near level's)
 var<private> gSizes: i32 = i32(DOME_SIZES);
 const DOME_LITE = 2;
 // how far those the light's march leaves out move the surface out where cloudSDF last drew them (m):
@@ -107,16 +100,15 @@ var<private> gSmall: f32 = 0.0;
 // The lumps' light: how far the domes stand out of their mean where cloudSDF last drew them, each size
 // by its weight there (-0.44 to 0.56 of it), of the sizes the light's march leaves out and of what
 // fades of the rest, until a cell is LUMP_PX / 2 pixels (read at the pixel's mip, so it fades as the
-// tile's mips average the domes out, never aliasing); the trace lights a face's first metres
-// 1 + LUMP_LIGHT of that (trace.wgsl). The light inside a cloud spreads ~100 m, so no march lights a
+// tile's mips average the domes out, never aliasing); the trace gives the deep light so much more of it
+// (LG_LUMPS, chunks/lightgrid.wgsl). The light inside a cloud spreads ~100 m, so no march lights a
 // dome as a path tracer does: its crown in the light, its crease shaded by the domes around. In the
-// prototype's path tracer the generated cloud is cauliflower down to its smallest domes; here, with
-// the light through the large shapes, they showed only by their outlines, dough, and faded at a few
-// pixels, so a tower 4 km off was smooth lobes (the port's e.2). The sizes the march sees, taken in
+// prototype's path tracer the generated cloud is cauliflower down to its smallest domes; here without
+// this they showed only by their outlines, dough, and faded at a few pixels, so a tower 4 km off was
+// smooth lobes (the port's e.2). The sizes the march sees, taken in
 // whole, drew balls again (their faces are its own already).
 var<private> gLumps: f32 = 0.0;
 const LUMP_PX = 3.0;
-const LUMP_LIGHT = 1.0;
 // a size of cells c (m) drawn at a pixel's footprint lod (over 52 m): 1 whole, 0 at its mean, fading
 // as its cells shrink from 2 DOME_PX pixels to DOME_PX (pixels of a 270-row trace; the prototype's
 // surface renderer fades them from about 4 to 2 of these; from 6 to 3, grain in flight was 1.4 times
@@ -167,7 +159,6 @@ fn farBillows(d0: f32, g: vec3f, rp: vec3f, sh: vec4f, C: vec4f, lod: f32) -> f3
 fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
   let l = i32(sh.w);
   let out = skinOut(C.y, l, lod);
-  gRelief = 1e4;
   gSmall = 0.0;
   gLumps = 0.0;
   if (sh.x > out || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
@@ -185,7 +176,6 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   let crown = smoothstep(0.5, 0.85, sh.z) * mix(0.5, 1.0, smoothstep(-0.4, 0.3, n.y));
   var prev = 1.0;
   var lift = 0.0;
-  var relief = 0.0;
   var small = 0.0;
   let dH = domeH(p.y - C.x);
   var lumps = 0.0;
@@ -193,7 +183,7 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   for (var i = 0; i < i32(DOME_SIZES); i++) {
     let c = u.domeOff[i].w;
     let fade = domeKept(c, lod);
-    if (i >= gSizes) { relief += dH * DOME_MEAN * c; continue; }
+    if (i >= gSizes) { break; }
     // (its share of the lumps' light: the sizes the light's march leaves out, and what fades of the rest, until a cell
     // is LUMP_PX pixels)
     var lw = select(0.0, select(1.0 - fade, 1.0, i >= DOME_LITE), lit) * (1.0 - smoothstep(c / (52.0 * LUMP_PX), c / (26.0 * LUMP_PX), lod));
@@ -203,7 +193,6 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
     let f = select(fade, fade * smoothstep(145.0, 340.0, sh.y), i == 0);
     // (a size not drawn stands at its mean)
     if (f <= 0.0) {
-      relief += dH * DOME_MEAN * c;
       if (lw > 0.0) { lumps += lw * w * (domeAt(rs, i, lod) - DOME_MEAN); }
       continue;
     }
@@ -212,11 +201,9 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
     let li = dH * c * w * f * (dm - DOME_MEAN);
     lift += li;
     small += select(0.0, li, i >= DOME_LITE);
-    relief += dH * c * w * mix(DOME_MEAN, dm, f);
     prev = mix(1.0, dm, f);
   }
   d -= lift;
-  gRelief = relief;
   gLumps = lumps;
   // the fine billows (the prototype's): the detail volume's alligator noise (b, a) about the halfway
   // point, 28 m high on cells of 225 and of 90 m, 14 m on 33 m, a third of that off the crowns, each
@@ -244,8 +231,7 @@ fn sceneSDF(wp: vec3f, h: f32, l: i32, lod: f32) -> f32 {
 // surface (a step to CLOUD_EDGE0 of the full density) and rising to it CLOUD_EDGE_W m in, where
 // dry air no longer reaches: an edge's thin parts and the smallest domes glow through, and a
 // backlit rim shines over metres, not a hair. Every depth the light takes (the light march near
-// the surface, the diffusion's leak, the powder, the sky light's falloff, the smallest billows'
-// faces) is a depth of full density (profileDepth), so a flat face looks as it would in a uniform
+// the surface, the skin the trace lights a cloud at) is a depth of full density (profileDepth), so a flat face looks as it would in a uniform
 // medium: only shapes the size of the profile change. The trace's outline ramps the step up over
 // edgeW (a few metres, or about a pixel of the trace), and at a surface the detail noise frays it
 // by up to ERODE m (detailW fades it out far away; finer near the camera, nearW). That is only the
@@ -368,8 +354,8 @@ fn smWeight(V: vec4f, xz: vec2f, fade: f32) -> f32 {
 // the penumbra a cloud ~3 km off casts. Twice: from the light that gets through, interpolated (x:
 // between a texel in shadow and one in the light the light rises evenly, as in a penumbra), and
 // from its SM_ROOTth root (y), for the soft shadow of the clouds near by (lightPath's other): that
-// one fades with the optical depth far slower than the light does (sunScatter's octaves, the
-// diffusion), so from the interpolated light it was back a tenth of the way from the dark texel,
+// one fades with the optical depth far slower than the light does (the deep light,
+// chunks/lightgrid.wgsl), so from the interpolated light it was back a tenth of the way from the dark texel,
 // its edge the dark texels' outline: seen along the sun's rays, where a texel lies end-on, a
 // sunlit box on a cloud in shadow. By the root it rises evenly to the eye.
 fn sunMapAt(xz: vec2f, h: f32, in: f32) -> vec2f {
@@ -387,102 +373,33 @@ fn sunMapCAt(xz: vec2f, h: f32, in: f32) -> f32 {
 }
 fn sunMapCW(xz: vec2f) -> f32 { return smWeight(u.smCV, xz, 6000.0); }
 
-// Multiple scattering approximation (Wrenninge): sum of octaves with reduced extinction (each
-// octave's share falls as fast as its extinction, a = b: no light that was never taken out). Their
-// forward lobe keeps its strength from order to order and the back lobe fades: in a real cloud
-// (g ≈ 0.85) the low orders still scatter forward, the glare off the sea toward the sun (fitted to
-// a Monte Carlo of the medium, tools/light/)
-// The phase function's g where the light grid lights a cloud (render/lightgrid.js): the sun's first scattering, and the
+// The phase function's g as the clouds are lit (chunks/lightgrid.wgsl): the sun's first scattering, and the
 // similar cloud the grid's solve takes (extinction times 1 - g): the prototype's tracer's, Disney's cloud's
 const LIGHT_G = 0.877;
 // the extinction the grid takes the cloud at (1/m): the prototype's tracer's, whose frames are the look aimed at; at the
 // trace's own SIGMA (the tracer's sea's) the tower at `tower` came out 0.76 to 0.84 of the tracer's light, at this 0.84 to
 // 1.01 (the sea at either about the tracer's)
 const LG_SIGMA = 0.15;
-fn phaseOctaves(c: f32) -> vec4f {
-  return vec4f(mix(HG(c, -0.3), HG(c, 0.85), 0.95), mix(HG(c, -0.09), HG(c, 0.76), 0.62),
-               mix(HG(c, -0.027), HG(c, 0.722), 0.62), mix(HG(c, -0.0081), HG(c, 0.686), 0.62));
-}
-// The sun's light scattered at a point in a cloud, per unit of sunlight (fitted to a Monte Carlo of
-// the medium, tools/light/): the low orders by octaves, and the high ones as diffusion: light that
-// wandered in where the path toward the sun leaves the cloud, as much as gets in there (mu^1.4: at
-// a grazing angle most of it scatters forward and out again), falling off as a thick cloud's diffuse
-// transmission (two-stream, g ≈ 0.85: DIFFUSE_FALL's slab) with the depth below that entry (own mu),
-// and lower within a mean free path or two of the surface, where it leaks out. All of it sees only the
-// large shapes (lp.ownL, lp.otherL, lp.mu: light spreads ~100 m between scatterings, so a dome's crease
-// and its shaded side are lit as the body under them is, and the terminator is broad: seen through
-// each dome, every one had its own hard terminator, dark crease lines and contour rings, plaster; the
-// octaves' shadow of the domes beside a point, a dark vein round every billow on a sunlit tower); the
-// domes light themselves (gLumps). Clouds toward the sun past this one within ~1.4 km (otherL) take
-// the direct light and the low orders; the diffusion only the farther ones thin (otherD): light diffusing under the surface from
-// the lit cloud around fills a small shadow. Those farther (beyond: the sun map's, past its levels'
-// windows the shadow volume's far.y) take all of it. Neutral: droplets scatter every colour alike. lp: the
-// path toward the sun (lightPath; past its reach, the shadow volume's far.x through this cloud);
-// pw: the powder term; depthIn: depth below the surface (m).
-const DIFFUSE = 0.42;
-// the diffusion's fall with depth: a slab's is 0.11 (two-stream; tools/light/model.js keeps it, the
-// Monte Carlo's medium). In a whole tower light diffusing in from the sunlit faces around reaches far
-// deeper than through a slab of the same depth (the light its body carries, step 4c): on the target's
-// tower (t7near) the path tracer's light ran 2.8 times from the tower's darkest tenth to its brightest,
-// this one's 7 times with the slab's (prototype/tools/like.mjs), 4.5 with this. Outside what model.js
-// copies, as the gains below.
-const DIFFUSE_FALL = 0.03;
-fn beyond(lp: LightPath, far: vec2f) -> f32 { return mix(far.y, lp.farM, lp.mw); }
-// the octaves, through the large shapes
-fn lowOrders(lp: LightPath, far: vec2f, ph: vec4f) -> f32 {
-  let k = vec3f(0.5, 0.25, 0.125);
-  let t = lp.ownL + lp.otherL + far.x;
-  return exp(-t) * ph.x + dot(exp(-t * k) * k, ph.yzw);
-}
-fn sunScatter(lp: LightPath, far: vec2f, ph: vec4f, pw: f32, depthIn: f32) -> f32 {
-  let mu = max(lp.mu, 1e-4);
-  let diffu = DIFFUSE * pow(mu, 1.4) / (1.0 + DIFFUSE_FALL * ((lp.ownL + far.x) * mu + lp.otherD)) * (1.0 - 0.55 * exp(-profileDepth(depthIn) * SIGMA / 1.5));
-  return (lowOrders(lp, far, ph) * pw + diffu) * exp(-beyond(lp, far));
-}
-// the sky's light on cloud (bAmb holds irradiance / π; a thick cloud returns nearly all of it: as the
-// sky gives it, now that diffusion lights the shade; more made the shade milky and the lit side flat)
-const AMB_K = 1.0;
-// The whole cloud's light. What the light above gives a whole tower, fitted as it is to simple shapes (a slab, a ball:
-// tools/light/), is not what a path tracer gives the same tower, in the same sea, sun, sky and air, from the same camera
-// (prototype/, the like-for-like towers, tools/like.mjs): at step 4c the sun's light 0.55 of it on the sunlit faces and a
-// quarter in the shade, the sky's 0.55 to 0.75 (the light a tower's body carries from its sunlit faces to the rest of it,
-// and its lobes and the sea give each other); since the port's e.1 and e.2 (the light through the large shapes, the
-// diffusion's fall) the sun's light on the target's tower 1.7 times the path tracer's in red and green with 1.8 here, the
-// sky's blue as its. So a cloud's light is scaled by these where it is summed (the trace, the mist, the probe), not in
-// the formulas, which tools/light/model.js holds to the simple shapes. The sky's is past the path tracer's: with 1.4
-// (e.2) a tower's shade was 0.6 to 0.8 of the tracer's in its darker half, where the tracer has more of the sun's light
-// diffused through the body and bounced off the sea, and a blind review asked for lighter shade with its billows kept
-// (the port's e.3: 1.75 won 16 of 21 scenes, e.2 last in 20; the shade smoothed or greyed lost all 21). Now the target's
-// tower (t7near) is 0.86 to 1.44 times the tracer's light from its darkest tenth to its brightest; at the `tower` view
-// its tower 0.6 to 0.94 and its sea 1.1 to 1.2.
-const CLOUD_SUN_GAIN = 1.08;
-const CLOUD_SKY_GAIN = 1.75;
+// what a level of the light grid misses within its cells goes by the light let by in the similar cloud to this power
+const LG_MISS_K = 0.6;
 
 // The light's path toward the sun from a point (a short march with growing steps, each sampled at
 // its middle), from the distance field: the optical depth through the cloud the point is in (own)
-// and through the clouds it meets after leaving it (other: their shadow; otherD: as the diffusion
-// sees them, those past ~100 m, their edges blurred with distance: light diffusing under a surface
-// fills smaller shadows and softens the rest). And the same path through the large shapes alone, moved to pass
-// through the point at its depth under the skin and fading back to them over ~250 m (where a dome
-// rose out of them or sank in, the diffusion switched in flat patches): the optical depth through the
-// point's own cloud there (ownL) and through the clouds it meets after (otherL), and how squarely the
-// light came in (mu: where it came in close by,
-// how much they face the sun over 60 and 400 m, the scale diffusing light spreads over; farther in,
-// their slope along the path where it leaves its cloud: through a tower to its shade, its far, sunlit
-// side; 0.5 if it doesn't within the march). Each of these is a smooth weight, never a choice: how
-// surely the path is still in its own cloud (inside) falls from step to step as each step's length
-// inside does, and every choice of a step cut the diffusion into flat blots. nS: how much the surface
-// faces the sun over the first ~60 m (-1..1); d0: the distance 5 m toward the sun (the face of the
-// bulges it sees, against the point's own). Other clouds past the first three
-// steps (~90 m) come from the sun map's fine level where it reaches (looked up as surely inside as the
-// large shapes' path is: by the skin's, a dome's crown and its crease read texels apart): sampled at a few points, a heap
+// and through the clouds it meets after leaving it (other: their shadow). Each by a smooth weight,
+// never a choice: how surely the path is still in its own cloud (inside) falls from step to step as
+// each step's length inside does. Other clouds past the first three
+// steps (~90 m) come from the sun map's fine level where it reaches (looked up as surely inside its own
+// cloud as the same path through the large shapes alone is, moved to pass through the point at its
+// depth under the skin and fading back to them over ~250 m: by the skin's, a dome's crown and its crease
+// read texels apart): sampled at a few points, a heap
 // or a billow hundreds of metres off cast its shadow as a copy of itself where a point hit it, not
 // as the streak it casts at a low sun; farM: those past the march (~1.4 km), from either level, and
-// mw: how far the levels reach there (the shadow volume takes the rest). dView: the point's own
+// mw: how far the levels reach there (the shadow volume takes the rest: beyond). dView: the point's own
 // distance (in the field the march sees, gSizes); l, C, bs: clipmap level, column data and billows of
 // the start; R, fw: the edge's reach and how much of its fray resolves (the first two steps' density
 // reads it: a thin edge's holes let the sun in).
-struct LightPath { own: f32, other: f32, otherD: f32, nS: f32, d0: f32, farM: f32, mw: f32, ownL: f32, otherL: f32, mu: f32 }
+// face: how squarely the large shapes there face the sun, over ~1 km (-1..1).
+struct LightPath { own: f32, other: f32, farM: f32, mw: f32, face: f32 }
 // (one step's length inside, by the distance d at its middle and its slope g: where the distance,
 // running on at that slope, crosses zero, blurred over 3 m)
 fn stepIn(d: f32, g: f32, ds: f32) -> f32 { return saturate(0.5 - d / max(abs(g) * ds, 3.0)); }
@@ -492,7 +409,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
   let pM = wp0.xz + u.sunDir.xz * LIGHT_NEAR;
   let mwF = min(sunMapW(wp0.xz), sunMapW(pM));
   let mwC = (1.0 - mwF) * sunMapCW(pM);
-  var lp = LightPath(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, mwF + mwC, 0.0, 0.0, 0.0);
+  var lp = LightPath(0.0, 0.0, 0.0, mwF + mwC, 0.0);
   gSizes = DOME_LITE;
   let mo = 1.0 - mwF;
   var s = 0.0;
@@ -500,17 +417,12 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
   var dPrev = dView;
   var sPrev = 0.0;
   var inside = 1.0;
-  // the large shapes' path: the distance before, how surely still inside, how surely out and the slopes
-  // where, by that weight; the distance at the first steps (their facing), the lift that moves them
+  // the large shapes' path: the distance before, how surely still inside, how surely out after three steps, the lift
+  // that moves them
   var dPrevL = 0.0;
   var insideL = 1.0;
-  var wOut = 0.0;
-  var gOut = 0.0;
-  var d0L = 0.0;
-  var d1L = 0.0;
-  var nSL = 0.0;
-  var nLL = 0.0;
   var nearL = 0.0;
+  var dm0 = 0.0;
   var lift = 0.0;
   for (var i = 0; i < 6; i++) {
     // (at the middle of each step, the same for every pixel: a jittered point flips between inside
@@ -524,8 +436,6 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     // each step's own cost the trace 10-13%)
     let dm = macroAt(vec3f(wp.x, h, wp.z), l);
     let d = cloudSDF(wp, h, vec4f(dm, bs), C, lod0 + f32(max(i - 2, 0)) * 0.6);
-    if (i == 0) { lp.d0 = d; }
-    else if (i == 2) { lp.nS = clamp((d - lp.d0) / 57.8, -1.0, 1.0); }
     // the step's length inside (a grazed top is inside for a whole long step though its middle is
     // metres deep; the air just above it is outside)
     let g = (d - dPrev) / (sm - sPrev);
@@ -535,22 +445,14 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     lp.own += f * inside * ds * sig;
     let ko = select(1.0, mo, i >= 3);
     lp.other += f * (1.0 - inside) * ds * sig * ko;
-    lp.otherD += saturate(0.5 - d / max(abs(g) * ds, 0.15 * sm)) * (1.0 - inside) * ds * sig * smoothstep(60.0, 300.0, sm) * ko;
     inside = min(inside, f);
     // the large shapes, moved to pass through the point
-    if (i == 0) { lift = macroAt(vec3f(wp0.x, h0, wp0.z), l) - dView; }
+    if (i == 0) { lift = macroAt(vec3f(wp0.x, h0, wp0.z), l) - dView; dm0 = dm; }
+    else if (i == 5) { lp.face = clamp((dm - dm0) / (sm - 5.0), -1.0, 1.0); }
     let dL = dm - lift * exp(-sm / 250.0);
-    if (i == 0) { dPrevL = dL; d0L = dL; }
-    else if (i == 1) { d1L = dL; }
-    else if (i == 2) { nSL = clamp((dL - d0L) / 57.8, -1.0, 1.0); }
-    else if (i == 4) { nLL = clamp((dL - d1L) / 374.0, -1.0, 1.0); }
+    if (i == 0) { dPrevL = dL; }
     let gL = (dL - dPrevL) / (sm - sPrev);
     let fL = stepIn(dL, gL, ds);
-    lp.ownL += fL * insideL * ds * SIGMA * profileMean(-dL, 0.5 * max(abs(gL) * ds, 3.0));
-    lp.otherL += fL * (1.0 - insideL) * ds * SIGMA * profileMean(-dL, 0.5 * max(abs(gL) * ds, 3.0)) * ko;
-    let wL = max(insideL - fL, 0.0);
-    wOut += wL;
-    gOut += wL * saturate(gL);
     insideL = min(insideL, fL);
     if (i == 2) { nearL = 1.0 - insideL; }
     dPrevL = dL;
@@ -575,21 +477,11 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     let f = saturate((120.0 - d) / 380.0);
     lp.own += f * inside * ds * SIGMA;
     lp.other += f * (1.0 - inside) * ds * SIGMA * mo;
-    lp.otherD += f * (1.0 - inside) * ds * SIGMA * mo;
     inside = min(inside, f);
-    lp.ownL += f * insideL * ds * SIGMA;
-    lp.otherL += f * (1.0 - insideL) * ds * SIGMA * mo;
-    let wL = max(insideL - f, 0.0);
-    wOut += wL;
-    gOut += wL * saturate((d - dPrevL) / (sm - sPrev));
-    insideL = min(insideL, f);
     if (f < 0.05) { break; }
-    dPrevL = d;
-    sPrev = sm;
     s += ds;
     ds *= 1.33;
   }
-  lp.mu = mix((gOut + 0.01) / (wOut + 0.02), saturate(0.5 * nLL + 0.5 * nSL), nearL);
   // the sun map: the clouds past ~90 m and past ~1.4 km (each without the one its point is in:
   // still in this cloud there, without this one; those between, the soft shadow, by the root of
   // the light at both: sunMapAt); where its fine level fades, those past ~1.4 km
@@ -601,16 +493,23 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
     let o1 = sunMapAt(wp0.xz + u.sunDir.xz * 91.6, h0 + u.sunDir.y * 91.6, 1.0 - nearL).y;
     let fm = sunMapAt(pM, hM, inside6);
     lp.farM = fm.x;
-    let nearM = max(o1 - fm.y, 0.0) * mwF;
-    lp.other += nearM;
-    lp.otherD += nearM;
-    lp.otherL += nearM;
+    lp.other += max(o1 - fm.y, 0.0) * mwF;
   }
   if (mwC > 0.0) { lp.farM = (mwF * lp.farM + mwC * sunMapCAt(pM, hM, inside6)) / lp.mw; }
   gSizes = i32(DOME_SIZES);
   return lp;
 }
-// the optical depth toward the sun the march sees, through every cloud
+// the optical depth toward the sun, all of it: the march's, past its reach the rest of the cloud (far.x) and the clouds
+// beyond (the sun map's, past its levels' windows far.y). far: the shadow volume's (tsvTau)
+fn sunTau(lp: LightPath, far: vec2f) -> f32 { return lp.own + lp.other + far.x + mix(far.y, lp.farM, lp.mw); }
+// ... as the deep light takes it (chunks/lightgrid.wgsl; l: the point's clipmap level). On the farthest level's clouds
+// their own part goes by how the point faces the sun (a flat top half as lit as a wall square to it): their cells are
+// 2 km across, and the march through them drew every cell's edge, cracks in rock
+fn deepTau(tau: f32, lp: LightPath, far: vec2f, l: i32) -> f32 {
+  if (l < 2) { return tau; }
+  return mix(far.y, lp.farM, lp.mw) - log(max(smoothstep(-0.25, 0.5, lp.face), 0.01)) * SIGMA / (LG_SIGMA * LG_MISS_K * (1.0 - LIGHT_G));
+}
+// ... what the march alone sees
 fn lightTau(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0: f32) -> f32 {
   let lp = lightPath(wp0, h0, dView, l, C, bs, lod0, 40.0, 0.0);
   return lp.own + lp.other;

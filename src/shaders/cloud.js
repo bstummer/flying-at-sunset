@@ -23,8 +23,7 @@
 //   volume's alligator noise on cells of 225, 90 and 33 m (looked up turned, detailAt). Each size
 //   fades to its mean as its cells shrink from 2 DOME_PX pixels to DOME_PX (lod: the trace's pixel
 //   footprint, never finer than a 270-row trace's), and the largest only on bubbles whose billows are
-//   big enough. Low between the domes the trace gives less of the sky's light (gRelief), and how far
-//   they stand out lights them (gLumps: the sun's light comes through the large shapes). skinOut
+//   big enough. How far they stand out lights them (gLumps). skinOut
 //   bounds how far the skin moves a surface out, shellOf adds the stored shapes' looseness
 //   (empty-space skipping).
 // - densityFromSDF: density from the signed distance, ramping up over a few metres or about a pixel
@@ -39,14 +38,9 @@
 //   all read it.
 // - lightPath: the light's path toward the sun (6 growing steps from 10 m, each sampled at its
 //   middle, the first three with the view sample's detail, of the domes only the two largest sizes
-//   (gSizes); then three long steps through the large shapes): which way a face turns to the sun, the
-//   optical depth through clouds near by as the diffusion sees them (past the first three steps,
-//   from the sun map: sunMapAt); and along the same path through the large shapes alone, the optical
-//   depth through its own cloud and those beyond and how squarely the light came in, all smooth
-//   weights. sunScatter: the octaves and the diffusion, through the large shapes, fitted to a Monte
-//   Carlo of the medium (tools/light/), the diffusion falling slower with depth on whole clouds
-//   (DIFFUSE_FALL). The trace's header describes
-//   the lighting.
+//   (gSizes); then three long steps through the large shapes; past the first three steps other clouds
+//   come from the sun map: sunMapAt): the optical depth through the point's own cloud and through
+//   those beyond (sunTau: all of it). What it is for: chunks/lightgrid.wgsl, the clouds' light.
 
 import { DOME_CELLS, SUN_COL_N } from '../constants.js';
 
@@ -65,7 +59,6 @@ export const U_CLOUD = {
   smCA: 'vec4f',        // the same of its coarse level
   smCB: 'vec4f',
   smCV: 'vec4f',
-  litA: 'vec4f',        // the lit map (render/sunmap.js): render space along the sun's way and across it of its first edge, 1 / its extent each way
   domeOff: `vec4f[${DOME_CELLS.length}]`,   // the skin's dome tile at each of DOME_CELLS: where the render origin, turned, falls in it (cells), and the cell (m)
   detailOff: 'vec3f',   // the detail volume's lookup: the render origin, turned and wrapped
   sunDir: 'vec3f',

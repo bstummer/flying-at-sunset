@@ -6,8 +6,10 @@
 // GPU is done; tEnd(then): then(ms) gets the group's time when it is. Per frame, the groups' times
 // summed and the span from its first pass's start to its last pass's end (where passes overlap,
 // as on tile-based GPUs, the sum counts the overlap again: the span is the frame's GPU time):
-// onFrame (the benchmark), frames() and their smoothed spanMs and sumMs (render/resolution.js). ?cpuprof: their sums over a test run (window.__gpu,
-// tools/screenshot.js --profile).
+// onFrame (the benchmark), frames() and their smoothed spanMs and sumMs (render/resolution.js; a frame
+// with a group that is rare stays out of these: a bake of the light, hundreds of times a frame's work and
+// gone the next, had the clouds at two thirds of their resolution for seconds after it). ?cpuprof: their
+// sums over a test run (window.__gpu, tools/screenshot.js --profile).
 
 import { params } from '../core/params.js';
 import { device, enc, hooks, TIMESTAMPS } from './gpu.js';
@@ -35,7 +37,7 @@ export const gpuTimer = TIMESTAMPS ? (() => {
   const timer = {
     ms, sum, spanMs: 0, sumMs: 0,
     onFrame: null,   // called with each measured frame's GPU time, its groups summed, and its span (the benchmark)
-    begin(label) { cur = { label, q: -1 }; },
+    begin(label, rare = false) { cur = { label, rare, q: -1 }; },
     end(then) { if (cur) { cur.then = then; groups.push(cur); } cur = null; },
     // after the last pass of a frame: resolve its timestamps into a buffer to read
     resolve() {
@@ -67,8 +69,10 @@ export const gpuTimer = TIMESTAMPS ? (() => {
         const span = lo === null ? 0 : Number(hi - lo) / 1e6;
         if (span < 1e5) {
           if (frames.length < 240) frames.push([frameMs, span]);
-          timer.spanMs = timer.spanMs ? timer.spanMs * 0.85 + span * 0.15 : span;
-          timer.sumMs = timer.sumMs ? timer.sumMs * 0.85 + frameMs * 0.15 : frameMs;
+          if (!gs.some((g) => g.rare && g.q >= 0)) {
+            timer.spanMs = timer.spanMs ? timer.spanMs * 0.85 + span * 0.15 : span;
+            timer.sumMs = timer.sumMs ? timer.sumMs * 0.85 + frameMs * 0.15 : frameMs;
+          }
           if (timer.onFrame) timer.onFrame(frameMs, span);
         }
         buf.unmap();
@@ -83,5 +87,5 @@ export const gpuTimer = TIMESTAMPS ? (() => {
   };
   return timer;
 })() : null;
-export const tBegin = l => { if (gpuTimer) gpuTimer.begin(l); };
+export const tBegin = (l, rare) => { if (gpuTimer) gpuTimer.begin(l, rare); };
 export const tEnd = then => { if (gpuTimer) gpuTimer.end(then); };

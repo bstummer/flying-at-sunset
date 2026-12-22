@@ -1,18 +1,14 @@
-// The trace's light against the ground truth (tools/light/), on shapes of cloud lit by the sun alone:
+// The ground truth of the clouds' light (tools/light/), on shapes of cloud lit by the sun alone:
 // a flat top, slopes turned to the sun, a face square to it, walls lit from behind (a tower's shaded
 // side: what diffuses through), and balls (a tower, a billow) lit, edge-on and shaded. Per view, the
 // radiance per unit of sunlight from the Monte Carlo (mc.js) with a cloud's phase (g 0.85): all of it,
-// and what scattered more than once; with the trace's own phase (its single scattering's, more light
-// back toward the sun); and the trace's (model.js): all of it and past single scattering (its first
-// octave, with the exact optical depth), each against the cloud's. The trace's light was fitted to
-// these (sunScatter's DIFFUSE and powers, the octaves' lobes); isolated small balls are off by design
-// (the trace can't know how much cloud lies behind a billow; on a real cloud, a whole body). Views:
-// the heading from the sun's (0 toward it, 180 away), how far down (°).
+// and what scattered more than once. Views: the heading from the sun's (0 toward it, 180 away), how
+// far down (°).
 // Then the shade (shadeReference): the same shapes in colour under the sky the page computes
 // (sky.js), in another cloud's shadow or lit, beside a sunlit wall, folds between walls at 30–60°,
-// an overhang's underside over a sea lit or in shadow; and the trace's light with its sky light
-// (model.js, traceUnder), against it and, on the tops, each against the lit top seen the same way.
-// The trace's sky light was fitted to these (the openness, the sea's bounce, the view's angle).
+// an overhang's underside over a sea lit or in shadow; and on the tops, each against the lit top seen
+// the same way. (The clouds' light before the light grid was fitted to these numbers; the grid's was
+// held to the prototype's path tracer, which sees whole towers: prototype/README.md, step 5e.)
 //
 //   node tools/light/reference.js [--paths 100000] [--cases top,face] [--shade] [--fresh]
 // (--shade: the shade alone.) The Monte Carlo's results are kept in screenshots/light/reference.json
@@ -21,7 +17,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MEDIUM, PHASES, SUN, ball, fold, radiance, radianceUnder, slab, viewDir } from './mc.js';
-import { traceRadiance, traceUnder } from './model.js';
 import { loadSky } from './sky.js';
 import { sunColorAt } from '../../src/render/sun.js';
 
@@ -61,7 +56,7 @@ export function reference({ paths = PATHS, fresh = false, only = null } = {}) {
       let mc = cache[key];
       if (!mc || mc.paths < paths || mc.medium !== MEDIUM) {
         const all = radiance(s, v, { phase: PHASES.cloud, paths }), ss = radiance(s, v, { phase: PHASES.cloud, orders: 1, paths });
-        mc = cache[key] = { medium: MEDIUM, paths, L: all.L, err: all.err, ss: ss.L, trace: radiance(s, v, { phase: PHASES.trace, paths, seed: 2 }).L };
+        mc = cache[key] = { medium: MEDIUM, paths, L: all.L, err: all.err, ss: ss.L };
       }
       rows.push({ key, name: c.name, shape: s, v, ...mc, ms: mc.L - mc.ss });
     }
@@ -71,27 +66,23 @@ export function reference({ paths = PATHS, fresh = false, only = null } = {}) {
   return rows;
 }
 
-// the trace's single scattering: its first octave with the exact optical depth
-export const ssOnly = c => Math.exp(-c.tauExact) * c.ph[0] * c.pw;
-
 // The shade: shapes under the sky (sky.js, at the start's height) and beside sunlit cloud, in colour.
 // The sun lights a case (its colour at that height) or lies behind another cloud (null: in its
 // shadow); env: what a path leaving the shape meets (the sky; a sunlit wall standing on the side
 // away from the sun, 0–15° up over 120° around; under an overhang, the sea below, lit or itself in
-// shadow, as the Monte Carlo's own top sends it that way). seaLit: how much of the sea below the
-// trace takes as lit (its lit map's). The reference knows no absorption and no other light.
+// shadow, as the Monte Carlo's own top sends it that way). No absorption and no other light.
 const TOPV = [[0, 10], [0, 30], [90, 20], [180, 10], [180, 30], [0, 90]];
 const SHADE_CASES = [
-  { name: 'top lit', shape: slab([0, 1, 0], 800), sun: true, env: 'sky', seaLit: 1, views: TOPV },
-  { name: 'top in shadow', shape: slab([0, 1, 0], 800), sun: false, env: 'sky', seaLit: 0, views: TOPV },
-  { name: 'top in shadow, lit wall', shape: slab([0, 1, 0], 800), sun: false, env: 'wall', seaLit: 0, views: TOPV },
-  { name: 'fold in shadow', shape: fold(45, 1500), sun: false, env: 'sky', seaLit: 0, views: [[90, 30], [90, 60], [180, 60], [0, 60], [0, 90]] },
-  { name: 'fold 30° in shadow', shape: fold(30, 1500), sun: false, env: 'sky', seaLit: 0, views: [[90, 60], [0, 90]] },
-  { name: 'fold 60° in shadow', shape: fold(60, 1500), sun: false, env: 'sky', seaLit: 0, views: [[90, 70], [0, 90]] },
-  { name: 'belly, lit sea', shape: slab([0, -1, 0], 800), sun: true, env: 'sea lit', seaLit: 1, views: [[0, -30], [180, -30], [90, -60], [0, -90]] },
-  { name: 'belly, sea in shadow', shape: slab([0, -1, 0], 800), sun: true, env: 'sea shade', seaLit: 0, views: [[0, -30], [180, -30], [90, -60], [0, -90]] },
-  { name: 'face lit', shape: slab(SUN, 2000), sun: true, env: 'sky', seaLit: 1, views: [[180, 0], [135, 10]] },
-  { name: 'tower shade', shape: slab([0, 0, 1], 1500), sun: true, env: 'sky', seaLit: 1, views: [[0, 0], [0, 20]] },
+  { name: 'top lit', shape: slab([0, 1, 0], 800), sun: true, env: 'sky', views: TOPV },
+  { name: 'top in shadow', shape: slab([0, 1, 0], 800), sun: false, env: 'sky', views: TOPV },
+  { name: 'top in shadow, lit wall', shape: slab([0, 1, 0], 800), sun: false, env: 'wall', views: TOPV },
+  { name: 'fold in shadow', shape: fold(45, 1500), sun: false, env: 'sky', views: [[90, 30], [90, 60], [180, 60], [0, 60], [0, 90]] },
+  { name: 'fold 30° in shadow', shape: fold(30, 1500), sun: false, env: 'sky', views: [[90, 60], [0, 90]] },
+  { name: 'fold 60° in shadow', shape: fold(60, 1500), sun: false, env: 'sky', views: [[90, 70], [0, 90]] },
+  { name: 'belly, lit sea', shape: slab([0, -1, 0], 800), sun: true, env: 'sea lit', views: [[0, -30], [180, -30], [90, -60], [0, -90]] },
+  { name: 'belly, sea in shadow', shape: slab([0, -1, 0], 800), sun: true, env: 'sea shade', views: [[0, -30], [180, -30], [90, -60], [0, -90]] },
+  { name: 'face lit', shape: slab(SUN, 2000), sun: true, env: 'sky', views: [[180, 0], [135, 10]] },
+  { name: 'tower shade', shape: slab([0, 0, 1], 1500), sun: true, env: 'sky', views: [[0, 0], [0, 20]] },
 ];
 const SEA_DEPS = [2, 10, 30, 60, 90], SEA_AZS = [0, 45, 90, 135, 180];
 
@@ -122,23 +113,19 @@ export async function shadeReference({ paths = PATHS / 5, fresh = false, only = 
     'sea lit': w => w[1] < 0 ? seen(seaLit, w) : sky.radiance(w),
     'sea shade': w => w[1] < 0 ? seen(seaShade, w) : sky.radiance(w),
   };
-  // the trace's: the sky as the ambient buffer has it, the sea's bounce as render/frame.js makes it
-  const sea = sunColorAt(1500).map(x => x * SEA_ALBEDO * SUN[1] / Math.PI);
   const rows = [];
   for (const c of SHADE_CASES) {
     if (only && !only.includes(c.name)) continue;
     for (const [az, dep] of c.views) {
       const v = viewDir(az, dep), key = `${c.name} ${az}/${dep}`;
       const mc = run(key, c.shape, v, { sun: c.sun ? sun : null, env: ENV[c.env] });
-      const trace = traceUnder(c.shape, v, { sky: sky.amb, sea, seaLit: c.seaLit, dist: 1000, sun: c.sun ? sun : null });
-      rows.push({ key, name: c.name, view: `${az}/${dep}`, mc: mc.L, err: mc.err, trace });
+      rows.push({ key, name: c.name, view: `${az}/${dep}`, mc: mc.L, err: mc.err });
     }
   }
   mkdirSync(dirname(OUT_SHADE), { recursive: true });
   writeFileSync(OUT_SHADE, JSON.stringify(cache, null, 1));
   return { rows, sky, sun };
 }
-const SEA_ALBEDO = 0.89;
 const OUT_SHADE = join(dirname(OUT), 'shade.json');
 const mix = (a, b, t) => a + (b - a) * t;
 
@@ -146,25 +133,20 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const only = arg('cases', null)?.split(',');
   if (!process.argv.includes('--shade')) {
     const rows = reference({ fresh: process.argv.includes('--fresh'), only });
-    const f = x => x.toFixed(4).padStart(8), r2 = x => x.toFixed(2).padStart(6);
-    console.log('                    cloud (g 0.85)                trace phase   trace');
-    console.log('case          view     all ± err        past ss   all           all      /cloud   past ss  /cloud');
-    for (const r of rows) {
-      const all = traceRadiance(r.shape, r.v), ms = all - traceRadiance(r.shape, r.v, { light: ssOnly });
-      console.log(`${r.key.padEnd(20)} ${f(r.L)} ± ${(r.err / r.L * 100).toFixed(1).padStart(4)}%  ${f(r.ms)}  ${f(r.trace)}     ${f(all)} ${r2(all / r.L)}  ${f(ms)} ${r2(ms / r.ms)}`);
-    }
+    const f = x => x.toFixed(4).padStart(8);
+    console.log('case          view     all ± err        past the first scattering');
+    for (const r of rows) console.log(`${r.key.padEnd(20)} ${f(r.L)} ± ${(r.err / r.L * 100).toFixed(1).padStart(4)}%  ${f(r.ms)}`);
   }
   if (process.argv.includes('--shade') || !only) {
     const { rows, sky } = await shadeReference({ fresh: process.argv.includes('--fresh'), only });
     const lum = c => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
     const rgb = c => c.map(x => (x * 1000).toFixed(1).padStart(6)).join('');
     const litTop = Object.fromEntries(rows.filter(r => r.name === 'top lit').map(r => [r.view, r]));
-    console.log(`\nThe shade (×1000 per unit of sunlight; the sky at ${sky.camH.toFixed(0)} m, sky.js): the Monte Carlo and the trace (before its`);
-    console.log('saturation), each in rgb and luminance; the trace against it; and, on the tops, each against the lit top seen the same way');
-    console.log('case                      view        cloud (rgb)          lum  ± err        trace (rgb)        lum  /cloud   cloud/lit  trace/lit');
+    console.log(`\nThe shade (×1000 per unit of sunlight; the sky at ${sky.camH.toFixed(0)} m, sky.js), in rgb and luminance; the tops against the lit top seen the same way`);
+    console.log('case                      view        rgb                  lum  ± err   /lit');
     for (const r of rows) {
-      const l = litTop[r.view], shareM = l && r.name.startsWith('top') ? (lum(r.mc) / lum(l.mc) * 100).toFixed(0).padStart(5) + '%' : '', shareT = l && r.name.startsWith('top') ? (lum(r.trace) / lum(l.trace) * 100).toFixed(0).padStart(5) + '%' : '';
-      console.log(`${r.name.padEnd(25)} ${r.view.padEnd(8)} ${rgb(r.mc)} ${(lum(r.mc) * 1000).toFixed(2).padStart(7)} ${(lum(r.err) / lum(r.mc) * 100).toFixed(1).padStart(4)}%   ${rgb(r.trace)} ${(lum(r.trace) * 1000).toFixed(2).padStart(7)} ${(lum(r.trace) / lum(r.mc)).toFixed(2).padStart(6)}   ${shareM.padStart(8)}   ${shareT.padStart(8)}`);
+      const l = litTop[r.view], share = l && r.name.startsWith('top') ? (lum(r.mc) / lum(l.mc) * 100).toFixed(0).padStart(5) + '%' : '';
+      console.log(`${r.name.padEnd(25)} ${r.view.padEnd(8)} ${rgb(r.mc)} ${(lum(r.mc) * 1000).toFixed(2).padStart(7)} ${(lum(r.err) / lum(r.mc) * 100).toFixed(1).padStart(4)}%  ${share}`);
     }
   }
 }

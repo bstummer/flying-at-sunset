@@ -76,20 +76,20 @@ fn shadowAt(sp: vec4f) -> f32 {
   let vdl = pow(saturate(dot(-V, u.sunDir)), 3.0);           // looking toward the sun
   let wrapT = saturate(0.5 - NL) * vdl;                       // grazing / backlit sheets still glow
   col += albedo * transCol * sunC * (back * 0.55 + wrapT * 1.1) * layer / (thick * PI);
-  // the sky's and the sea's light; inside cloud the glowing mist's, from all around but more from
-  // the sun's side and above (0.4–1.2 of its radiance: evenly lit, the paper was the mist's colour, a
-  // ghost)
+  // the sky's and the sea's light; inside cloud the glowing mist's, more from the sun's side and above, and
+  // far less of it than there is (0–0.42 of its radiance: as physics has it, white paper lit from all
+  // round is the mist's own colour, a ghost)
   let inC = saturate(max(mist.x, mist.y) / 0.008);
-  let mistOn = mistL * (0.8 + 0.4 * dot(N, normalize(u.sunDir + vec3f(0.0, 0.6, 0.0))));
+  let mistOn = bProbe.mistAll.rgb * max(0.18 + 0.24 * dot(N, normalize(u.sunDir + vec3f(0.0, 0.6, 0.0))), 0.0);
   col += albedo * mix(skyOn(N), mistOn, inC);
   // faint sheen at grazing angles
   let H = normalize(V + u.sunDir);
   let spec = pow(max(dot(N, H), 0.0), 24.0) * 0.06 * max(NL, 0.0);
   col += sunC * spec * layer;
-  // mist between the camera and the bird when flying through cloud: 0.4 of what lies there (4 m of
+  // mist between the camera and the bird when flying through cloud: 0.25 of what lies there (4 m of
   // a cloud's core hid the bird's facets; beautiful wins)
   let dist = length(v.wpos);
-  let tm = exp(-mist.x * dist * 0.4);
+  let tm = exp(-mist.x * dist * 0.25);
   col = col * tm + mistL * (1.0 - tm);
   return vec4f(col, 1.0);
 }

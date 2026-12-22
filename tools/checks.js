@@ -29,6 +29,7 @@ export const CHECKS = [
   { name: 'reproducible', what: 'a capture renders the same, byte for byte, every time, and handing over more frames changes it not at all', run: checkReproducible },
   { name: 'out-of-memory', what: 'GPU memory running out for what never changes, at start, on a resize and for good: the page says so, retries smaller, keeps running, or says so', run: checkOutOfMemory },
   { name: 'volumes', what: 'the baked world volumes: no NaNs, no cloud cut off at a volume\'s ceiling, sound column maps, the sun map baked, within 0..1 and its second channel the root of its first', run: checkVolumes },
+  { name: 'light', what: 'the light grid: every level baked, its light finite and in bounds, the levels alike where they hold the same clouds', run: checkLight },
   { name: 'pointer-and-keys', what: 'the pointer leaving levels out; Cmd/Ctrl shortcuts don\'t steer; Meta clears held keys; P logs the moment\'s pose as a view', run: checkPointerAndKeys },
   { name: 'errors', what: 'the tools hear what nothing on screen shows: a WebGPU validation error, a lost device', run: checkErrors },
   { name: 'player', what: 'as a visitor sees it: the canvas fades in, the steering hint comes and goes, on a desktop, a phone, with ?debug and after a 12 s frame', run: checkPlayer, alone: true },
@@ -744,6 +745,64 @@ async function checkVolumes(browser, { fail, note, problems }) {
       if (r.columns?.sunk) fail(`${name}: in ${r.columns.sunk} columns the heaps lower the sea instead of raising it`);
     }
     note(`sea surface from ${Math.min(res.L0.columns.lowest, res.L1.columns.lowest, res.L2.columns.lowest).toFixed(0)} m; no NaNs, nothing at a ceiling`);
+  } finally {
+    await done();
+  }
+}
+
+// The light grid's levels (render/lightgrid.js), each a solve of its own over cells twice the last one's: finite, and no
+// darker than nothing; the light toward the sun a share; and a level against the next where both hold the same air, in
+// open air over the sea and in cloud: eight of its cells against the one they fill.
+async function checkLight(browser, { fail, note, problems }) {
+  const { page, done } = await openPage(browser, problems, { viewport: { width: 200, height: 120 } });
+  try {
+    await page.goto(pageUrl({ test: '', frames: '2', w: '160', h: '90' }));
+    await until(page, () => window.__done || window.__error);
+    const res = await page.evaluate(async () => {
+      const D = window.__debug, t = D.T.light, nx = t.w, nz = t.h, levels = [];
+      const lum = (v, p) => 0.2126 * v[p] + 0.7152 * v[p + 1] + 0.0722 * v[p + 2];
+      for (const g of D.LIGHT) {
+        const v = await D.readTexture(t, g.L0, g.NY), r = { cell: g.h, baked: g.valid, bad: 0, dark: 0, share: 0, lit: 0 };
+        for (let p = 0; p < v.length; p += 4) {
+          for (let c = 0; c < 4; c++) if (!Number.isFinite(v[p + c])) r.bad++;
+          if (Math.min(v[p], v[p + 1], v[p + 2]) < 0) r.dark++;
+          if (v[p + 3] < 0 || v[p + 3] > 1.001) r.share++;
+          if (lum(v, p) > 0) r.lit++;
+        }
+        r.lit /= v.length / 4;
+        levels.push({ g, v, r });
+      }
+      const pairs = [];
+      for (let k = 0; k + 1 < levels.length; k++) {
+        const a = levels[k], b = levels[k + 1], off = [];
+        for (let j = 0; j < nz; j++) for (let y = 0; y < b.g.NY; y++) for (let i = 0; i < nx; i++) {
+          // (the first of the eight: the levels' cells start on the same lattice)
+          const x = (i + b.g.I0) * 2 - a.g.I0, z = (j + b.g.J0) * 2 - a.g.J0, h = Math.round((y + b.g.K0) * 2 - a.g.K0);
+          if (x < 8 || z < 8 || h < 0 || x > nx - 10 || z > nz - 10 || h + 1 >= a.g.NY) continue;
+          let L = 0;
+          for (let c = 0; c < 8; c++) L += lum(a.v, (((h + (c >> 2)) * nz + z + ((c >> 1) & 1)) * nx + x + (c & 1)) * 4) / 8;
+          let M = lum(b.v, ((y * nz + j) * nx + i) * 4);
+          // (less the share of itself a level's light runs too high, as it is taken: chunks/lightgrid.wgsl)
+          L *= 1 - a.g.miss[2]; M *= 1 - b.g.miss[2];
+          if (L > 0 && M > 0) off.push(Math.log2(M / L));
+        }
+        off.sort((p, q) => p - q);
+        const at = (q) => off[Math.floor(off.length * q)];
+        pairs.push({ n: off.length, low: at(0.05), median: at(0.5), high: at(0.95) });
+      }
+      return { levels: levels.map((l) => l.r), pairs };
+    });
+    for (const r of res.levels) {
+      if (!r.baked) fail(`the ${r.cell} m cells are not baked after the first frame`);
+      if (r.bad) fail(`the ${r.cell} m cells: ${r.bad} values that are not finite`);
+      if (r.dark) fail(`the ${r.cell} m cells: ${r.dark} with less light than none`);
+      if (r.share) fail(`the ${r.cell} m cells: ${r.share} with a share of the sunlight outside 0..1`);
+      if (r.lit < 0.5) fail(`the ${r.cell} m cells: only ${(r.lit * 100).toFixed(0)}% have any light`);
+    }
+    res.pairs.forEach((p, k) => {
+      if (!(Math.abs(p.median) < 0.5 && p.low > -1.5 && p.high < 1.15)) fail(`the ${res.levels[k + 1].cell} m cells' light is not the ${res.levels[k].cell} m cells': ${p.median?.toFixed(2)} stops off at the median, ${p.low?.toFixed(2)} to ${p.high?.toFixed(2)} for nine tenths`);
+    });
+    note(`lit cells ${res.levels.map((r) => `${(r.lit * 100).toFixed(0)}%`).join(', ')}; a level against the next, apart by (stops: median, 5 to 95%): ${res.pairs.map((p) => `${p.median?.toFixed(2)}, ${p.low?.toFixed(2)} to ${p.high?.toFixed(2)}`).join('; ')}`);
   } finally {
     await done();
   }
