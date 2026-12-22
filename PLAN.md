@@ -24,9 +24,9 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
   it: [prototype/README.md](prototype/README.md).
 
-**The look to aim for**: the frames `prototype/renders/best-*` and the author's twenty photographs of real
-cumulus (five in `prototype/refphotos/`, all in `screenshots/refphotos/` on the author's machine, listed in
-the archive). What the photographs share:
+**The look to aim for**: the frames in [reference/renders/](reference/renders/README.md) and the author's
+twenty photographs of real cumulus (five in [reference/photos/](reference/photos/README.md), all in
+`screenshots/refphotos/` on the author's machine, listed in the archive). What the photographs share:
 - several turrets of clearly different heights and girths, some leaning, with dark clefts reaching well down;
 - big billows carrying smaller ones over three or four sizes, knobbly at the tops, smoother below;
 - crisp crowns beside flanks and bases that fray and dissolve, with scraps beside them;
@@ -65,7 +65,8 @@ An order that made sense when written; change it freely.
 Taste and scope, in force until the author says otherwise (those in CLAUDE.md are not repeated):
 
 - The sun stays at 7° (2026-12-01).
-- The engine should look like the prototype's `best-*` frames, not its `target-*` ones (2026-12-21).
+- The engine should look like the frames in `reference/renders/`, not like the prototype's `target-*` ones
+  (2026-12-21).
 - GPU memory may be spent generously, scaled to the device (2026-12-01).
 - Not worth their cost or not missed: silver linings on far towers (2026-11-23), finer shreds near the
   camera (2026-11-26). No lower start (2026-11-26). Other seeds' starts don't matter (2026-11-24).

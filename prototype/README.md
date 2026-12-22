@@ -33,7 +33,7 @@ put it ahead of Disney's (5.5 real and 6.8 beautiful against 4.6 and 5.5), and t
 size the piece shows it, it can pass as real (2026-11-30). The target is real and beautiful, not
 Disney's: reviews from here judge against the photographs, nothing labelled real (the archived plan). What they still find: against the light an even bright stroke round every outline; too little
 relief between the domes; knobs of one size spread evenly; walls, boxes and pillars in some
-groups; every edge equally crisp. This cloud's frames are kept in [renders/](renders/), tracked:
+groups; every edge equally crisp. This cloud's frames are kept in [reference/renders/](../reference/renders/), tracked:
 **the engine should look like them, not like the target's frames** (the author, 2026-12-21).
 
 **The look.** The surface renderer, in which every shape round was judged, reads as plaster beside
@@ -127,7 +127,7 @@ first.
    and without, beside the engine's own frames in a blind review. If the recipe doesn't beat the
    engine on the world's own towers, stop and rethink before porting; if it does, these are the
    frames each piece is held to (`tools/like.mjs`, crops). (The look the engine aims at is the best
-   cloud's, not the target's: the author, 2026-12-21, `renders/`.)
+   cloud's, not the target's: the author, 2026-12-21, `reference/renders/`.)
    **The target: done** (2026-12-03; `out/target/`: the sheet, the review and its key; how to make
    it again under Commands). The nearest tall tower of the survey of seeds 7 and 3 (rising 9 and
    11.3 km), from 10 to 12 km off its axis (6.5 to 7 km off its face) and from 40 to 41 km, the sun
@@ -712,7 +712,7 @@ first.
      **e.3, the shade: done** (2026-12-21; the variants' frames `e3-<name>`, their sheets, scripts and
      both reviews' results in `screenshots/session-tools/e3/`, the keys `screenshots/keys/e3r1-key.txt`
      and `e3r2-key.txt`; the reviews' frames `e-e3b-*` (e.2), `e-e3X-*`, `e-e3Z2-*`, `e-e3W1-*`,
-     `e-e3W2-*`). The look aimed at is the best cloud's frames, `renders/best-*` (the author, the same
+     `e-e3W2-*`). The look aimed at is the best cloud's frames, `reference/renders/best-*` (the author, the same
      day); the reviews had them beside the photographs, as renders of that look.
      - **Against the path tracer at `tower`** (a like-for-like of its own: the view's tower 18 km off
        and its sea, much of it in shade, `out/like-e3t/`; `tools/like.mjs` now measures the texture,
@@ -783,7 +783,7 @@ first.
      dome, the phase function), the rest the grid's, trilinear, and the path ends. Paths that meet
      the sea first take the exact frame's light. The grid's light leaves toward the camera evenly
      (`iso`), or weighted by the phase function's first moment (`p1`), or by half of it (`p1h`). The
-     best cloud (seed 5) against its exact frames, `renders/best-s5-*` (the against-the-light one
+     best cloud (seed 5) against its exact frames, `reference/renders/best-s5-*` (the against-the-light one
      traced again at 128 m cells, 256 samples):
      - **128 m (the engine's near cells): the look holds** in all three views. Developed at 10, the
        cloud's pixels lie 2.6 (sun beside), 3.3 (behind) and 1.9 (against) levels from the exact
@@ -1022,9 +1022,8 @@ disney/               fetch Disney's cloud data, read its VDB into a density vol
 engine/               the piece's world for this bench: its towers as blobs, its sea as a height texture, a view of the
                       piece with its camera and its frame of linear light (capture.mjs), a tower taken out and a
                       generated cloud in its place (swap.mjs: the mass test)
-renders/              a few key frames copied out of out/, tracked: the best cloud, the look the engine aims at, and the
-                      target's recipe frames, which are not (its README)
-refphotos/            five of the author's reference photographs, tracked, with their credits (its README)
+renders/              the target's recipe frames, tracked: a record of one test, not the look to aim for (its README; the
+                      best cloud's frames and the author's photographs are in reference/, at the repo's root)
 data/, out/           the downloaded data and everything rendered (git-ignored)
 ```
 
