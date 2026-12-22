@@ -1,4 +1,6 @@
-# On every push, to any branch, verify the piece (tests, build, check, screenshots, checks). And:
+# On every push, to any branch, verify what a runner without a GPU can (npm run verify:ci: tests,
+# build, check, and that the page draws, by one view). The rest, every view with its light and the
+# checks, is npm run verify's on a computer with a GPU, before a push to main. And:
 #   - on main, once verify passes, update the rolling "latest" release, whose asset is
 #     always main's newest verified build,
 #     https://github.com/bstummer/flying-at-sunset/releases/latest/download/flying-at-sunset.html,
@@ -42,9 +44,8 @@ jobs:
     # runner image could break verify, and with it publishing, unannounced. Move up on purpose.
     # (The browser doesn't depend on it: every release gets the same Chromium build.)
     runs-on: ubuntu-24.04
-    # SwiftShader draws every pixel on the CPU, and each view's first frame bakes the world.
-    # Verify's limit below, and room for the uploads.
-    timeout-minutes: 70
+    # Verify's limit below, and room for the installs and the uploads.
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -59,21 +60,20 @@ jobs:
       - run: npm ci
       - run: npx playwright install-deps chromium
 
-      # npm run verify with small stills and without the views' measurements (package.json):
-      # they only warn, so they can't stop a publish, and they would take most of the run. CI
-      # runners have no GPU, so it renders with SwiftShader, which draws every pixel on the CPU.
-      # Every check that can fail still runs. The step's own limit, under the job's, keeps the
-      # uploads below running when it is too slow: a timed-out step is a failed one. Verify took
-      # 20 minutes on a fast runner and 27 on a slow one (November 2026; runners differ by half),
-      # and over 30 once the far clipmap level held every heap; by leg 12, 33 minutes on one
-      # runner and over 45 on a slower one (each view 70 s against 95): about twice that.
+      # The tests, the build, the check, and one small still, of the start, without the light grid
+      # (package.json). CI runners have no GPU, so SwiftShader draws it on the CPU: the page starts,
+      # every shader compiles, a frame is drawn, and no error or network request is heard. All 25
+      # views and the checks baked the world 52 times and outgrew an hour in December 2026, and the
+      # light grid takes SwiftShader tens of minutes a page. This takes 4 minutes on 4 threads of
+      # the author's laptop; runners differ by half. The step's own limit, under the job's, keeps
+      # the uploads below running when it is too slow: a timed-out step is a failed one.
       - run: npm run verify:ci
-        timeout-minutes: 60
+        timeout-minutes: 20
 
       # Screenshots for review: a run that failed or timed out keeps them all for two weeks,
-      # to see why; one that passed keeps the views, the contact sheet, info.json and what the
-      # checks wrote (benchmark.txt, the streaming images) for a week. A capture of the commit
-      # on SwiftShader is CI's byte for byte (CLAUDE.md §4).
+      # to see why; one that passed keeps the still, the contact sheet and info.json for a week.
+      # They show that the page draws, not its light. The same capture of the commit on
+      # SwiftShader is CI's byte for byte (CLAUDE.md §4).
       - name: Upload screenshots of a failed run
         if: failure() || cancelled()
         uses: actions/upload-artifact@v7
@@ -90,7 +90,6 @@ jobs:
           path: |
             screenshots/*/*.png
             screenshots/*/info.json
-            screenshots/*/checks/
           retention-days: 7
 
       - name: Upload the page for the release job

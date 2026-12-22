@@ -15,7 +15,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const BUILT_HTML = join(ROOT, 'dist', 'index.html');
 // A page that draws no frame for this long has stopped. SwiftShader's first frame bakes the whole
-// world: under a minute for a page alone, a few with others beside it.
+// world: 1.5 to 2 minutes for a page alone without the light grid (?nogrid); with it tens of minutes,
+// so there it always counts as stopped.
 export const STALL_MS = 300_000;
 
 // The Chromium build the tools run, always headless (headed, its window can clip the user's real

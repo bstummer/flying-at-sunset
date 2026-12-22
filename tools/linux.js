@@ -4,7 +4,8 @@
 //
 //   node tools/linux.js npm run verify:ci          (verify as CI runs it)
 //   node tools/linux.js node tools/screenshot.js --gl swiftshader --size 320x180 --frames 8 \
-//     --no-measurements --views start,tower
+//     --no-measurements --query nogrid --views start,tower
+//     (without the light grid: its bake takes SwiftShader tens of minutes)
 //
 // Needs Docker, running. The image is built on first use, and again when the Dockerfile or
 // package-lock.json's Playwright changes (it installs that version's system libraries).

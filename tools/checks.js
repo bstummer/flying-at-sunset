@@ -101,7 +101,7 @@ async function checkPlayer(browser, { fail, note, problems }) {
     { label: 'desktop', options: { viewport: { width: 640, height: 360 } }, params: {}, hint: /^Move the mouse to steer/ },
     { label: 'desktop ?debug', options: { viewport: { width: 640, height: 360 } }, params: { debug: '' }, hint: /^Move the mouse to steer/, stats: true },
     { label: 'phone', options: { viewport: { width: 300, height: 600 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, params: {}, hint: /^Touch and drag to steer/ },
-    // a slow device (as SwiftShader on CI): the frames after the bird shows take long, here one 12 s
+    // a slow device (as SwiftShader): the frames after the bird shows take long, here one 12 s
     { label: 'a 12 s frame', options: { viewport: { width: 640, height: 360 } }, params: {}, hint: /^Move the mouse to steer/, stall: 12 },
   ];
   for (const v of variants) {
@@ -686,7 +686,7 @@ export function difference(a, b) {
 // can't keep it there level: its speed set past it each frame, the flight clamps it) for
 // TOP_SPEED_S, about 18 km, two patches on: each must come before the bird reaches the edge of the
 // last, or the page grows the world's cells itself (a stall). Where frames come further apart than
-// the flight's longest step (0.1 s: SwiftShader, CI's), the bird flies too little in that time for
+// the flight's longest step (0.1 s: SwiftShader), the bird flies too little in that time for
 // the check to judge the patches' lead: after its first PEEK_S it says so, and holds the page only to
 // never growing cells.
 const TOP_SPEED_S = 100, PEEK_S = 20, FLIGHT_STEP_MS = 100;

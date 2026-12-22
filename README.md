@@ -114,16 +114,16 @@ Requires Node 22.12+.
 ```sh
 npm install      # also downloads the Chromium the tools run, headless
 npm run dev      # dev server, reloading on every edit
-npm run verify   # tests, build, checks and screenshots: run before every push
+npm run verify   # tests, build, checks and screenshots, on a GPU: run before every push
 ```
 
 On a fresh Linux machine, also run `npx playwright install-deps chromium` once (it installs system
-libraries with apt, so it needs root or sudo). On a machine without a GPU, `npm run verify:ci` verifies
-as CI does, with SwiftShader, which WebGPU has on Linux only: on Windows or macOS, run it in a Linux
-container with Docker, `node tools/linux.js npm run verify:ci`; its screenshots match CI's, but
-for a stray pixel a level off.
+libraries with apt, so it needs root or sudo). Without a GPU, `npm run verify:ci` does what
+CI does: the tests, the build, and one small view, drawn on the CPU without the clouds' full light, to
+see that the page works. It uses SwiftShader, which WebGPU has on Linux only: on Windows or macOS, run
+it in a Linux container with Docker, `node tools/linux.js npm run verify:ci`.
 
-The build is `dist/index.html`. GitHub Actions verifies every push that changes more than Markdown.
-`main`'s, once verified, is deployed to Pages and published as the download above; every other
+The build is `dist/index.html`. GitHub Actions runs `verify:ci` on every push that changes more than
+Markdown. `main`'s, once it passes, is deployed to Pages and published as the download above; every other
 branch's goes up at once, unverified, at `https://bstummer.github.io/flying-at-sunset/<branch>/`. [CLAUDE.md](CLAUDE.md) holds the project's
 rules, architecture and workflow; [PLAN.md](PLAN.md) where the piece stands and what is still open.

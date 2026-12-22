@@ -69,11 +69,12 @@ What the author keeps coming back to (what the result should be; how to get ther
 ## 2. Hard rules
 
 - **The output is one file**: `dist/index.html`, with all JS and CSS inlined, working when opened via
-  `file://` and from any static server. It is never committed: CI builds and verifies it on every push,
+  `file://` and from any static server. It is never committed: CI builds it on every push,
   to any branch (a push that changes only Markdown runs nothing), and publishes it
   (`.github/workflows/deploy.yml`). Pushing to `main` publishes the
   piece, at the site's root (https://bstummer.github.io/flying-at-sunset/) and as the download, once it
-  passes verify; any other branch goes up at once, unverified, at `/<branch>/`. `./index.html` is the
+  passes `verify:ci` (§3), which sees only that the page draws: run `npm run verify` on a GPU before
+  that push. Any other branch goes up at once, unverified, at `/<branch>/`. `./index.html` is the
   source template.
 - **No assets and no runtime network access.** No fetch, XHR, WebSocket, CDN or font links, no image
   or model files. `npm run check` enforces this, and the screenshot tool fails on any network request.
@@ -105,7 +106,7 @@ What the author keeps coming back to (what the result should be; how to get ther
 | `npm run check` | `tools/check-build.js`: one self-contained file within the size budget, and the `src/` lint. |
 | `npm run shot -- [args]` | Builds, then `tools/screenshot.js`: a PNG per view of `tools/views.js`, `contact-sheet.png` and `info.json` in `screenshots/<label>/`, and per view its measurements in `<label>/<view>/` (`tools/measure.js`): `banding.png` and the share of the frame in visible bands, zoomed `crop-*.png`, `shimmer.png` and the share that flickers while nothing moves, `grain.png` and the share where the flight (the motion strip's frames) differs from itself rendered with other jitter (the grain the history can't average in motion, over the frame and each crop), `motion.png` (the flight on from the still, a strip of frames) and the share of pixels that change along it; the still's tone (the share under luma 96 and over 200, the colour of its darkest third and its brightest tenth) and each crop's texture (its contrast octave by octave). Measurements past their limits warn (the tone, the texture and the motion have none yet: they guard, from rows the author has approved). Fails on any console, page or WebGPU error, network request or timeout. |
 | `npm run verify` | test + build + check + shot with `--checks` (`tools/checks.js`: streaming, the domes kept ahead of the bird at top speed, flight, steering, captures that repeat byte for byte, running out of GPU memory, the baked volumes, the light grid, pointer and keys, errors the tools must hear, what a visitor sees, the benchmark). Args after `--` go to the capture (`npm run verify -- --size 640x360`). On the NVIDIA laptop the views take ~13 min, the checks some minutes more. **The definition-of-done command.** |
-| `npm run verify:ci` | verify as CI runs it: SwiftShader, 320×180, 8 frames, no measurements. The one to run without a GPU (cloud sessions; `node tools/linux.js npm run verify:ci` on Windows and macOS). |
+| `npm run verify:ci` | What CI runs, without a GPU: test + build + check, then the `start` view alone on SwiftShader (320×180, 8 frames, no measurements) without the light grid (`?nogrid`, §7): the page starts, every shader compiles, a frame is drawn, no error or network request. Not the light, the other views or the checks: those are `npm run verify`'s. ~4 min on 4 threads (`node tools/linux.js npm run verify:ci` on Windows and macOS). |
 | `node tools/screenshot.js --compare A B [--views a,b]` | Before/after sheet `screenshots/compare/A_vs_B.png` with a diff column, per view how many pixels differ and how the measurements changed, and for each view that changed `compare/A_vs_B/<view>.png`: A, B and the diff at full size, then the view's crops zoomed. |
 | `node tools/checks.js [names]` | The behaviour checks alone (`streaming top-speed flight steering reproducible out-of-memory volumes light pointer-and-keys errors player benchmark`), writing into `screenshots/checks/`. |
 | `node tools/cost.js [--against HEAD] [--views a,b] [--frames 200] [--rounds 3]` | What a change costs the GPU: the working tree's build against another commit's (built in a temporary git worktree), interleaved A B B A A B, a view at a time, with `?cpuprof`; per view and pass the totals, the change and each side's spread (a change within it is noise), every run in `screenshots/cost/<label>.json`. After committing a change, `--against HEAD~1`. About 6 minutes for the six default views on a desktop GPU. The same build against itself reads the trace within 0–2%: a change past ~3% is real (`world` and `sunmap` swing far more: the first frame's bakes). |
@@ -150,11 +151,13 @@ the clipmap levels' large shapes disagree over boxes: the top surface, the heaps
 level baked on the CPU as the GPU bakes it). Images go to `screenshots/world/`.
 
 **Cloud sessions** run in Linux with no GPU and no display: run `npm ci`, then once per machine
-`npx playwright install-deps chromium` (needs root). Captures fall back to SwiftShader: slow (a 320×180
-view takes 30–60 s, mostly its first frame's world bake), and only relative timings mean anything. Use
-CI's settings there: `npm run verify:ci`, and captures with `--gl swiftshader --size 320x180 --frames 8
---no-measurements`; measure only the views a change touches (`--views a,b`, measurements on). The
-images reach the author through CI's `screenshots` artifact, or copied out of the session.
+`npx playwright install-deps chromium` (needs root). Captures fall back to SwiftShader, where the light
+grid's bake takes a page tens of minutes (the tools give up after 5 without a frame): run `npm run
+verify:ci`, and captures with `--gl swiftshader --size 320x180 --frames 8 --no-measurements --query
+nogrid` (a view takes 1.5–2 min, mostly its first frame's world bake), of the views a change touches
+(`--views a,b`). They show shapes and framing, not the clouds' light, and the checks don't run there: say
+so, and leave both to `npm run verify` on the author's laptop. Copy the images out of the session: CI's
+`screenshots` artifact holds only `start`.
 
 ## 4. Visual workflow
 
@@ -177,9 +180,9 @@ For every change that can affect pixels:
   commit's look comes back the same way: build it in a git worktree and capture it with the same args.
 - Compare only captures from the **same backend** (WebGPU adapter and Chromium build): a GPU and
   SwiftShader differ everywhere, and on Windows so do DXC and FXC (the tools' compiler before
-  2026-11-23: older captures there are another backend's). CI's are SwiftShader's (`npm run verify:ci`: 320×180, 8 frames). On
-  Windows and macOS those come from `node tools/linux.js node tools/screenshot.js --gl swiftshader --size
-  320x180 --frames 8 --no-measurements --label ...`, the same as CI's while `package-lock.json`
+  2026-11-23: older captures there are another backend's). CI's still is SwiftShader's (`npm run verify:ci`: 320×180, 8 frames, `?nogrid`). On
+  Windows and macOS it comes from `node tools/linux.js node tools/screenshot.js --views start --query nogrid
+  --gl swiftshader --size 320x180 --frames 8 --no-measurements --label ...`, the same as CI's while `package-lock.json`
   pins the same Playwright, and with it the same Chromium, but for a stray pixel a level off
   (SwiftShader compiles for the CPU it runs on: compare the container's with the container's).
 - For a lighting or post tunable with a URL parameter (§7), try values before editing: `--query
@@ -336,6 +339,7 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?view=1..5` | cloud transmittance, raw cloud light, depth, sun rays, bloom |
 | `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, then the lighting: the sun's first scattering, the rest of the light, that rest with the light grid baked by the sky's light alone |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
+| `?nogrid` | with `?test`: no light grid; the clouds are lit by the formula for what lies past its last level (the wrong light, but a frame a software GPU can draw: CI's) |
 | `?nobird` | the world without the bird: the prototype's frames of the piece, set beside its path tracer's (`prototype/engine/capture.mjs`) |
 | `?sun=D` | the sun's height in degrees (default 7) |
 | `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
@@ -406,8 +410,8 @@ timestamp queries: `render/bakescale.js`), and the light grid is baked in slices
 
 ## 10. Definition of done
 
-- `npm run verify` passes (without a GPU: `npm run verify:ci`): tests, build, check, screenshots and
-  checks with zero console, page or WebGPU errors.
+- `npm run verify` passes: tests, build, check, screenshots and checks with zero console, page or WebGPU
+  errors. Without a GPU `npm run verify:ci` does, and the handover says that the rest hasn't run.
 - A change that can touch the flight has identical flight logs (`tools/flights.js --compare`), or says
   how and why they differ.
 - New or changed pure logic has tests; a world change keeps the invariants, and a deliberate one is
@@ -438,8 +442,8 @@ What tends to help:
 
 When handing over, say what changed, what still falls short (what got worse too), what it costs, and
 what you couldn't judge: you see still images only, so motion, the feel of the flight and speed on real
-hardware are for the author's eyes. Make sure they can open the images (from a cloud session: CI's
-`screenshots` artifact, or copied out). A pushed branch's preview is at
+hardware are for the author's eyes. Make sure they can open the images (from a cloud session: copied
+out). A pushed branch's preview is at
 `https://bstummer.github.io/flying-at-sunset/<branch>/`, with `?bench` there to measure it.
 
 Ask when a new dependency looks necessary, when the frame rate can't be held, or when a choice is

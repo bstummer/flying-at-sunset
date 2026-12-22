@@ -105,6 +105,8 @@ const gpuDone = () => device.queue.onSubmittedWorkDone().then(() => performance.
 // frame's step (s); spent: what the world's bakes take of this frame (ms). Returns what the slice should take of the
 // NVIDIA laptop's GPU (ms: frame.js hands it to LIGHT_BAKES with what it took).
 export function refreshLightGrid(camPos, O, common, camH, dt, spent) {
+  // (?nogrid: no level is ever valid, and all of it is lit as what lies past the last one, by LG_PAST)
+  if (params.nogrid) return 0;
   const first = LIGHT.filter((g) => !g.valid && settled(g));
   if (first.length) {
     job = null;   // (they share the solve's buffers)

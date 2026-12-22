@@ -36,8 +36,8 @@ twenty photographs of real cumulus (five in [reference/photos/](reference/photos
 
 An order that made sense when written; change it freely.
 
-1. **Before the next push of code**: try `verify:ci` in the Linux container. It took 33 to 45 of CI's 60
-   minutes before the light grid, whose cost on SwiftShader is unknown.
+1. **Before a push to `main`**: `npm run verify` on the laptop's GPU. CI draws only `start`, without the light
+   grid (the author, 2026-12-22): the light grid takes SwiftShader tens of minutes a page.
 2. **Weaker computers.** Integrated graphics is the target and has never been measured: ask the author for
    `?bench` on one. At stake: about 430 MB of GPU memory at the start (the light grid 291 of it), and all
    four light levels baked before the first frame (1.8 s on the NVIDIA laptop).

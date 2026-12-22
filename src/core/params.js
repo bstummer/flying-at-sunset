@@ -28,7 +28,8 @@
 //              core/capture.js; w (960), h (540), scale (0.5): render/targets.js; closeup
 //              (right,up,forward): flight/camera.js; cpuprof: render/timing.js; jit (0: the frame
 //              the jitter sequences start at, render/frame.js: two renders of one flight that
-//              differ only in their noise, tools/measure.js)
+//              differ only in their noise, tools/measure.js); nogrid (no light grid, whose bake takes
+//              a software GPU, CI's, tens of minutes: render/lightgrid.js)
 
 const flag = { flag: true };
 const text = { read: (raw) => raw, kind: 'text' };
@@ -59,7 +60,7 @@ export const PARAMS = {
   dt: number(0, 1), frames: number(1, 1e6, { whole: true }), keep: number(1, 1000, { whole: true }),
   every: number(1, 1000, { whole: true }), freeze: flag, log: flag, live: flag, script: text,
   w: number(1, 8192, { whole: true }), h: number(1, 8192, { whole: true }), scale: number(0.01, 1),
-  closeup: numbers(3, 3), cpuprof: flag, jit: number(0, 1023, { whole: true }),
+  closeup: numbers(3, 3), cpuprof: flag, jit: number(0, 1023, { whole: true }), nogrid: flag,
 };
 
 export function parseParams(search) {
@@ -75,6 +76,7 @@ export function parseParams(search) {
   for (const name of new Set(q.keys())) if (!Object.hasOwn(PARAMS, name)) out.errors.push(`?${name}: no such URL parameter`);
   out.bench &&= !out.test;
   out.debug &&= !out.test;
+  out.nogrid &&= out.test;
   return out;
 }
 

@@ -16,7 +16,7 @@
     "shot": "npm run build && node tools/screenshot.js",
     "map": "node tools/world/map.js",
     "verify": "npm test && npm run build && npm run check && node tools/screenshot.js --checks",
-    "verify:ci": "npm run verify -- --gl swiftshader --size 320x180 --frames 8 --no-measurements"
+    "verify:ci": "npm test && npm run build && npm run check && node tools/screenshot.js --views start --query nogrid --gl swiftshader --size 320x180 --frames 8 --no-measurements"
   },
   "devDependencies": {
     "playwright": "^1.64.1",

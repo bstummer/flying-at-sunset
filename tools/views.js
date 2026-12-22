@@ -6,8 +6,8 @@
 // measurement limits (null: not judged), over tools/measure.js's LIMITS. `aspect`: the view's own
 // width over height (a screen of another shape), as many pixels as the capture's size.
 // Keep existing views stable so captures stay comparable over time; add one for anything new
-// worth watching, and retire one whose work is done (each costs verify ~13 s here, ~40 s on
-// CI). The views by preset look around the start and at towers
+// worth watching, and retire one whose work is done (each costs verify time; CI
+// draws `start` alone). The views by preset look around the start and at towers
 // the world generated near it, so they follow the world when it changes; a view by pose keeps the
 // world it was made in (?weather, when the spawn draw has moved since).
 
