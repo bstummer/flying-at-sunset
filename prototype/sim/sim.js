@@ -13,7 +13,7 @@ window.runSim = async (P) => {
   const ub = dev.createBuffer({ size: 256, usage: BU.UNIFORM | BU.COPY_DST });
   const HEAD = `
 const N = vec3i(${NX}, ${NY}, ${NZ}); const NF = vec3f(N); const DX = f32(${DX});
-struct U { t: f32, dt: f32, step: f32, seed: f32, cam: vec4f, look: vec4f, sun: vec4f, res: vec4f, k: vec4f, k2: vec4f }
+struct U { t: f32, dt: f32, step: f32, seed: f32, cam: vec4f, look: vec4f, sun: vec4f, res: vec4f, k: vec4f, k2: vec4f, k3: vec4f }
 @group(0) @binding(0) var<uniform> u: U;
 fn H(h: vec3u) -> f32 { var v = h * 1664525u + 1013904223u; v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y; v ^= v >> vec3u(16u); v.x += v.y * v.z; return f32(v.x) / 4294967296.0; }
 fn vn(p: vec3f) -> f32 { let i = vec3i(floor(p)); let f = fract(p); let w = f * f * (3.0 - 2.0 * f); var a = 0.0;
@@ -75,10 +75,11 @@ fn curl(i: vec3i) -> vec3f { let a = textureLoad(tV, wrap(i), 0); let x = textur
   // (vorticity confinement: the small eddies the grid wears away)
   let w = curl(i); let gx = vec3f(length(curl(i + vec3i(1, 0, 0))) - length(curl(i - vec3i(1, 0, 0))), length(curl(i + vec3i(0, 1, 0))) - length(curl(i - vec3i(0, 1, 0))), length(curl(i + vec3i(0, 0, 1))) - length(curl(i - vec3i(0, 0, 1))));
   v += u.k2.y * u.dt * cross(gx / (length(gx) + 1e-3), w) / DX * 10.0;
-  let stir = u.k2.z * smoothstep(0.0, 0.4, c0.w + 0.3) * clamp(length(v) / 12.0, 0.15, 1.5);
+  // (small eddies where cloud and dry air mix, at its edge: strong enough to break a smooth head into billows, too small to tear it)
+  let stir = u.k2.z * smoothstep(-0.4, 0.0, c0.w) * (1.0 - smoothstep(0.6, 1.6, c0.w)) * clamp(length(v) / 10.0, 0.0, 1.5);
   if (stir > 0.0) { let q = vec3f(g) + vec3f(0.0, u.t * 0.02, 0.0); let a = u.t / 28.0; let h = u.seed * 31.0;
     let n1 = vec3f(vn(q / 4.3 + vec3f(a, h, 0.0)), vn(q / 4.3 + vec3f(37.0, a, h)), vn(q / 4.3 + vec3f(h, 71.0, a))) - 0.5; let n2 = vec3f(vn(q / 8.9 + vec3f(a, 5.0, h)), vn(q / 8.9 + vec3f(h, a, 53.0)), vn(q / 8.9 + vec3f(19.0, h, a))) - 0.5;
-    v += u.dt * stir * (n1 + 0.8 * n2); }
+    v += u.dt * stir * (n1 + u.k3.x * n2); }
   let z = f32(g.y) * DX; let sp = smoothstep(NF.y * DX - 1500.0, NF.y * DX - 200.0, z); v.y *= 1.0 - 0.1 * sp; if (g.y == 0u) { v.y = 0.0; }
   textureStore(oV, g, vec4f(v, 0.0)); }`,
     div: HEAD + VEL + `@group(0) @binding(3) var<storage, read_write> d: array<f32>;
@@ -142,14 +143,16 @@ fn sky(d: vec3f) -> vec3f { let e = max(d.y, 0.0); let c = dot(d, u.sun.xyz); re
   // the ground's patches: one place where a tower is fed again and again, small ones around it
   let sd = P.seed * 7919 + 1; const rnd = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
   const W = [NX * DX, NZ * DX], bl = [];
-  for (let i = 0; i < P.main; i++) { const a = rnd() * 6.283, r = P.spread * Math.sqrt(rnd()), s = i * P.every * (0.7 + 0.6 * rnd()); bl.push(W[0] / 2 + Math.cos(a) * r, W[1] / 2 + Math.sin(a) * r, 480 + 620 * rnd(), 0.75 + 0.45 * rnd(), s, s + 420 + 500 * rnd(), 0, 0); }
+  for (let i = 0; i < P.main; i++) { const a = rnd() * 6.283, r = P.spread * Math.sqrt(rnd()), s = i * P.every * (0.7 + 0.6 * rnd()); bl.push(W[0] / 2 + Math.cos(a) * r, W[1] / 2 + Math.sin(a) * r, 480 + 620 * rnd(), (0.75 + 0.45 * rnd()) * (1 - (P.taper ?? 0) * (r / P.spread) ** 2), s, s + 420 + 500 * rnd(), 0, 0); }
+  // (its foot: weaker, broader patches in a ring around it, each for a while: lower heads leaning on the tower)
+  for (let i = 0; i < (P.foot ?? 0); i++) { const a = rnd() * 6.283, r = P.spread * (0.6 + 1.1 * rnd()), s = (0.25 + 0.5 * rnd()) * P.steps * P.dt; bl.push(W[0] / 2 + Math.cos(a) * r, W[1] / 2 + Math.sin(a) * r, 520 + 480 * rnd(), (P.footup ?? 0.6) * (0.8 + 0.5 * rnd()), s, s + 500 + 500 * rnd(), 0, 0); }
   for (let i = 0; i < P.small; i++) { const s = rnd() * 1100; bl.push(rnd() * W[0], rnd() * W[1], 260 + 330 * rnd(), 0.4 + 0.35 * rnd(), s, s + 300 + 500 * rnd(), 0, 0); }
   const bb = dev.createBuffer({ size: bl.length * 4, usage: BU.STORAGE | BU.COPY_DST }); dev.queue.writeBuffer(bb, 0, new Float32Array(bl));
   const view = (r) => r instanceof GPUTexture ? r.createView() : r instanceof GPUBuffer ? { buffer: r } : r;
   let enc, ps; const begin = () => { enc = dev.createCommandEncoder(); ps = enc.beginComputePass(); }, end = () => { ps.end(); dev.queue.submit([enc.finish()]); };
   const run = (p, r, n) => { ps.setPipeline(p); ps.setBindGroup(0, dev.createBindGroup({ layout: p.getBindGroupLayout(0), entries: r.map((x, i) => x && ({ binding: i, resource: view(x) })).filter(Boolean) })); ps.dispatchWorkgroups(...n.map((v) => Math.ceil(v / 4))); };
   const G = [NX, NY, NZ], half = (a) => [a[0] / 2 + 1, a[1], a[2]], K = P.k;
-  const uni = (t, step, cam = [0, 0, 0, 1], look = [0, 0, 0, 0], sun = [1, 0, 0, 1], res = [1, 1, 0, P.sigma]) => dev.queue.writeBuffer(ub, 0, new Float32Array([t, P.dt, step, P.seed, ...cam, ...look, ...sun, ...res, K.gamma, K.q, K.qh, K.top, P.shear, P.conf, P.stir ?? 0, P.fine ?? 0]));
+  const uni = (t, step, cam = [0, 0, 0, 1], look = [0, 0, 0, 0], sun = [1, 0, 0, 1], res = [1, 1, 0, P.sigma]) => dev.queue.writeBuffer(ub, 0, new Float32Array([t, P.dt, step, P.seed, ...cam, ...look, ...sun, ...res, K.gamma, K.q, K.qh, K.top, P.shear, P.conf, P.stir ?? 0, P.fine ?? 0, P.big ?? 0, 0, 0, 0]));
   uni(0, 0); begin(); run(PP.init, [ub, V0, S0], G); end();
   const vc = (l) => { const v = lev[l]; const gs = (n) => { for (let i = 0; i < n; i++) for (const c of [0, 1]) run(v.rb[c], [v.p, v.d], half(v.a)); }; if (l === lev.length - 1) { gs(12); return; } gs(2); run(v.down, [v.p, v.d, lev[l + 1].d, lev[l + 1].p], lev[l + 1].a); vc(l + 1); run(v.up, [v.p, lev[l + 1].p], v.a); gs(2); };
   const shots = {}, t0 = performance.now();

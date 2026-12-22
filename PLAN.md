@@ -34,8 +34,9 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 
 ## Next
 
-**First: simulated clouds in the engine**, step by step as [prototype/sim/README.md](prototype/sim/README.md) lists what is
-open, with the new light that came with them. It overtakes 3 to 5 below.
+**First: simulated clouds in the engine.** One is drawn clean and at 60 fps in a patched copy
+([prototype/sim/README.md](prototype/sim/README.md): what is done, what is open). Next, clouds grown in the game itself as the bird
+flies, each its own; then the sea grown the same way, keeping its large relief. It overtakes 3 to 5 below.
 
 The rest, in an order that made sense when written; change it freely.
 
@@ -101,7 +102,11 @@ On light:
 On cost:
 - Values carried through the trace's main loop cost every pixel, even in clear air; test with
   `tools/cost.js`. Costs measured before 2026-11-23 used another shader compiler and don't compare.
-- The trace is at core WebGPU's limit of 16 sampled textures: another one means sharing.
+- The trace is at core WebGPU's limit of 16 sampled textures: another one means sharing (or a storage buffer).
+- What the trace costs is mostly memory: reads scattered over a tile larger than the GPU's cache (the domes' tile in one channel in
+  place of four, a mip coarser: a third off), a few long rays that hold up all those a GPU takes with them, and the size of its one
+  shader (finding the surface belongs in a pass of its own). A finer near level costs it nothing.
+- Combs of horizontal teeth at outlines are strides that hop over billows: check that the clear spheres at a stride's ends meet.
 
 On judging:
 - A session's eye for its own variants has lost to blind reviewers nearly every time. Get a blind verdict
