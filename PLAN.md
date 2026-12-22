@@ -362,13 +362,26 @@ under the old light (`start`, `tower`, `giant`), the start needs about 430 MB of
   physically, and a ghost in the picture: it takes up to 0.42 of that light, so it stands dark
   against the mist, and a quarter of the mist in front of it (0.4 before).
 Dropped: leaving out the light march's near steps, to be rid of the creases: towers went flat as cut-outs.
+**Its bakes in slices** (2026-12-22, the author asked for it the same day): each was a hitch of 0.3 to 0.9 s, every 48 s at
+cruise. In flight a bake is now a queue of passes cut anywhere, 72 ms of the GPU a second, faded in over 6 s: the same light bit
+for bit. Held at its top speed for 70 s (12 to 13 km, 1280×720, the NVIDIA laptop) the longest frame is 20 ms and none
+is over 25 (before: 872 ms, ten over 100); at cruise the bake at 3 km no longer shows (before: 664 ms). The clouds' resolution
+pays: 0.52 of the canvas for 0.57 while a bake runs (at top speed one nearly always does: 0.4 to 0.45 for 0.45 to 0.5), and
+the trace 2% (the fade's lookup). No view changed by more than a level. What it took:
+- **Cells in strides**: a slice of consecutive cells took from 0.01 to 2.5 times its share (open air, then cloud tops);
+  in groups of 64 spread over the level, 0.99 to 1.0, for a fifth more time in all. The bakes at the start stay consecutive.
+- **The gather's work shared out**: a point's 32 directions in one thread took 2 ms however few the points; eight threads a
+  point now.
+- **A fade**: at once, the towers at the old window's edge (8 to 12 km) changed by 20 levels and more, from the coarser
+  level's light to the finer's.
+- **A share of the GPU's time, not a time a frame**: at few frames a second the bakes fell ever further behind.
+- **The start waits for the GPU**: the canvas faded in on frame 10 while the GPU still worked off the first frame, a picture
+  standing still for 1.7 s. It now comes 2 s later, about when the picture used to begin to move.
 Open:
-- **A bake is a hitch, now for every visitor**: 1.7 s of the NVIDIA laptop's GPU before the first frame, and
-  in flight 0.6 to 0.8 s about every 48 s at cruise (the near level: 3 km), 0.2 to 0.4 s for the others, more rarely.
-  Such frames stay out of the time dynamic resolution steers by (with them the clouds fell from 0.55 of the
-  canvas to 0.36 after each, and to 0.26 at the start). Next: the bake spread over frames.
-- **Weaker computers**: the solve takes 210 MB and the grid 53 MB; its time on integrated graphics is
-  unknown, and so is SwiftShader's (CI's verify, 33 to 45 of its 60 minutes before): to be tried in the Linux
+- **The start still bakes all four levels at once**: 1.8 s of the NVIDIA laptop's GPU before the first frame.
+- **Weaker computers**: the solve takes 210 MB and the grid 81 MB; its time on integrated graphics is
+  unknown (in slices the bakes take 1.5 to 2.5 times what they do at once, about 4% of the NVIDIA laptop's GPU at cruise: a third
+  of a GPU an eighth as fast; a bake that falls behind gets more a frame, and the near light reaches less far ahead), and so is SwiftShader's (CI's verify, 33 to 45 of its 60 minutes before): to be tried in the Linux
   container before the next push.
 - **The lattice at 34 to 44 km is plainer in `far`** (known issues): the far level's lit rims against the
   sky, its grain 0.22 → 0.33%. The towers past it are smooth shapes, their billows gone (`side`, `mound`).

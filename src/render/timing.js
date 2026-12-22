@@ -7,8 +7,8 @@
 // summed and the span from its first pass's start to its last pass's end (where passes overlap,
 // as on tile-based GPUs, the sum counts the overlap again: the span is the frame's GPU time):
 // onFrame (the benchmark), frames() and their smoothed spanMs and sumMs (render/resolution.js; a frame
-// with a group that is rare stays out of these: a bake of the light, hundreds of times a frame's work and
-// gone the next, had the clouds at two thirds of their resolution for seconds after it). ?cpuprof: their
+// with a group that is rare stays out of these: the light's first bakes, hundreds of times a frame's work and
+// gone the next, had the clouds at half their resolution for seconds after them). ?cpuprof: their
 // sums over a test run (window.__gpu, tools/screenshot.js --profile).
 
 import { params } from '../core/params.js';

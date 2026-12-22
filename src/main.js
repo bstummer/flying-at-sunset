@@ -18,7 +18,7 @@ import { cloudTopAt, seaTopAt, towersNear } from './world/queries.js';
 import { generateStatic, T } from './render/setup.js';
 import { LEVELS, shiftWorld, TSVL, worldStats } from './render/stream.js';
 import { SUNMAPS } from './render/sunmap.js';
-import { LIGHT } from './render/lightgrid.js';
+import { LIGHT, LIGHT_BAKES, lightJob } from './render/lightgrid.js';
 import { R, resize, screenAspect } from './render/targets.js';
 import { inCloud, probeBusy, probeData, updateInCloud } from './render/probe.js';
 import { PROBE_AT } from './shaders/probe.js';
@@ -51,10 +51,14 @@ function loop(now) {
   }
 }
 let held = false, dtMs = 0, dtStep = 0;   // held: a frame that waits for its world; dtStep: the last step (s)
+let baking = false;   // while the GPU works off the first frame
 function frameStep(now) {
   requestAnimationFrame(loop);
   // (tests: each frame waits for the probe of the last one, as if the GPU were always that quick)
   if (TEST && probeBusy()) return;
+  // (the first frame bakes the whole world and its light, seconds of the GPU's time: the frames after it wait, or the
+  // canvas would fade in on a picture that stands still)
+  if (baking) return;
   // The first frame, and every frame in tests, waits for what it asked the world's worker for
   // (render/stream.js), then bakes all of it; later frames take what has come.
   if (held) {
@@ -80,6 +84,7 @@ function frameStep(now) {
   }
   if (TEST) beforeFrame();
   render(clock, dtStep);
+  if (frame === 1) { baking = true; device.queue.onSubmittedWorkDone().then(() => { baking = false; }); }
   // (the canvas fades in once the history has averaged its first 8 frames: before, the clipmap
   // levels' dither shows as a checkerboard on thin far cloud)
   if (frame === 10 && startWall < 0) { canvas.classList.add('on'); startWall = now; }
@@ -110,7 +115,7 @@ device.lost.then(async info => {
 });
 document.addEventListener('visibilitychange', () => { last = -1; });
 window.__debug = {
-  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, worldStats, patchStats, device, T, readTexture,
+  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, device, T, readTexture,
   // (struct Probe, each field its vec4f; struct Ambient and struct Exposure, chunks/ambient.wgsl and exposure.wgsl)
   probe: async () => {
     const b = Array.from(await readBuffer(T.probe)), a = Array.from(await readBuffer(T.amb));

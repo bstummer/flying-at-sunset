@@ -9,7 +9,6 @@
 // light comes back.
 @compute @workgroup_size(64) fn cs(@builtin(global_invocation_id) id: vec3u) {
   let i = cellOf(id.x);
-  if (i == 0xffffffffu) { return; }
   let c = nodeOf(i);
   if (((c.x + c.y + c.z) & 1u) != u32(u.how.y)) { return; }
   let sg = bLgSig[i];

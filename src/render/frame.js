@@ -3,7 +3,7 @@
 // - world: apply what the world's worker sent for the clipmaps (render/stream.js); sunmap: bake a slab
 //   of the sun map (render/sunmap.js), with the billows as they are now;
 // - sky: the sky view (192×108) and the ambient light, again whenever the camera has moved 10 m up
-//   or down; light: the light grid, baked where the camera is once it has wandered off its window
+//   or down; light: a slice of the light grid's bake, where a level's window lies behind the camera
 //   (render/lightgrid.js); probe: light and cloud at the bird and the camera, read back later (render/probe.js);
 // - trace: the clouds at R.scale of the canvas, jittered each frame (shaders/trace.js);
 // - taau: upsampled to full resolution over the sky, the sun's disk, the cirrus and the two high
@@ -22,7 +22,7 @@ import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
 import { BAKES, originOf, streamWorld, worldUniforms } from './stream.js';
 import { refreshSunMap, sunMapUniforms } from './sunmap.js';
-import { lightGridUniforms, refreshLightGrid } from './lightgrid.js';
+import { LIGHT, LIGHT_BAKES, lightGridUniforms, refreshLightGrid } from './lightgrid.js';
 import { bloomLevels, R } from './targets.js';
 import { inCloud, mapProbe, readProbeAsync } from './probe.js';
 import { bird_ } from '../flight/flight.js';
@@ -51,7 +51,8 @@ export function render(time, dtFrame) {
   const camR = [cam.pos[0] - O[0], cam.pos[1], cam.pos[2] - O[2]];
   tBegin('world');
   const baked = streamWorld(O, TEST || frame === 0);
-  tEnd(baked ? ms => BAKES.add(baked, ms) : undefined);   // (what the bakes took here scales their estimate)
+  // (what the bakes took here scales their estimate; the tests' frames repeat: not by a clock)
+  tEnd(baked && !TEST ? ms => BAKES.add(baked, ms) : undefined);
   const camDelta = sub(cam.pos, cam.prevPos);
   const tanY = Math.tan(cam.fov / 2), tanX = tanY * aspect;
   const jf = frame + JIT;
@@ -84,11 +85,12 @@ export function render(time, dtFrame) {
 
   tEnd();
 
-  // --- the light grid, baked where the camera is once it has wandered off its window (render/lightgrid.js)
-  tBegin('light', true);
-  refreshLightGrid(cam.pos, O, common, skyH * 0.001);
+  // --- the light grid: a slice of a level's bake, once the camera has wandered off its window (render/lightgrid.js)
+  // (the first frame's bakes, whole, aren't what a frame takes: not for the resolution)
+  tBegin('light', LIGHT.some(g => !g.valid));
+  const lit = refreshLightGrid(cam.pos, O, common, skyH * 0.001, dtFrame, baked * BAKES.k);
   Object.assign(common, lightGridUniforms(O));
-  tEnd();
+  tEnd(lit && !TEST ? ms => LIGHT_BAKES.add(lit, ms) : undefined);
 
   // --- probe (bird lighting, mist)
   tBegin('probe');

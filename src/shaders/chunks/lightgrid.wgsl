@@ -48,30 +48,38 @@ fn roundLight(lg: GridLight, sc: vec3f, tau: f32) -> vec3f {
   return max(sc * (lg.own * exp(-LG_MISS_K * (1.0 - LIGHT_G) * tau * LG_SIGMA / SIGMA) + lg.cells) + lg.L, vec3f(0.0));
 }
 fn firstLight(sc: vec3f, tau: f32, c: f32) -> vec3f { return sc * (exp(-tau) * (HG(c, LIGHT_G) - LG_TURN * HG(c, LG_PHASE))); }
-// how much of level k to take at p, by itself
-fn gridW(p: vec3f, k: i32) -> f32 {
+// how much of level k to take at p, by itself (a: its window's first cell)
+fn gridW(p: vec3f, a: vec3f, k: i32) -> f32 {
   let h = u.lgA[k].w;
   if (h <= 0.0) { return 0.0; }
   let n = u.lgB[k].xz;
-  let f = (p.xz - u.lgA[k].xz) / h + 0.5;
+  let f = (p.xz - a.xz) / h + 0.5;
   return saturate((min(min(f.x, n.x - f.x), min(f.y, n.y - f.y)) - 1.0) * h / u.lgC[k].w);
 }
+// w of level k's light at p, from the window at a, its layers in the texture from `layer` on
+fn gridL(p: vec3f, a: vec3f, layer: f32, k: i32, w: f32) -> GridLight {
+  let n = u.lgB[k];
+  let f = (p - a) / u.lgA[k].w + 0.5;
+  let t = textureSampleLevel(tLight, sLin, vec3f(f.x / n.x, f.z / n.z, (clamp(f.y, 0.5, n.y - 0.5) + layer) / f32(textureDimensions(tLight).z)), 0.0);
+  let m = u.lgC[k];
+  return GridLight(w * t.rgb, w * m.x, -w * (m.y * pow(max(t.a, 1e-9), LG_MISS_K) + m.z * luma(t.rgb) / luma(sunColorAt(p.y))));
+}
+fn plus(a: GridLight, b: GridLight) -> GridLight { return GridLight(a.L + b.L, a.own + b.own, a.cells + b.cells); }
 fn lightGridAt(p: vec3f) -> GridLight {
   var g = GridLight(vec3f(0.0), 0.0, 0.0);
   var left = 1.0;
   for (var k = 0; k < 4; k++) {
-    let w = left * gridW(p, k);
-    if (w > 0.0) {
-      let n = u.lgB[k];
-      let f = (p - u.lgA[k].xyz) / u.lgA[k].w + 0.5;
-      let t = textureSampleLevel(tLight, sLin, vec3f(f.x / n.x, f.z / n.z, (clamp(f.y, 0.5, n.y - 0.5) + n.w) / f32(textureDimensions(tLight).z)), 0.0);
-      let m = u.lgC[k];
-      g.L += w * t.rgb;
-      g.own += w * m.x;
-      g.cells -= w * (m.y * pow(max(t.a, 1e-9), LG_MISS_K) + m.z * luma(t.rgb) / luma(sunColorAt(p.y)));
-      left -= w;
+    var w = left * gridW(p, u.lgA[k].xyz, k);
+    // (the level baked anew: its new window fades in over the old one)
+    var n = 0.0;
+    if (k == u.lgNewK.x) {
+      n = left * u.lgNew.w * gridW(p, u.lgNew.xyz, k);
+      w *= 1.0 - u.lgNew.w;
+      if (n > 0.0) { g = plus(g, gridL(p, u.lgNew.xyz, f32(u.lgNewK.y), k, n)); }
     }
-    if (left <= 0.0) { return g; }
+    if (w > 0.0) { g = plus(g, gridL(p, u.lgA[k].xyz, u.lgB[k].w, k, w)); }
+    left -= w + n;
+    if (left < 1e-3) { return g; }
   }
   return GridLight(g.L + left * LG_PAST.z * bAmb.up.rgb, g.own + left * LG_PAST.x, g.cells + left * LG_PAST.y);
 }

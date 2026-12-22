@@ -42,7 +42,7 @@ export const P = {
   sunSeg: compute('sun map stretches', { cs: CS_SUNMAP, uniforms: U_SUNMAP, writes: ['bSmSeg'] }),
   sunScan: compute('sun map scan', { cs: CS_SUNSCAN, uniforms: U_SUNSCAN, writes: ['bSunMap'] }),
   lgSky: compute('light sky', { cs: CS_LGSKY, uniforms: U_LIGHTSOLVE, writes: ['bLgSky'] }),
-  lgDensity: compute('light density', { cs: CS_LGDENSITY, uniforms: U_LIGHTSOLVE, writes: ['bLgSig'] }),
+  lgDensity: compute('light density', { cs: CS_LGDENSITY, uniforms: U_LIGHTSOLVE, writes: ['bLgSig', 'bLgPhi', 'bLgGat'] }),
   lgBeam: compute('light beam', { cs: CS_LGBEAM, uniforms: U_LIGHTSOLVE, writes: ['bLgBeam'] }),
   lgSolve: compute('light solve', { cs: CS_LGSOLVE, uniforms: U_LIGHTSOLVE, writes: ['bLgPhi'] }),
   lgDeck: compute('light deck', { cs: CS_LGDECK, uniforms: U_LIGHTSOLVE, writes: ['bLgSky'] }),

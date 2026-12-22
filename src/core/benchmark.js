@@ -9,12 +9,13 @@
 // browser has timestamp queries (its passes' times summed, and the span from the first pass's start
 // to the last's end: where passes overlap the sum counts it again), the clouds' scale
 // (render/resolution.js) and hitches (frames over 50 ms); at the end, whether the timestamps
-// steered the resolution (render/gputrust.js), how the world's bakes took against their estimate
+// steered the resolution (render/gputrust.js), how the world's bakes and the light's took against their estimates
 // (render/bakescale.js), and the GPU memory the piece made (render/targets.js). Then the viewer steers again; window.__BENCH__ holds the result (tools/checks.js).
 
 import { BENCH, params } from './params.js';
 import { GPU_NAME } from '../render/gpu.js';
 import { BAKES } from '../render/stream.js';
+import { LIGHT_BAKES } from '../render/lightgrid.js';
 import { R } from '../render/targets.js';
 import { DR } from '../render/resolution.js';
 import { gpuTimer } from '../render/timing.js';
@@ -104,6 +105,7 @@ function formatBenchmark() {
     `measured   ${SECONDS} s per leg after ${WARMUP} s to settle`,
     `gpu timer  ${!gpuTimer ? 'none: frame times steer the resolution' : seen ? `overstates (${seen.gpu.toFixed(1)} ms a frame, frames every ${seen.frame.toFixed(1)} ms): frame times steer the resolution` : 'steers the resolution'}`,
     `bakes      ${gpuTimer ? `${BAKES.k.toFixed(2)}× the estimate (one NVIDIA laptop's)` : 'not measured (no GPU timer)'}`,
+    `light      ${LIGHT_BAKES.k.toFixed(2)}× the estimate${gpuTimer ? '' : ', by the clock at the start'}`,
     '',
     line(['', 'frame ms', '', '', '', 'GPU ms', '', '', 'clouds', '']),
     line(['leg', 'median', 'p95', 'max', 'fps', 'median', 'p95', 'span', 'scale', 'hitches']),

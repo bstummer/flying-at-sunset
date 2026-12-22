@@ -6,7 +6,6 @@
 // none far out of them
 @compute @workgroup_size(64) fn cs(@builtin(global_invocation_id) id: vec3u) {
   let i = cellOf(id.x);
-  if (i == 0xffffffffu) { return; }
   let p = gridPoint(nodeOf(i));
   let h = u.lgO.w;
   let dm = fieldDist(p);
@@ -22,4 +21,7 @@
     rho /= 64.0;
   }
   bLgSig[i] = rho * LG_SIGMA;
+  // (what the last bake left: the solve starts from nothing, and nothing is gathered yet)
+  bLgPhi[i] = vec4f(0.0);
+  bLgGat[7u * i] = 0u;
 }

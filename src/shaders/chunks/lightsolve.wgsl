@@ -27,8 +27,10 @@ fn lgCount() -> u32 { let n = lgDims(); return n.x * n.y * n.z; }
 fn idxOf(c: vec3u) -> u32 { let n = lgDims(); return c.x + n.x * (c.z + n.z * c.y); }
 fn nodeOf(i: u32) -> vec3u { let n = lgDims(); return vec3u(i % n.x, i / (n.x * n.z), (i / n.x) % n.z); }
 fn gridPoint(c: vec3u) -> vec3f { return u.lgO.xyz + vec3f(c) * u.lgO.w; }
-// the cell a dispatch's invocation solves (u.run: the first, how many), or none past them
-fn cellOf(id: u32) -> u32 { return select(0xffffffffu, u32(u.run.x) + id, id < u32(u.run.y) && u32(u.run.x) + id < lgCount()); }
+// The cell a dispatch's invocation solves. The cells go by in groups of 64, a workgroup's side by side along x, the
+// groups in strides of u.run.y (it shares no factor with their number) from the u.run.x-th on: any stretch of them is
+// spread evenly over the level, open air and cloud tops alike, and takes its share of the whole's time.
+fn cellOf(id: u32) -> u32 { return (u32(u.run.x) + id / 64u) * u32(u.run.y) % (lgCount() / 64u) * 64u + id % 64u; }
 // whether p lies between the outer cells' centres
 fn inGrid(p: vec3f) -> bool {
   let f = (p - u.lgO.xyz) / u.lgO.w;

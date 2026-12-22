@@ -227,7 +227,8 @@ For every change that can affect pixels:
   to keeping it whole through a held climb, a held dive and turns at full bank.
 - The clouds' light is a solve on the GPU (`render/lightgrid.js`), so what holds it is a check and a
   path tracer: the `light` check wants every level baked, finite, and alike to the next where both hold
-  the same clouds; how near the light is to a real cloud's was measured on whole towers against the
+  the same clouds, and a bake in slices, as in flight, the same light bit for bit as one at once (the streaming check holds
+  the light after 8 km of flight to a fresh start's); how near the light is to a real cloud's was measured on whole towers against the
   prototype's path tracer (`prototype/README.md`, step 5e; the numbers in PLAN.md).
   `tests/light.test.js` holds a second reference to closed forms, a Monte Carlo of simple shapes of
   the medium in `constants.js` (`tools/light/mc.js`; `reference.js` prints its numbers).
@@ -314,7 +315,7 @@ The tools rely on these; keep them, or change the tools with them.
   and 2). `window.__BENCH__` = `{ done, summary, legs }` once it ends; `#bench` holds the summary.
 - Globals: `window.__done`, `__error` (also shown in `#note`), `__frame`, `__png`, `__frames`, `__gpu` (with
   `?cpuprof`: per-pass GPU times summed over the run), `__log`, `__debug` (`bird`, `cam`, `R`,
-  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `worldStats`, `patchStats` (the domes around the bird: core/world.js), `device`, `T`,
+  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `LIGHT_BAKES` and `lightJob()` (the bake in flight), `worldStats`, `patchStats` (the domes around the bird: core/world.js), `device`, `T`,
   `readTexture(texture, z, nz)`, `probe()`), `__BENCH__`. Elements: `#view` (the canvas, class `on`
   once shown), `#hint` (class `on`), `#touch`, `#note`, `#stats`, `#bench`.
 - Out-of-memory error scopes open in two places only (the out-of-memory check counts on it): `render/gpu.js`,
@@ -399,7 +400,8 @@ visitors' Chrome (FXC, the headless shell's, had a cliff of registers in the tra
 PLAN.md, leg 10). Watch the CPU too: the world generator
 runs in a worker, but the page applies what it sends within a budget of main-thread and estimated GPU
 time (`render/stream.js`; the estimate scaled by what the bakes take on the device, where it has
-timestamp queries: `render/bakescale.js`): a hitch in the benchmark is a question for that budget.
+timestamp queries: `render/bakescale.js`), and the light grid is baked in slices, a fixed share of the GPU's time
+(`render/lightgrid.js`): a hitch in the benchmark is a question for those budgets.
 
 ## 10. Definition of done
 

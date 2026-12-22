@@ -41,7 +41,6 @@ fn beamFrom(p0: vec3f) -> f32 {
 }
 @compute @workgroup_size(64) fn cs(@builtin(global_invocation_id) id: vec3u) {
   let i = cellOf(id.x);
-  if (i == 0xffffffffu) { return; }
   let sg = bLgSig[i];
   let s = u.sunDir;
   let h = u.lgO.w;

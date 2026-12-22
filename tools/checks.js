@@ -513,8 +513,15 @@ const readLevels = async () => {
     for (let k = 0; k < sm.length; k += 2) mean[(k / 2) % (t.w * t.h)] += sm[k] / t.d;
     sun.push({ K0: W.K0, A0: W.A0, steps: W.steps, valid: W.valid, nw: t.w, na: t.h, mean: base64(mean) });
   }
+  // (the light grid's levels: each one's window, and per column of cells the light's mean over the heights)
+  const light = [], n = D.T.light.w;
+  for (const g of D.LIGHT) {
+    const v = await D.readTexture(D.T.light, g.L0, g.NY), mean = new Float64Array(n * n);
+    for (let k = 0; k < v.length; k += 4) mean[(k / 4) % (n * n)] += (v[k] + v[k + 1] + v[k + 2]) / 3 / g.NY;
+    light.push({ cell: g.h, I0: g.I0, J0: g.J0, step: g.step, bakes: g.bakes, n, mean: base64(mean) });
+  }
   const b = D.bird;
-  return { pose: [...b.pos, b.yaw, b.gamma, b.bank], levels: out, sun };
+  return { pose: [...b.pos, b.yaw, b.gamma, b.bank], levels: out, sun, light };
 };
 
 // Most a level's volume may differ between the flown and the fresh page, as the mean over a texel
@@ -570,6 +577,17 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
       lines.push(`${name} ${r.max.toFixed(3)} (${r.compared} columns, p99 ${r.p99.toFixed(3)}, ${r.over(0.02)} over 0.02)`);
     }
   });
+  // (each level of the light grid that was baked anew in flight, in slices while the clipmaps shifted: the light a fresh
+  // start's has, but for what lies past its window, which ends elsewhere; one not baked since the start read the
+  // clipmaps as their windows lay there)
+  flown.read.light.forEach((la, k) => {
+    const lb = fresh.read.light[k], off = Math.max(Math.abs(la.I0 - lb.I0), Math.abs(la.J0 - lb.J0));
+    if (off > 2 * la.step) fail(`the ${la.cell} m light cells: their window stayed ${off} cells off a fresh start's (${la.bakes} bakes)`);
+    const r = compareLight(la, lb);
+    if (la.bakes > 1 && !(r.p99 <= LIGHT_TOLERANCE)) fail(`the ${la.cell} m light cells: the light differs from a fresh start's by ${(100 * r.p99).toFixed(1)}% or more in 1% of the columns`);
+    lines.push(`light ${la.cell} m ${(100 * r.p99).toFixed(1)}% (p99, median ${(100 * r.median).toFixed(1)}%, ${la.bakes} bakes)`);
+  });
+  if (!(flown.read.light[0].bakes > 1)) fail('the light near the camera was never baked anew in 8 km of flight');
   const d = difference(decodePng(flown.png), decodePng(fresh.png));
   note(`flown to ${flown.read.pose.slice(0, 3).map((v) => (v / 1000).toFixed(1)).join(', ')} km; volumes differ from a fresh start's by at most: ${lines.join(', ')}`);
   note(`images: mean ${d.mean.toFixed(2)} levels, ${(100 * d.over16).toFixed(1)}% of pixels more than 16 levels off (a flown page has 480 frames of history behind it, a fresh one 12)`);
@@ -603,6 +621,22 @@ export function compareSunMaps(a, b) {
   }
   all.sort((x, y) => x - y);
   return { compared, max, worst, p99: all.length ? all[Math.floor(0.99 * (all.length - 1))] : 0, over: (t) => all.filter((d) => d > t).length };
+}
+
+// Two pages' levels of the light grid (readLevels().light) where both windows hold the same columns, clear of their
+// edges: how far their light lies apart, as a share of it.
+const LIGHT_TOLERANCE = 0.25;
+export function compareLight(a, b) {
+  const [ma, mb] = [a.mean, b.mean].map((s) => new Float64Array(Uint8Array.from(Buffer.from(s, 'base64')).buffer));
+  const all = [], edge = 12;
+  for (let j = Math.max(a.J0, b.J0) + edge; j < Math.min(a.J0, b.J0) + a.n - edge; j++) {
+    for (let i = Math.max(a.I0, b.I0) + edge; i < Math.min(a.I0, b.I0) + a.n - edge; i++) {
+      const p = ma[(j - a.J0) * a.n + i - a.I0], q = mb[(j - b.J0) * b.n + i - b.I0];
+      all.push(Math.abs(p - q) / Math.max(p, q, 1e-6));
+    }
+  }
+  all.sort((x, y) => x - y);
+  return { median: all[all.length >> 1], p99: all[Math.floor(0.99 * (all.length - 1))] };
 }
 
 // Two pages' readLevels() of one level, over where both windows overlap but for their edges (the
@@ -752,7 +786,8 @@ async function checkVolumes(browser, { fail, note, problems }) {
 
 // The light grid's levels (render/lightgrid.js), each a solve of its own over cells twice the last one's: finite, and no
 // darker than nothing; the light toward the sun a share; and a level against the next where both hold the same air, in
-// open air over the sea and in cloud: eight of its cells against the one they fill.
+// open air over the sea and in cloud: eight of its cells against the one they fill. Then the coarsest is baked anew
+// where it lies, as in flight (in slices, faded in from the spare layers and copied home): the same light, bit for bit.
 async function checkLight(browser, { fail, note, problems }) {
   const { page, done } = await openPage(browser, problems, { viewport: { width: 200, height: 120 } });
   try {
@@ -802,6 +837,27 @@ async function checkLight(browser, { fail, note, problems }) {
     res.pairs.forEach((p, k) => {
       if (!(Math.abs(p.median) < 0.5 && p.low > -1.5 && p.high < 1.15)) fail(`the ${res.levels[k + 1].cell} m cells' light is not the ${res.levels[k].cell} m cells': ${p.median?.toFixed(2)} stops off at the median, ${p.low?.toFixed(2)} to ${p.high?.toFixed(2)} for nine tenths`);
     });
+    await page.goto(pageUrl({ test: '', freeze: '', dt: '0.1', frames: '100000', w: '160', h: '90' }));
+    await until(page, () => window.__frame > 1 || window.__error);
+    await page.evaluate(async () => {
+      const D = window.__debug, g = D.LIGHT.at(-1), read = () => D.readTexture(D.T.light, g.L0, g.NY);
+      const s = window.__again = { slices: new Set(), faded: false, differ: null }, before = await read();
+      g.I0 += 1000;   // (as if the camera had left it far behind)
+      const watch = async () => {
+        const j = D.lightJob();
+        if (j && j.at < j.steps.length) s.slices.add(`${j.at} ${j.done}`);
+        if (j && j.fade > 0 && j.fade < 1) s.faded = true;
+        if (g.bakes < 2) return requestAnimationFrame(watch);
+        const after = await read();
+        s.differ = after.reduce((n, v, k) => n + (v !== before[k] ? 1 : 0), 0);
+      };
+      requestAnimationFrame(watch);
+    });
+    await until(page, () => window.__again.differ !== null || window.__error);
+    const again = await page.evaluate(() => ({ slices: window.__again.slices.size, faded: window.__again.faded, differ: window.__again.differ }));
+    if (again.differ) fail(`the ${res.levels.at(-1).cell} m cells baked anew in slices: ${again.differ} values are not what a bake at once gave`);
+    if (again.slices < 4 || !again.faded) fail(`the ${res.levels.at(-1).cell} m cells were baked anew in ${again.slices + 1} slices${again.faded ? '' : ' and did not fade in'}: a frame did more than its share`);
+    note(`baked anew over ${again.slices + 1} frames: the same light`);
     note(`lit cells ${res.levels.map((r) => `${(r.lit * 100).toFixed(0)}%`).join(', ')}; a level against the next, apart by (stops: median, 5 to 95%): ${res.pairs.map((p) => `${p.median?.toFixed(2)}, ${p.low?.toFixed(2)} to ${p.high?.toFixed(2)}`).join('; ')}`);
   } finally {
     await done();

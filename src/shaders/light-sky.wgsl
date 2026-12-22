@@ -4,16 +4,23 @@
 // The light grid's sky (shaders/light.js): the open sky's light into a face of a cell by the face's outward normal (six):
 // the upper sky's, and how much of the face looks down (there the sea's light goes, bLgSky[7]); and the open sky's mean
 // radiance over the whole sphere (its upper half's: a point in open air, where nothing was gathered)
-@compute @workgroup_size(8) fn cs(@builtin(local_invocation_index) k: u32) {
-  if (k > 6u) { return; }
+var<workgroup> part: array<array<vec4f, 7>, 64>;
+@compute @workgroup_size(64) fn cs(@builtin(local_invocation_index) t: u32) {
+  // (8192 directions, 128 an invocation)
   let N = 8192u;
-  var J = vec3f(0.0);
-  var down = 0.0;
-  for (var j = 0u; j < N; j++) {
+  var J = array<vec4f, 7>();
+  for (var j = t; j < N; j += 64u) {
     let d = fibDir(j, N);
-    if (k == 6u) { if (d.y >= 0.0) { J += skyAt(d); } continue; }
-    let c = max(dot(d, faceNormal(k)), 0.0);
-    if (d.y >= 0.0) { J += skyAt(d) * c; } else { down += c; }
+    let up = d.y >= 0.0;
+    let L = select(vec4f(0.0, 0.0, 0.0, 1.0), vec4f(skyAt(d), 0.0), up);
+    for (var k = 0u; k < 6u; k++) { J[k] += L * max(dot(d, faceNormal(k)), 0.0); }
+    J[6] += vec4f(L.rgb, 0.0);
   }
-  bLgSky[k] = select(vec4f(J, down) * (PI4 / f32(N)), vec4f(J / f32(N), 0.0), k == 6u);
+  part[t] = J;
+  workgroupBarrier();
+  if (t > 7u) { return; }
+  if (t == 7u) { bLgSky[7] = vec4f(0.0); return; }   // (the sea's light: none yet)
+  var s = vec4f(0.0);
+  for (var q = 0u; q < 64u; q++) { s += part[q][t]; }
+  bLgSky[t] = s * (select(PI4, 1.0, t == 6u) / f32(N));
 }

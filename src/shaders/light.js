@@ -26,6 +26,8 @@ import { U_CLIP, U_CLOUD } from './cloud.js';
 export const U_LIGHTGRID = {
   lgA: 'vec4f[4]',      // per level: the render-space centre of its first cell; w its cell (m), 0 before it is baked
   lgB: 'vec4f[4]',      // its cells along x, up and along z; w its first layer in the texture
+  lgNew: 'vec4f',       // a level's new bake as it fades in: the centre of its window's first cell; w how much of it shows
+  lgNewK: 'vec2i',      // the level (-1: none), its first layer in the texture
   lgC: 'vec4f[4]',      // what its light misses within its cells: of the sunlight, by the cloud toward the sun from the point
                         //   and from its cells, and the share of its light too much; w the metres it fades over at its edge
 };
@@ -34,8 +36,8 @@ export const U_LIGHTSOLVE = {
   lgO: 'vec4f',         // the render-space centre of the level's first cell; w its cell (m)
   lgN: 'vec4f',         // its cells along x, up and along z; w its first layer in the texture
   lgLv: 'i32',          // the finest clipmap level it reads
-  run: 'vec2i',         // the cells a dispatch solves: the first, how many
-  how: 'vec4f',         // x: the over-relaxation, y: the parity a sweep solves, w: the gather's directions
+  run: 'vec2i',         // the cells a dispatch solves, by groups of 64: the first, the stride (chunks/lightsolve.wgsl, cellOf)
+  how: 'vec2f',         // x: the over-relaxation, y: the parity a sweep solves
   how2: 'vec4f',        // x: the sun's light (0: the sky's alone, ?dbg=7), y: the gather's step (m), z: how much of the sun's
                         //   light a cell takes in through its top face, w: how far from the large shapes' surface a point is
                         //   gathered (m)
