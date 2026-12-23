@@ -17,7 +17,7 @@ export const SEA_TILE = 10240, SEA_W = 12288, SEA_CELL = 256;
 export const SEA_OVER = 960;
 export const SEA_N = SEA_W / SEA_CELL + 2;                     // the map's cells a side
 const SMOOTH = 900, A = Math.ceil(2.6 * SMOOTH / SEA_CELL);    // m: how far the ground is smoothed; the cells round the map that takes
-const KEPT = 0.8;                                              // of the heaps' smoothed height, what the ground has
+export const KEPT = 0.8;                                              // of the heaps' smoothed height, what the ground has
 const W = (() => { const w = Array.from({ length: 2 * A + 1 }, (_, k) => Math.exp(-0.5 * ((k - A) * SEA_CELL / SMOOTH) ** 2)), s = w.reduce((a, b) => a + b); return w.map((v) => v / s); })();
 // a tile's middle, and its square's corner (the bird sets out over the middle of one)
 export const seaMiddle = (i, j) => [i * SEA_TILE, j * SEA_TILE], seaCorner = (i, j) => [i * SEA_TILE - SEA_W / 2, j * SEA_TILE - SEA_W / 2];

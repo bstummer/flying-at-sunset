@@ -38,6 +38,9 @@ export const VIEWS = [
   { name: 'climb', params: { pose: '0,3200,0,0.45,0.45,0,51.4' }, brief: 'In a held climb, 2 km over the sea: the bird whole in the frame, not sunk to its bottom edge, the towers rising ahead far above it, the sea falling away below.',
     crops: { bird: [0.36, 0.69, 0.28, 0.25] } },
   { name: 'high2', params: { preset: 'high2' }, brief: 'From 5 km up: the sea\'s swells and valleys, heaps and towers from above, never evenly spread; the farther, the hazier, paler and bluer.' },
+  // (its limit: hundreds of small far edges, still settling in the 12th frame; at the author's screen size and 90 frames on, 0.05% of the picture shimmers)
+  { name: 'horizon', limits: { shimmerPercent: 2 }, params: { pose: '0,5600,0,1.6,-0.05,0' }, brief: 'From 5 to 6 km up, the sun to the left: the sea of clouds and its towers out to the horizon, 200 km and more, cumulus as far as the eye reaches, never dunes, boxes or cones; nothing repeating, no line where the far clouds begin.',
+    crops: { far: [0.15, 0.32, 0.4, 0.14], towers: [0.6, 0.26, 0.38, 0.24] } },
   { name: 'tower', params: { preset: 'tower' }, brief: 'A big tower from 9 km or more, sunlit from the side: a heap of turrets on a broad base swelling out of the sea, big ones carrying smaller ones, crisp cauliflower domes, shadowed folds kept luminous, sides that bulge and lean.',
     crops: { domes: [0.45, 0.02, 0.25, 0.25] } },
   { name: 'giant', params: { preset: 'giant' }, brief: 'The tallest tower within 70 km, from twice its height away: it must dominate the view, rising far above the bird, a few great turrets carrying smaller ones, not one texture of beads.',

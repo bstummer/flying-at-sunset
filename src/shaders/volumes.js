@@ -95,5 +95,17 @@ export { default as FS_TOWER_IN } from './tower-in.wgsl';
 // distance's reach, m), their box (m; w how far apart they lie)
 export const U_SEA_IN = { ...U_BILLOWS, tiles: 'i32', seaA: 'vec4f', seaB: 'vec4f', seaC: 'vec4f', seaD: 'vec4f', seaS: 'vec4f' };
 export { default as FS_SEA_IN } from './sea-in.wgsl';
+// a block of a far level (render/far.js) in one pass, straight into the level: where its data starts in bBub and its towers' (vec4f), how many towers,
+// the ground's lattice (its cells, m; a side), its corner in the world (m), the tile of the sea whose middle is the last before that corner and how far it is from there, over the
+// ground the floor of the stock's tiles (m), their box (m; w how far apart tiles lie), how many shapes the stock has: tiles, and room for them; room for towers
+export const U_FAR = {
+  z0: 'i32', tex0: 'vec2i', cellH: 'f32', cellV: 'f32', maxD: 'f32', b0: 'i32', t0: 'i32', towers: 'i32', side: 'i32', ground: 'f32',
+  org: 'vec2f', tile0: 'vec2i', tileAt: 'vec3f', deck: 'vec4f', shapes: 'vec4f',
+};
+export const FAR_OUT = 8;   // (its slices a pass)
+export { default as FS_FAR } from './far.wgsl';
+// a grown shape into the stock: a layer's texels and the distance's reach (m), how much farther its second channel goes (m)
+export const U_STOCK = { size: 'vec4f', beyond: 'f32', z0: 'i32' };
+export { default as FS_STOCK } from './stock-in.wgsl';
 export { default as FS_BILLOWS } from './billows.wgsl';
 export { default as FS_BILLOWS_OUT } from './billows-out.wgsl';

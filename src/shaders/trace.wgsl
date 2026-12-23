@@ -115,7 +115,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let lv0 = levelAt(u.camPos.xz, 0.0);
     let C0 = colAt(u.camPos.xz, lv0);
     let dm0 = macroAt(u.camPos, lv0);
-    if (dm0 - shellOf(C0.y, lv0, 0.0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec4f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
+    if (dm0 - shellOf(0.0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec4f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
   }
   if (own) {
     t = 0.0;
@@ -287,10 +287,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     // empty space skipping: the distance to the large shapes, less the most the skin rises over them
     let lv = levelAt(wp.xz, t);
     let wLv = nextLevel(wp.xz, lv, t);
-    let C = colAt(wp.xz, lv);
     let dl = macroAt(wp, lv);
     let dm = mixedIn(dl, wp, lv, wLv);
-    let shell = shellMixed(C.y, lv, lod, wLv);
+    let shell = shellMixed(lv, lod, wLv);
     let bound = dm - shell;
     if (bound > 0.5 * shell && nRef == 0 && !startIn && tS < 0.0) {
       let rad = dm - 0.45 * shell;
@@ -299,6 +298,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     }
     nSdf += 1.0;
     let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
+    let C = colAt(wp.xz, lv);
     gAir = nRef == 0 && !startIn && tS < 0.0;
     var d = dm - liftS;
     if (tS < 0.0 || T > 0.15) { d = cloudAt(wp, h, vec4f(dl, bs), C, lod, wLv); liftS = dm - d; }
@@ -419,7 +419,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // would see a face on every dome's top; of the domes the march sees the two largest sizes,
         // gSizes, where the point lies so much farther out)
         let dL = small - depthL;
-        let lp = lightPath(wpL, wpL.y, dL, lv, C, bs, lod, R, wFr);
+        // (where two levels mix, through the one that has more of it: where the other has open air the cloud was bright all through)
+        let lvL = select(lv, lv + 1, wLv > 0.5);
+        let lp = lightPath(wpL, wpL.y, dL, lvL, C, bs, lod, R, wFr);
         // the sun's first scattering here, its shadow through every cloud the march, the sun map and the shadow
         // volume see, as far in as the medium shows; all the rest of the light the deep light, from farther in along
         // the ray, more on the domes' crowns, less in the creases between them (chunks/lightgrid.wgsl). With a colour
@@ -440,14 +442,14 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
             let q = wp + toward * reach;
             let small1 = clamp((cloudAt(q, q.y, vec4f(macroAt(q, lv), bs), C, lod, wLv) - d) / reach, -1.0, 1.0);
             let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
-            let l1 = max(lv, 1);
+            let l1 = max(lvL, 1);
             let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
             // (in shade, where the light comes from all round, softer)
-            let soak = smoothstep(0.0, 0.5, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA));
+            let soak = smoothstep(0.0, 0.5, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA));
             faces = min(exp(0.45 * big1 + mix(0.5, 1.0, soak) * (0.4 * (mid1 - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid1))), 1.5);
           }
         }
-        var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lv), cosT) * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA)) * lumps);
+        var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lvL), cosT) * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA)) * lumps);
         dl *= faces;
         // (never less than a part of the sky's own light: a crest thinner than the grid's cells came out as empty air, darker than the sky behind it)
         let least = 1.2 * bAmb.up.rgb;
@@ -455,7 +457,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         if (DBG && u.dbgMode == 5) { dl *= 0.0; }
         if (DBG && u.dbgMode >= 6) { f1 *= 0.0; }
         let Ls = filmed(f1, CLOUD_SAT);
-        Dn = filmed(dl * mix(vec3f(0.94, 1.0, 1.16), vec3f(1.0), smoothstep(0.0, 0.6, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lv) * LG_SIGMA / SIGMA))), CLOUD_SAT);
+        Dn = filmed(dl * mix(vec3f(0.94, 1.0, 1.16), vec3f(1.0), smoothstep(0.0, 0.6, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA))), CLOUD_SAT);
         Sn = vec4f(Ls, dens * wl);
       }
     }

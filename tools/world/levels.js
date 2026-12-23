@@ -1,23 +1,22 @@
-// How far the clipmap levels disagree, over boxes. Each level's large shapes are baked on the CPU as
+// How far the two finer clipmap levels disagree, over boxes, in the shapes a cloud has until it is grown. Each level's large shapes are baked on the CPU as
 // the GPU bakes them (the column data and the bubbles the world's worker hands over, block by block;
 // the sea and the bubbles united as shaders/bake.wgsl unites them), read
 // as the trace reads them (trilinear), and compared column by column at the finer level's cells: the
 // top surface's height, the cloud's thickness above the sea level, the towers' peaks, the domes each
-// level takes. The trace dithers between two levels over a handover (10–13 and 34–44 km): where they
-// disagree, a lattice; a tower one level lacks pops in there.
+// level takes. The trace mixes them where it goes from one to the other (14.4–15.6 km): where they
+// disagree, a cloud changes its shape there.
 //
-//   node tools/world/levels.js [x,z ...] [--pairs 01,12] [--half01 m] [--half12 m]
+//   node tools/world/levels.js [x,z ...] [--half m]
 //        boxes centred on (x, z) (metres; default the start, 30 km east, the towers right of the sun)
 //   QS="seed=3" node tools/world/levels.js       another world
 // Writes per box and pair the map of the top's difference (red: the coarser level higher, blue:
 // lower; ±1 km full; the sun, −Z, up), beside the finer level's top (0 to 12 km, white), to
-// screenshots/world/levels-<x>,<z>-<pair>.png.
+// screenshots/world/levels-<x>,<z>.png.
 import { loadWorld, outPath, savePng } from './load.js';
 const W = await loadWorld();
-const LV = W.CLIP_LEVELS, CHUNK = [32, 32, 16], BUB_MAX = 8192;
+const LV = W.CLIP_LEVELS, CHUNK = 32, BUB_MAX = 8192;
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
-const pairs = (opt('--pairs') || '01,12').split(',').map(s => [+s[0], +s[1]]);
-const HALF = { '01': +(opt('--half01') || 10000), '12': +(opt('--half12') || 40000) };
+const half = +(opt('--half') || 10000);
 const boxes = args.length ? args.map(s => s.split(',').map(Number)) : [[0, 0], [30000, 0], [20000, -22000]];
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 const ss = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
@@ -27,7 +26,7 @@ const f0 = v => (+v).toFixed(0), f2 = v => (+v).toFixed(2);
 // level l over the box, as the GPU holds it: the column data and the distance volume on the level's
 // global cells (whole blocks, with two cells to spare for the interpolation)
 function bake(l, x0, z0, x1, z1) {
-  const L = LV[l], c = L.cell, ch = CHUNK[l], cv = L.cellV, nz = L.nz;
+  const L = LV[l], c = L.cell, ch = CHUNK, cv = L.cellV, nz = L.nz;
   const gi0 = Math.floor((x0 / c - 2) / ch) * ch, gj0 = Math.floor((z0 / c - 2) / ch) * ch;
   const ni = Math.ceil((x1 / c + 2) / ch) * ch - gi0, nj = Math.ceil((z1 / c + 2) / ch) * ch - gj0;
   const col = new Float32Array(ni * nj * 4), blk = new Float32Array(ch * ch * 4);
@@ -41,7 +40,7 @@ function bake(l, x0, z0, x1, z1) {
   const acc = new Float64Array(nz);
   for (let bj = 0; bj < nj; bj += ch) for (let bi = 0; bi < ni; bi += ch) {
     const bx0 = (gi0 + bi) * c, bz0 = (gj0 + bj) * c;
-    const nb = W.gatherBubbles(bx0, bz0, bx0 + ch * c, bz0 + ch * c, L.maxD + 300, L.minBR, 0, 0, bub, BUB_MAX, L.lod >= 2);
+    const nb = W.gatherBubbles(bx0, bz0, bx0 + ch * c, bz0 + ch * c, L.maxD + 300, L.minBR, 0, 0, bub, BUB_MAX);
     nbMax = Math.max(nbMax, nb); nbSum += nb; nBlk++;
     const B = [];
     for (let b = 0; b < nb; b++) { const o = b * 12; B.push({ x: bub[o], y: bub[o + 1], z: bub[o + 2], rh: bub[o + 3], ryU: bub[o + 4], ryD: bub[o + 5], an: bub[o + 6], ca: Math.cos(bub[o + 7]), sa: Math.sin(bub[o + 7]), k: bub[o + 8], br: bub[o + 9] }); }
@@ -102,8 +101,8 @@ function profile(L, v, y0) {
 
 for (const [cx, cz] of boxes) {
   console.log(`\n== box at ${f0(cx / 1000)},${f0(cz / 1000)} km`);
-  for (const [lf, lc] of pairs) {
-    const key = `${lf}${lc}`, half = HALF[key], t0 = Date.now();
+  {
+    const lf = 0, lc = 1, t0 = Date.now();
     const x0 = cx - half, z0 = cz - half, x1 = cx + half, z1 = cz + half;
     const F = bake(lf, x0, z0, x1, z1), C = bake(lc, x0, z0, x1, z1);
     // compared at the finer level's cells
@@ -152,7 +151,7 @@ for (const [cx, cz] of boxes) {
     const cnt = [0, 0];
     W.forEachDome(x0, z0, x1, z1, () => cnt[0]++);
     W.forEachDome(x0, z0, x1, z1, () => cnt[1]++, true);
-    console.log(`  domes over the box: ${cnt[0]}, in the cells grown for L2 ${cnt[1]}`);
+    console.log(`  domes over the box: ${cnt[0]}, in the cells grown coarse ${cnt[1]}`);
     // the map of the difference, beside the finer level's top (grey: 0 to 12 km), each at least 480 px
     const z = Math.max(1, Math.ceil(480 / n)), w = 2 * n * z + 8, img = Buffer.alloc(w * n * z * 3, 255);
     for (let j = 0; j < n * z; j++) for (let i = 0; i < n * z; i++) {
@@ -162,6 +161,6 @@ for (const [cx, cz] of boxes) {
       p = (j * w + n * z + 8 + i) * 3;
       img[p] = img[p + 1] = img[p + 2] = Math.max(0, Math.min(255, topF[e] / 12000 * 255));
     }
-    savePng(outPath(null, `levels-${f0(cx)},${f0(cz)}-${key}.png`), w, n * z, img);
+    savePng(outPath(null, `levels-${f0(cx)},${f0(cz)}.png`), w, n * z, img);
   }
 }

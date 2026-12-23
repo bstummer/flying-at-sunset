@@ -11,7 +11,7 @@
 fn sigmaAt(wp: vec3f, h: f32) -> vec2f {
   let C = colAt(wp.xz, 0);
   let sh = shapeAt(vec3f(wp.x, h, wp.z), 0);
-  let b = sh.x - shellOf(C.y, 0, 0.0) - lvMargin(0);
+  let b = sh.x - shellOf(0.0) - lvMargin(0);
   if (b > 0.0) { return vec2f(0.0, b); }
   let sdf = cloudSDF(wp, h, sh, C, 0.0);
   return vec2f(densityFromSDF(sdf, wp, 0.6, 40.0, 0.0, edgeReach(wp, sh.z), 1.0) * SIGMA, sdf);
@@ -95,7 +95,7 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
     default: {
       // distance to the sea of clouds the bird skims (heaps piled high above it and towers may be
       // entered): drives the gentle floor. The large billows as the bake makes them, along the sea's
-      // slope, under the skin as cloudSDF draws it; far above, a bound as high as the 2 km level's
+      // slope, under the skin as cloudSDF draws it; far above, a bound over all of them
       // (past the lift's reach, flight/flight.js: within it, the start's dive was lifted at once)
       // Over the grown sea: the distance to what cloud lies lower than FREE over the sea's level, the skin's domes and all
       let bs = billowAt(bwp, 0);
@@ -111,7 +111,7 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
       let gx = floorH(bwp.xz + vec2f(64.0, 0.0)) - floorH(bwp.xz - vec2f(64.0, 0.0));
       let gz = floorH(bwp.xz + vec2f(0.0, 64.0)) - floorH(bwp.xz - vec2f(0.0, 64.0));
       let cs = inverseSqrt(1.0 + (gx * gx + gz * gz) / (128.0 * 128.0));
-      var b = (bh - (Cf.x + shellOf(C.y, 2, 0.0))) * cs;
+      var b = (bh - (Cf.x + skinOut(0.0) + 260.0 * C.y + 40.0)) * cs;
       if (b <= 200.0) {
         let g = vec3f(-gx / 128.0, 1.0, -gz / 128.0) * cs;
         let wq = vec3f(bwp.x + u.origin.x, bh, bwp.z + u.origin.y);

@@ -13,6 +13,7 @@
 //                   the bubbles of living towers whose rising air reaches into it (world/queries.js) }
 //   towers (x, z, R) { towers: what the simulation grows the towers within R from (world/queries.js) }
 //   sea (i, j)      { map: what the simulation grows a tile of the sea from (world/sea.js) }
+//   far (a square)  { ground, towers: the clouds past 41 km over it (world/far.js) }
 //   gc (x, z)       forgets the cells far from there; no reply
 //
 // Bundled into the page as a classic script (vite.config.js) and started with the page's query as
@@ -24,6 +25,7 @@ import { CLIP_LEVELS } from './constants.js';
 import { forEachDome, forEachSys, spawnDraw, weatherOf, worldGC } from './world/cells.js';
 import { fillColumns, gatherBubbles } from './world/columns.js';
 import { liftBubbles, seaTopAt, towerOrders } from './world/queries.js';
+import { farBlock } from './world/far.js';
 import { seaTile } from './world/sea.js';
 import { presetPose } from './flight/presets.js';
 
@@ -39,7 +41,7 @@ self.onmessage = ({ data: m }) => {
     moved = [reply.col.buffer];
   } else if (m.kind === 'gather') {
     const bub = new Float32Array(m.max * 12);
-    const own = [], nb = gatherBubbles(m.x0, m.z0, m.x1, m.z1, m.pad, m.minBR, m.ox, m.oz, bub, m.max, m.coarse, own);
+    const own = [], nb = gatherBubbles(m.x0, m.z0, m.x1, m.z1, m.pad, m.minBR, m.ox, m.oz, bub, m.max, own);
     reply = { nb, bub: bub.slice(0, nb * 12), own };
     moved = [reply.bub.buffer];
   } else if (m.kind === 'patch') {
@@ -48,6 +50,7 @@ self.onmessage = ({ data: m }) => {
     reply = { domes, lifts: liftBubbles(m.x0, m.z0, m.x1, m.z1) };
   } else if (m.kind === 'towers') reply = { towers: towerOrders(m.x, m.z, m.R) };
   else if (m.kind === 'sea') { reply = { map: seaTile(m.i, m.j) }; moved = [reply.map.buffer]; }
+  else if (m.kind === 'far') { reply = farBlock(m.x0, m.z0, m.w, m.cell, m.pad); moved = [reply.ground.buffer, reply.towers.buffer]; }
   else throw new Error('the world\'s worker has no request "' + m.kind + '"');
   self.postMessage({ id: m.id, ...reply }, moved);
   if (m.kind === 'start') {
@@ -56,14 +59,14 @@ self.onmessage = ({ data: m }) => {
   }
 };
 // the cells every level's window around (x, z) asks for (half its columns, the bird a few off its
-// centre, and the bubbles' pad), the coarsest level's first (across its 524 km they take seconds): a
-// stretch at a time, so what the page asks meanwhile (its towers, first) is answered in between
+// centre, and the bubbles' pad; the farthest level's coarse, and the same serve the other far one), that one's first (across its 512 km
+// they take seconds): a stretch at a time, so what the page asks meanwhile (its towers, first) is answered in between
 const STRETCH = 32000;
 function warm(x, z) {
   const todo = [];
-  for (let l = CLIP_LEVELS.length - 1; l >= 0; l--) {
-    const L = CLIP_LEVELS[l], h = (L.n / 2 + 4) * L.cell + L.maxD + 300;
-    for (let z0 = z - h; z0 < z + h; z0 += STRETCH) todo.push([x - h, z0, x + h, Math.min(z0 + STRETCH, z + h), l === CLIP_LEVELS.length - 1]);
+  for (const L of [CLIP_LEVELS.at(-1), ...CLIP_LEVELS.filter((q) => !q.far).reverse()]) {
+    const h = (L.n / 2 + 4) * L.cell + L.maxD + 300;
+    for (let z0 = z - h; z0 < z + h; z0 += STRETCH) todo.push([x - h, z0, x + h, Math.min(z0 + STRETCH, z + h), Boolean(L.far)]);
   }
   const next = () => { const b = todo.shift(); if (!b) return; forEachSys(b[0], b[1], b[2], b[3], () => {}, b[4]); setTimeout(next, 0); };
   setTimeout(next, 0);

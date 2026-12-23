@@ -54,11 +54,10 @@ fn firstCloud(frag: vec2f, start: f32) -> f32 {
     let lod = DETAIL_PIX * pix * (1.0 / 52.0);
     let lv = levelAt(wp.xz, t);
     let w = nextLevel(wp.xz, lv, t);
-    let C = colAt(wp.xz, lv);
     let dl = macroAt(wp, lv);
     let dm = mixedIn(dl, wp, lv, w);
     if (nRef == 0) {
-      let shell = shellMixed(C.y, lv, lod, w);
+      let shell = shellMixed(lv, lod, w);
       if (dm > 1.5 * shell) {
         let rad = dm - 0.45 * shell;
         if (!back && t - tPrev > rPrev + rad + 2.0 * floorT) { t = tPrev + max(rPrev, floorT); back = true; continue; }
@@ -69,7 +68,7 @@ fn firstCloud(frag: vec2f, start: f32) -> f32 {
       }
     }
     gAir = nRef == 0;
-    let d = cloudAt(wp, h, vec4f(dl, billowAt(wp, lv)), C, lod, w);
+    let d = cloudAt(wp, h, vec4f(dl, billowAt(wp, lv)), colAt(wp.xz, lv), lod, w);
     if (nRef > 0) {
       if (d > 0.0) { tPrev = t; dPrev = d; if (side == 1) { dIn *= 0.5; } side = 1; }
       else { tIn = t; dIn = d; if (side == 2) { dPrev *= 0.5; } side = 2; }

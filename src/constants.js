@@ -30,11 +30,10 @@ export const DETAIL_ROT = rotation(norm([0.5248, 0.8512, -0.0102]), 0.4684);
 // The skin's packed domes (chunks/cloud.wgsl): a tile of 8 cells, DOME_N texels a side and DOME_MIPS
 // levels, the domes of a seed in each channel (shaders/noise-dome.wgsl), looked up turned as the detail
 // volume is, at these cells (m): DOME_SIZES sizes 2.3 apart from 440 m (the prototype's surface
-// renderer's five, down to 16 m), then the large billows' two (chunks/billows.wgsl's passes, which the
-// 2 km level draws from the tile)
+// renderer's five, down to 16 m)
 export const DOME_N = 128, DOME_MIPS = 5, DOME_SIZES = 5;
-export const BILLOW_SIZE1 = 2500, BILLOW_SIZE2 = 1050;
-export const DOME_CELLS = Array.from({ length: DOME_SIZES }, (_, k) => 440 / 2.3 ** k).concat(BILLOW_SIZE1, BILLOW_SIZE2);
+export const BILLOW_SIZE1 = 2500, BILLOW_SIZE2 = 1050;   // m: the large billows' two passes (chunks/billows.wgsl)
+export const DOME_CELLS = Array.from({ length: DOME_SIZES }, (_, k) => 440 / 2.3 ** k);
 export const ORIGIN_Q = 81920;        // m: the render origin snaps to multiples of this (every noise tile divides it)
 // The atmosphere (km, 1/km; Hillaire 2020's, the aerosols ×2.2: a hazier evening than his clear day):
 // the planet's and the atmosphere's radii, Rayleigh scattering and its scale height, aerosol
@@ -56,17 +55,18 @@ export const CIRRUS_H = 9800, CIRRUS_TILE = 32000, LAYER_H0 = 12600, LAYER_H1 = 
 // CLOUD_EDGE0 of it, rising to all of it CLOUD_EDGE_W m in (chunks/cloud.wgsl; tools/light/ judges
 // the light in it)
 export const SIGMA = 0.07, CLOUD_EDGE0 = 0.5, CLOUD_EDGE_W = 40;
-// The clipmap levels' grids (render/stream.js; tools/world/levels.js bakes them on the CPU): cells
-// (m) across and up, layers, columns across (each level's window: ±16, ±49 and ±262 km), the
-// distance the bake clamps to, the smallest bubble each takes, and the lod its column data is
-// filled at (world/columns.js). (A field holds lobes four to five times its cell: the middle
+// The clipmap levels' grids (render/stream.js; tools/world/levels.js bakes the first two on the CPU): cells
+// (m) across and up, layers, columns across (each level's window: ±16, ±49, ±102 and ±256 km), the
+// distance the bake clamps to; the first two's smallest bubble, and the lod their column data is
+// filled at (world/columns.js); the far ones' (world/far.js) ground's cells, and their first layer in the texture they share. (A field holds lobes four to five times its cell: the middle
 // level's 256 m keep a tower's 1 km lobes out to 45 km, its 512 m before lost them even from 30;
 // the prototype's step 1, archive/plan-2026-12-22.md)
 export const CLIP_LEVELS = [
   // (?nogrid, a software GPU's frame: cells twice as large, an eighth as many)
   params.nogrid ? { cell: 128, cellV: 128, nz: 112, n: 256, maxD: 1200, minBR: 0, lod: 0 } : { cell: 64, cellV: 64, nz: 224, n: 512, maxD: 1200, minBR: 0, lod: 0 },
   { cell: 256, cellV: 256, nz: 56, n: 384, maxD: 4000, minBR: 200, lod: 1 },
-  { cell: 2048, cellV: 512, nz: 32, n: 256, maxD: 12000, minBR: 900, lod: 2 },
+  { cell: 320, cellV: 320, nz: 48, n: 640, maxD: 8000, far: true, ground: 640, z0: 0 },
+  { cell: 800, cellV: 448, nz: 32, n: 640, maxD: 12000, far: true, ground: 1280, z0: 48 },
 ];
 // The sun map's grids (render/sunmap.js), a fine level and a coarse one around it: texels `da` m
 // across the sun's way, `dv` m apart in height along its rays and `dw` m along them; SM_NA, `nv`,

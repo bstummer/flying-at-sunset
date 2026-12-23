@@ -148,7 +148,7 @@ checkout's `src/world`): `stats.js` (the sea, towers by size and how flat their 
 leaning (`shape.js`, which the tests share), the bubble load), `map.js`, `preview.js`
 (a CPU sphere-traced view of the large shapes in seconds), `catalog.js` (side views of the biggest
 towers, for silhouettes), `pose.js` (a camera pose looking at a point, for `?pose=`), `levels.js` (how far
-the clipmap levels' large shapes disagree over boxes: the top surface, the heaps, the towers' peaks; each
+the two finer clipmap levels' shapes disagree over boxes until they are grown: the top surface, the heaps, the towers' peaks; each
 level baked on the CPU as the GPU bakes it). Images go to `screenshots/world/`.
 
 **Cloud sessions** run in Linux with no GPU and no display: run `npm ci`, then once per machine
@@ -222,7 +222,7 @@ For every change that can affect pixels:
 - Invariants are properties, not specific numbers, and each seed's world runs in a worker thread of its
   own (a module graph holds one world).
 - A tower's plan is pure (`src/world/plans.js`; `tests/plans.test.js`: its box, its patches), and so is a tile of the sea's (`src/world/sea.js`;
-  `tests/sea.test.js`: neighbours agree where they overlap). What the simulation makes of them is the GPU's: the
+  `tests/sea.test.js`: neighbours agree where they overlap) and a block of the far clouds (`src/world/far.js`; `tests/far.test.js`). What the simulation makes of them is the GPU's: the
   same on one GPU byte for byte (the `reproducible` check), not between GPUs; its shapes are looked at (`tools/towers.js`).
 - The flight model runs in Node too (`src/flight/flight.js` needs only the world): `tests/flight.test.js` holds
   it to its promises (top speed, the floor under the sea, the ceiling, climbs trading speed for height,
@@ -268,11 +268,11 @@ src/
   flight/             the glider (flight.js, needs only the world), the chase camera (camera.js; the start's heading
                       and the bird's place in the frame by the screen's shape), where the bird starts (presets.js: the test views, ?preset, ?pose)
   world/              the CPU world generator: the air, thermals, cells (and the spawn draw: where the weather lies
-                      against the start), what the simulation grows a tower and a tile of the sea from (plans.js, sea.js), the towers' turrets
-                      where none is grown (group.js), shapes, what the GPU and the flight get. No DOM, no GPU
+                      against the start), what the simulation grows a tower and a tile of the sea from (plans.js, sea.js), what stands past 41 km (far.js), the towers' turrets
+                      where none is grown yet (group.js), shapes, what the GPU and the flight get. No DOM, no GPU
   render/             WebGPU: the device and pipelines (gpu.js), static resources (setup.js), streamed volumes (stream.js),
                       the towers and the sea's tiles: which are grown, when (towers.js, seatiles.js), and the simulation of moist air
-                      that grows them (grow.js),
+                      that grows them (grow.js), the clouds past 41 km (far.js) and the stock of grown shapes they take (stock.js),
                       the sun map (sunmap.js; its grid, sungrid.js), the light grid (lightgrid.js: the clouds' light, solved
                       on cells around the camera), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
                       (frame.js), dynamic resolution
@@ -325,7 +325,7 @@ The tools rely on these; keep them, or change the tools with them.
   and 2). `window.__BENCH__` = `{ done, summary, legs }` once it ends; `#bench` holds the summary.
 - Globals: `window.__done`, `__error` (also shown in `#note`), `__frame`, `__png`, `__frames`, `__gpu` (with
   `?cpuprof`: per-pass GPU times summed over the run), `__log`, `__debug` (`bird`, `cam`, `R`,
-  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `LIGHT_BAKES` and `lightJob()` (the bake in flight), `worldStats`, `patchStats` (the domes around the bird: core/world.js), `towerStats`, `seaStats`, `seaLacks()` (the sea's tiles in sight not grown yet), `device`, `T`,
+  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `LIGHT_BAKES` and `lightJob()` (the bake in flight), `worldStats`, `patchStats` (the domes around the bird: core/world.js), `towerStats`, `seaStats`, `stockStats` (the shapes the far clouds take), `seaLacks()` (the sea's tiles in sight not grown yet), `device`, `T`,
   `readTexture(texture, z, nz)`, `probe()`), `__BENCH__`. Elements: `#view` (the canvas, class `on`
   once shown), `#hint` (class `on`), `#touch`, `#note`, `#stats`, `#bench`.
 - Out-of-memory error scopes open in two places only (the out-of-memory check counts on it): `render/gpu.js`,
@@ -345,7 +345,7 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?view=1..5` | cloud transmittance, raw cloud light, depth, sun rays, bloom |
 | `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, then the lighting: the sun's first scattering, the rest of the light, that rest with the light grid baked by the sky's light alone |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
-| `?nogrid` | with `?test`: no light grid; the clouds are lit by the formula for what lies past its last level (the wrong light, but a frame a software GPU can draw: CI's), and neither towers nor the sea are grown |
+| `?nogrid` | with `?test`: no light grid; the clouds are lit by the formula for what lies past its last level (the wrong light, but a frame a software GPU can draw: CI's), neither towers nor the sea are grown, and past 41 km lies the sea's bare ground |
 | `?allgrown` | with `?test`: every tower and tile of the sea the clipmaps' windows hold is grown before a frame, not only those in sight (the streaming check) |
 | `?nobird` | the world without the bird: the prototype's frames of the piece, set beside its path tracer's (`prototype/engine/capture.mjs`) |
 | `?sun=D` | the sun's height in degrees (default 7) |

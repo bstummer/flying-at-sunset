@@ -9,24 +9,22 @@ fn sunColorAt(h: f32) -> vec3f {
   return mix(u.sunCol[i], u.sunCol[i + 1], f - f32(i));
 }
 
-// the billows on the large shapes nearest p in level l: how big (m), how lively (0..1); and the level
-// (cloudSkin draws the large billows only in the 2 km level, whose cells can't hold them: the finer
-// have them baked in, chunks/billows.wgsl). A volume of its own, read only where the billows are built
+// the billows on the large shapes nearest p in level l: how big (m), how lively (0..1); and the level. (Under 145 m: grown cloud, as
+// all of the far levels' is.) A volume of its own, read only where the billows are built
 // (the empty-space skipping reads the distance)
 fn billowAt(p: vec3f, l: i32) -> vec3f {
+  if (l >= 2) { return vec3f(100.0, 0.7, f32(l)); }
   let a = u.lvA[l];
   let uvw = vec3f(p.x * a.x + a.y, p.z * a.x + a.z, p.y * a.w);
   if (l == 0) { return vec3f(textureSampleLevel(tBs0, sVol, uvw, 0.0).rg * vec2f(BS_MOST, 1.0), 0.0); }
-  if (l == 1) { return vec3f(textureSampleLevel(tBs1, sVol, uvw, 0.0).rg * vec2f(BS_MOST, 1.0), 1.0); }
-  if (!inLv(p.xz, 2)) { return vec3f(SEA_BS, 1.0, 2.0); }
-  return vec3f(textureSampleLevel(tBs2, sVol, uvw, 0.0).rg * vec2f(BS_MOST, 1.0), 2.0);
+  return vec3f(textureSampleLevel(tBs1, sVol, uvw, 0.0).rg * vec2f(BS_MOST, 1.0), 1.0);
 }
 // the large shapes in level l: the distance to them, and their billows
 fn shapeAt(p: vec3f, l: i32) -> vec4f { return vec4f(macroAt(p, l), billowAt(p, l)); }
 // their gradient at p, dm their distance there: one texel along each axis (as the prototype takes it)
 fn macroGrad(p: vec3f, l: i32, dm: f32) -> vec3f {
   let a = u.lvA[l];
-  let uvw = vec3f(p.x * a.x + a.y, p.z * a.x + a.z, p.y * a.w);
+  var uvw = vec3f(p.x * a.x + a.y, p.z * a.x + a.z, p.y * a.w);
   var n: vec3f;
   var f: vec3f;
   if (l == 0) {
@@ -38,9 +36,9 @@ fn macroGrad(p: vec3f, l: i32, dm: f32) -> vec3f {
     f = vec3f(textureSampleLevel(tVol1, sVol, uvw + vec3f(1.0 / n.x, 0.0, 0.0), 0.0).r, textureSampleLevel(tVol1, sVol, uvw + vec3f(0.0, 1.0 / n.y, 0.0), 0.0).r,
               textureSampleLevel(tVol1, sVol, uvw + vec3f(0.0, 0.0, 1.0 / n.z), 0.0).r);
   } else {
-    n = vec3f(textureDimensions(tVol2));
-    f = vec3f(textureSampleLevel(tVol2, sVol, uvw + vec3f(1.0 / n.x, 0.0, 0.0), 0.0).r, textureSampleLevel(tVol2, sVol, uvw + vec3f(0.0, 1.0 / n.y, 0.0), 0.0).r,
-              textureSampleLevel(tVol2, sVol, uvw + vec3f(0.0, 0.0, 1.0 / n.z), 0.0).r);
+    n = vec3f(textureDimensions(tFar)); uvw = farUVW(p, l);
+    f = vec3f(textureSampleLevel(tFar, sVol, uvw + vec3f(1.0 / n.x, 0.0, 0.0), 0.0).r, textureSampleLevel(tFar, sVol, uvw + vec3f(0.0, 1.0 / n.y, 0.0), 0.0).r,
+              textureSampleLevel(tFar, sVol, uvw + vec3f(0.0, 0.0, 1.0 / n.z), 0.0).r);
   }
   // (the texture's x and y are the world's x and z, its z the height)
   return ((f - dm) * n * vec3f(a.x, a.x, a.w)).xzy;
@@ -125,46 +123,22 @@ fn domeFade(c: f32, lod: f32) -> f32 { return 1.0 - smoothstep(c / (104.0 * DOME
 // texture; grain in flight up a fifth on `giant`, as much at half their height)
 const DOME_TAIL = 0.35;
 fn domeKept(c: f32, lod: f32) -> f32 { return max(domeFade(c, lod), DOME_TAIL * (1.0 - smoothstep(c / (52.0 * DOME_PX), c / (26.0 * DOME_PX), lod))); }
-// How far the skin moves level l's large shapes out at most (a: C.y): the domes still drawn (each 0.6
+// How far the skin moves the large shapes out at most: the domes still drawn (each 0.6
 // of the towers' height over its mean, to DOME_PX / 2 pixels), the fine billows (at most 1.08 and 1.27 of
-// their height over theirs), in the 2 km level the large billows (farBillows)
-fn skinOut(a: f32, l: i32, lod: f32) -> f32 {
-  var s = select(0.0, 260.0 * a, l == 2);
+// their height over theirs)
+fn skinOut(lod: f32) -> f32 {
+  var s = 0.0;
   if (gSizes == i32(DOME_SIZES)) { s += select(0.0, 30.0, lod < 225.0 / (52.0 * DOME_PX)) + select(0.0, 36.0, lod < 90.0 / (52.0 * DOME_PX)) + select(0.0, 18.0, lod < 33.0 / (52.0 * DOME_PX)); }
   for (var i = 0; i < i32(DOME_SIZES); i++) { let c = u.domeOff[i].w; s += select(0.0, 0.6 * DOME_H * c, lod < c / (26.0 * DOME_PX) && i < gSizes); }
   return s;
 }
 // the empty-space skipping's shell: that, and as much again as the stored shapes leave a looser
-// bound than a distance (the baked billows' field: 60 m; the 2 km level's billows from the tile, 40)
-fn shellOf(a: f32, l: i32, lod: f32) -> f32 { return skinOut(a, l, lod) + select(60.0, 40.0, l == 2); }
+// bound than a distance (the baked billows' field: 60 m)
+fn shellOf(lod: f32) -> f32 { return skinOut(lod) + 60.0; }
 
 // (both where level l hands over to the next: the distance with the next one's share w mixed in, and the wider shell)
 fn mixedIn(d: f32, p: vec3f, l: i32, w: f32) -> f32 { if (w <= 0.0) { return d; } return mix(d, macroAt(p, l + 1), w); }
-fn shellMixed(a: f32, l: i32, lod: f32, w: f32) -> f32 {
-  let s = shellOf(a, l, lod) + lvMargin(l);
-  if (w <= 0.0) { return s; }
-  return max(s, shellOf(a, l + 1, lod) + lvMargin(l + 1));
-}
-
-// The large billows where the level can't hold them (the 2 km level): the bake's two passes
-// (chunks/billows.wgsl) on the large shapes at d0 (gradient g; rp the point turned), their noise from
-// the dome tile (the entries after the domes'), mapped to the alligator noise's spread and mean (0.275:
-// the surface lies where the finer levels' does at the handover), fading to that mean
-fn farBillows(d0: f32, g: vec3f, rp: vec3f, sh: vec4f, C: vec4f, lod: f32) -> f32 {
-  let s = C.y / 1.45;
-  let rg = (DETAIL_ROT * g) / max(dot(g, g), 0.05);
-  var d = d0;
-  let a1 = billowH(sh.z, s, sh.y, BILLOWS1);
-  let N1 = mix(0.94 * pow(domeAt(rp - rg * (d * BILLOWS1.toSurface), i32(DOME_SIZES), lod), 1.8), 0.275, 1.0 - domeFade(BILLOW_SIZE1, lod));
-  if (a1 > 0.0) { d = billowBy(d, g, a1, N1, 0.0, BILLOWS1); }
-  let a2 = billowH(sh.z, s, sh.y, BILLOWS2);
-  if (a2 > 0.0) {
-    let N2 = mix(0.94 * pow(domeAt(rp - rg * (d * BILLOWS2.toSurface), i32(DOME_SIZES) + 1, lod), 1.8), 0.275, 1.0 - domeFade(BILLOW_SIZE2, lod));
-    // (on the first pass's peaks: its noise, unrounded)
-    d = billowBy(d, g, a2, N2, N1 + 0.08, BILLOWS2);
-  }
-  return d;
-}
+fn shellMixed(l: i32, lod: f32, w: f32) -> f32 { return shellOf(lod) + lvMargin(select(l, l + 1, w > 0.0)); }
 
 // Signed distance (m) to the cloud surface at wp (h its height): the large shapes (sh.x, from a
 // clipmap; sh.yz their billows' size and liveliness, sh.w the level) under the skin (cloudSkin), the
@@ -172,11 +146,11 @@ fn farBillows(d0: f32, g: vec3f, rp: vec3f, sh: vec4f, C: vec4f, lod: f32) -> f3
 // Beyond the skin's reach a bound; deep inside the large shapes (no dome reaches out of there).
 fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
   let l = i32(sh.w);
-  let out = skinOut(C.y, l, lod) - select(0.0, 0.6 * DOME_H * u.domeOff[0].w, l == 0 && sh.y < 110.0);
+  let out = skinOut(lod) - select(0.0, 0.6 * DOME_H * u.domeOff[0].w, l == 0 && sh.y < 110.0);
   gSmall = 0.0;
   gLumps = 0.0;
   if (sh.x > select(out, 1.5 * out, gAir) || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
-  if (gAir && l < 2) { let rem = 1.1 * domeH(h - C.x, sh.y) * select(440.0, 191.0, l == 0 && sh.y < 110.0) + 50.0; if (sh.x > rem) { return sh.x - 0.5 * rem; } }
+  if (gAir) { let rem = 1.1 * domeH(h - C.x, sh.y) * select(440.0, 191.0, l == 0 && sh.y < 110.0) + 50.0; if (sh.x > rem) { return sh.x - 0.5 * rem; } }
   let p = vec3f(wp.x, h, wp.z);
   let g = macroGrad(p, l, sh.x);
   gSlope = g;
@@ -186,7 +160,6 @@ fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
 fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   var d = sh.x;
   let rp = DETAIL_ROT * p;
-  if (sh.w > 1.5) { d = farBillows(d, g, rp, sh, C, lod); }
   // the domes, halfway to the nearest point of the surface (turned)
   let n = normalize(g + vec3f(0.0, 1e-7, 0.0));
   let rn = DETAIL_ROT * n;
@@ -531,10 +504,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
   for (var i = 0; i < 3; i++) {
     let sm = s + ds * 0.5;
     let p = vec3f(wp0.x, h0, wp0.z) + u.sunDir * sm;
-    var lf = l;
-    if (lf == 0 && !inLv(p.xz, 0)) { lf = 1; }
-    if (lf == 1 && !inLv(p.xz, 1)) { lf = 2; }
-    let d = macroAt(p, lf);
+    let d = macroAt(p, levelIn(p.xz, l));
     let f = saturate((120.0 - d) / 380.0);
     lp.own += f * inside * ds * SIGMA;
     lp.other += f * (1.0 - inside) * ds * SIGMA * mo;
@@ -563,9 +533,9 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
 // the optical depth toward the sun, all of it: the march's, past its reach the rest of the cloud (far.x) and the clouds
 // beyond (the sun map's, past its levels' windows far.y). far: the shadow volume's (tsvTau)
 fn sunTau(lp: LightPath, far: vec2f) -> f32 { return lp.own + lp.other + far.x + mix(far.y, lp.farM, lp.mw); }
-// ... as the deep light takes it (chunks/lightgrid.wgsl; l: the point's clipmap level). On the farthest level's clouds
-// their own part goes by how the point faces the sun (a flat top half as lit as a wall square to it): their cells are
-// 2 km across, and the march through them drew every cell's edge, cracks in rock
+// ... as the deep light takes it (chunks/lightgrid.wgsl; l: the point's clipmap level). On the far levels' clouds
+// their own part goes by how the point faces the sun (a flat top half as lit as a wall square to it): the march through cells
+// that large drew their edges, crusts on every billow
 fn deepTau(tau: f32, lp: LightPath, far: vec2f, l: i32) -> f32 {
   if (l < 2) { return tau; }
   return mix(far.y, lp.farM, lp.mw) - log(max(smoothstep(-0.25, 0.5, lp.face), 0.01)) * SIGMA / (LG_SIGMA * LG_MISS_K * (1.0 - LIGHT_G));

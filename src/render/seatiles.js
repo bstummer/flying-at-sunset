@@ -10,6 +10,7 @@ import { toHalf } from '../math.js';
 import { seaPlan } from '../world/plans.js';
 import { SEA_N, SEA_OVER as OVER, SEA_TILE, SEA_W, seaIndex, seaMiddle } from '../world/sea.js';
 import { device, drop, texture } from './gpu.js';
+import { stock, STOCK_TILES, stockWants } from './stock.js';
 
 // m from the bird to a tile's ground: grown coarse, grown fine, forgotten; how far it flies before it looks again
 // (past the corners of the middle level's window: a block there may still take one in; ?allgrown: as far as the levels' windows go:
@@ -35,6 +36,7 @@ function inSight(t) {
   return false;
 }
 const rank = (t) => dist(t) + (inSight(t) ? 0 : 20000);
+const tileAt = (i, j) => ({ id: `${i},${j}`, i, j, x: seaMiddle(i, j)[0], z: seaMiddle(i, j)[1], req: null, map: null, y0: 0, far: null, near: null });
 // once a frame, at the bird (yaw: where it looks, 0 toward -z)
 export function keepSea(x, z, yaw) {
   if (params.nogrid) return;
@@ -43,12 +45,13 @@ export function keepSea(x, z, yaw) {
     at = [x, z];
     const c = seaIndex;
     for (let j = c(z - FAR); j <= c(z + FAR); j++) for (let i = c(x - FAR); i <= c(x + FAR); i++) {
-      const id = `${i},${j}`, t = { id, i, j, x: seaMiddle(i, j)[0], z: seaMiddle(i, j)[1], req: null, map: null, y0: 0, far: null, near: null };
-      if (!tiles.has(id) && dist(t) < FAR) tiles.set(id, t);
+      const t = tileAt(i, j); if (!tiles.has(t.id) && dist(t) < FAR) tiles.set(t.id, t);
     }
+    // (the stock's, wherever the bird is: render/stock.js)
+    for (const id of STOCK_TILES) if (stockWants('sea', id) && !tiles.has(id)) tiles.set(id, tileAt(...id.split(',').map(Number)));
     for (const [id, t] of tiles) {
       if (t.near && dist(t) > NEAR + 14000 && !params.allgrown) { drop(t.near.tex); t.near = null; }
-      if (dist(t) > DROP) { if (t.far) drop(t.far.tex); if (t.map) drop(t.map); tiles.delete(id); }
+      if (dist(t) > DROP && !stockWants('sea', id)) { if (t.far) drop(t.far.tex); if (t.map) drop(t.map); tiles.delete(id); }
     }
   }
   let out = 0;
@@ -65,20 +68,20 @@ function take(t) {
 // what the first frame and the tests wait for: what is in sight, fine where the near level's cells show it closest
 // (and all round as far as the light close by comes from)
 const CLOSE = 10000, SHOWN = 47000, AROUND = 22000;
-const first = (t, stage) => params.allgrown || (inSight(t) && dist(t) < (stage === 'near' ? CLOSE : SHOWN)) || (stage === 'far' && dist(t) < AROUND);
+const first = (t, stage) => params.allgrown || (stage === 'far' && stockWants('sea', t.id)) || (inSight(t) && dist(t) < (stage === 'near' ? CLOSE : SHOWN)) || (stage === 'far' && dist(t) < AROUND);
 // what is to be grown yet: { p: how pressing (the least first), first, plan, done } (render/towers.js, growTowers)
 export function seaWanted() {
   const out = [];
   for (const t of tiles.values()) {
-    const stage = !t.far ? (dist(t) < FAR ? 'far' : null) : !t.near && dist(t) < NEAR ? 'near' : null; if (!stage || !t.map) continue;
+    const stage = !t.far ? (dist(t) < FAR || stockWants('sea', t.id) ? 'far' : null) : !t.near && dist(t) < NEAR ? 'near' : null; if (!stage || !t.map) continue;
     const f = first(t, stage);
     // (cheap against a tower: before them)
-    out.push({ p: 0.4 * rank(t), first: f, plan: () => ({ ...seaPlan(t.i, t.j), map: t.map, fine: stage === 'near' ? FINE : 0 }), done: (s) => { t[stage] = s; seaStats[stage]++; onGrown(t, stage); } });
+    out.push({ p: 0.4 * rank(t), first: f, plan: () => ({ ...seaPlan(t.i, t.j), map: t.map, fine: stage === 'near' ? FINE : 0 }), done: (s) => { t[stage] = s; seaStats[stage]++; if (stage === 'far') stock('sea', t.id, s); onGrown(t, stage); } });
   }
   return out;
 }
 // whether any of what the first frame waits for has no map yet
-export const seaOut = () => { for (const t of tiles.values()) if (!t.map && first(t, 'far') && dist(t) < FAR) return true; return !at; };
+export const seaOut = () => { for (const t of tiles.values()) if (!t.map && first(t, 'far') && (dist(t) < FAR || stockWants('sea', t.id))) return true; return !at; };
 // how many tiles in sight are not grown yet where the middle level is shown (bare), not finely where the near one is (coarse): tools/checks.js, top-speed
 export function seaLacks() {
   let bare = 0, coarse = 0;

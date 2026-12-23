@@ -68,12 +68,16 @@ fn plus(a: GridLight, b: GridLight) -> GridLight { return GridLight(a.L + b.L, a
 fn lightGridAt(p: vec3f) -> GridLight {
   var g = GridLight(vec3f(0.0), 0.0, 0.0);
   var left = 1.0;
+  // (where the trace goes over to the far clouds, 41 to 43.5 km off (chunks/clip.wgsl), so does the light: to the level made through
+  // them. By the third level's, made through the middle level's clouds, a far one lay bright all over where that one has open air)
+  let far = 1.0 - smoothstep(39500.0, 43000.0, length(p.xz - u.camPos.xz));
   for (var k = 0; k < 4; k++) {
-    var w = left * gridW(p, u.lgA[k].xyz, k);
+    let most = left * select(1.0, far, k == 2);
+    var w = most * gridW(p, u.lgA[k].xyz, k);
     // (the level baked anew: its new window fades in over the old one)
     var n = 0.0;
     if (k == u.lgNewK.x) {
-      n = left * u.lgNew.w * gridW(p, u.lgNew.xyz, k);
+      n = most * u.lgNew.w * gridW(p, u.lgNew.xyz, k);
       w *= 1.0 - u.lgNew.w;
       if (n > 0.0) { g = plus(g, gridL(p, u.lgNew.xyz, f32(u.lgNewK.y), k, n)); }
     }

@@ -103,7 +103,7 @@ const SAMPLER_NAMES = Object.keys(SAMPLERS);
 // pipeline binds those its shaders mention.
 const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d',
-  tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tVol2: '3d', tBs0: '3d', tBs1: '3d', tBs2: '3d', tCol0: '2d', tCol1: '2d', tCol2: '2d', tCol: '2d', tBake: '3d',
+  tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tFar: '3d', tStock: '3d', tDeck: '3d', tBs0: '3d', tBs1: '3d', tCol0: '2d', tCol1: '2d', tCol: '2d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistKept: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
   tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d',
   tGrV: '3d', tGrS: '3d', tGrH: '3d', tGrMap: '2d', oGrow: 'rgba16float', oGrow2: 'rgba16float',

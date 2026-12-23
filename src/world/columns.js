@@ -30,8 +30,8 @@ export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
     if (ci >= 0 && cj >= 0 && ci < ni && cj < nj) { const p = (cj * ni + ci) * 4; out[p + 1] = _fc.amp; out[p + 2] = _fc.fine; out[p + 3] = _fc.hb; }
   }
   const x0 = g0i * cell, z0 = g0j * cell, x1 = (g0i + mi) * cell, z1 = (g0j + mj) * cell;
-  // heaps: on coarse cells small domes are widened and lowered (their volume stays; the coarsest
-  // level's come from the cells grown for it)
+  // heaps: on coarse cells small domes are widened and lowered (their volume stays; at lod 2, the
+  // far levels' ground (world/far.js), they come from the cells grown coarse)
   const coarse = lod >= 2;
   forEachDome(x0, z0, x1, z1, d => {
     let r = d.r, h = d.h;
@@ -85,8 +85,8 @@ export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
 // all bubbles near a box, positions relative to (ox, oz), written as the bake shader reads them (12
 // floats each: centre & horizontal radius; radii up / down, stretch, angle; union smoothness,
 // bounding radius, billow scale, billow liveliness). Bubbles smaller than minBR
-// are left out (own: takes whose they are, runs of { id: their tower's, n }) (coarse levels; the coarsest takes them from the cells grown for it).
-export function gatherBubbles(x0, z0, x1, z1, pad, minBR, ox, oz, out, max, coarse = false, own = null) {
+// are left out (own: takes whose they are, runs of { id: their tower's, n }).
+export function gatherBubbles(x0, z0, x1, z1, pad, minBR, ox, oz, out, max, own = null) {
   let n = 0;
   forEachSys(x0 - pad, z0 - pad, x1 + pad, z1 + pad, c => {
     for (const b of c.bub) {
@@ -100,6 +100,6 @@ export function gatherBubbles(x0, z0, x1, z1, pad, minBR, ox, oz, out, max, coar
       out[q + 8] = b.k; out[q + 9] = b.br; out[q + 10] = b.bs; out[q + 11] = b.act;
       n++;
     }
-  }, coarse);
+  });
   return n;
 }

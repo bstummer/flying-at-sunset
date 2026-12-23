@@ -47,7 +47,6 @@ fn billowH(live: f32, s: f32, bsz: f32, b: Billows) -> f32 {
   return b.height * s * smoothstep(b.minSize.x, b.minSize.y, bsz) * mix(1.0, b.old, smoothstep(0.2, 0.9, 1.0 - live));
 }
 // the surface moved by a pass a0 high, its noise N where it is looked up, the pass before's pk there
-// (the 2 km level's billows give their own: chunks/cloud.wgsl)
 fn billowBy(d: f32, g: vec3f, a0: f32, N: f32, pk: f32, b: Billows) -> f32 {
   var onPeaks = 1.0;
   if (b.onto.x > 0.0) { onPeaks = mix(1.0, smoothstep(b.onto.z, b.onto.w, pk), b.onto.y); }

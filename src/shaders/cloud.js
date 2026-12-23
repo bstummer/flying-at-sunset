@@ -2,15 +2,14 @@
 // (chunks/clip.wgsl, chunks/billows.wgsl, chunks/cloud.wgsl)
 //
 // - The large shapes (sea relief, heaps, towers) come from the clipmaps (render/stream.js): levelAt
-//   picks a level by distance (mixed where they hand over, at ~15 and ~41–43.5 km; a coarser one outside a
+//   picks a level by distance (mixed where they hand over, at ~15, ~41–43.5 and ~88–96 km; a coarser one outside a
 //   level's valid window), macroAt reads its distance volume (macroGrad its gradient), billowAt its
 //   billow scale (how big and how lively the billows of the nearest tower bubble are, the sea's
 //   elsewhere: read only where billows are built, never by the empty-space skipping), colAt its
-//   column data. A tower's largest lobes are in them already: the world's turrets
-//   (world/thermals.js). In the two finer levels so are the large billows, baked in
+//   column data (the far levels have neither: all their clouds are grown). A tower's largest lobes are in them already: the world's turrets
+//   (world/thermals.js), and so are the large billows of a cloud not grown yet
 //   (chunks/billows.wgsl: the prototype's two passes, 2.5 km swells and 1 km billows mostly on their
-//   crests, moving the surface along its normal); the 2 km level, whose cells can't hold them, has
-//   cloudSkin draw them (farBillows), their noise from the dome tile.
+//   crests, moving the surface along its normal).
 // - cloudSDF lays the skin on them (cloudSkin): the prototype's surface renderer's (the renderer its
 //   shapes were judged in, a crisp body in an approximate light, as this one is): packed domes in five
 //   sizes 2.3 apart from 440 m, each 0.85 of its cell high on the towers and 0.45 on the sea (the
@@ -46,8 +45,9 @@ import { DOME_CELLS, SUN_COL_N } from '../constants.js';
 
 // uniforms of the clipmap lookups (part of the uniforms of every shader that includes them)
 export const U_CLIP = {
-  lvA: 'vec4f[3]',      // per level: 1 / extent, toroidal offset x, z, 1 / height
-  lvV: 'vec4f[3]',      // per level: valid window (min x, min z, max x, max z)
+  lvA: 'vec4f[4]',      // per level: 1 / extent, toroidal offset x, z, 1 / height
+  lvV: 'vec4f[4]',      // per level: valid window (min x, min z, max x, max z)
+  lvF: 'vec4f[2]',      // the far levels' places in the texture they share: the first layer, the lowest and the highest read (of its depth)
 };
 
 export const U_CLOUD = {

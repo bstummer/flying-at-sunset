@@ -1,6 +1,6 @@
 // The world generator (src/world/), run as the page runs it: the recorded fingerprint, independence
-// from the order places are asked for, sound data for the GPU over seeds 1 to 20 (the coarsest
-// level's heaps those of the level before it), each seed's first tower ahead of the start (the
+// from the order places are asked for, sound data for the GPU over seeds 1 to 20 (the far
+// levels' heaps those of the middle one), each seed's first tower ahead of the start (the
 // spawn draw), and towers that stand on their feet (none a mushroom, none hanging off its foot). A module graph holds one world (it reads ?seed as it loads), so each seed runs in a
 // worker thread of its own: this file is also the worker (the end of the file).
 
@@ -14,17 +14,17 @@ import { loadWorld, WORLD_DIR } from '../tools/world/load.js';
 import { towerShape } from '../tools/world/shape.js';
 
 const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
-const CHUNK = [32, 32, 16];   // (render/stream.js's blocks)
+const CHUNK = 32;   // (render/stream.js's blocks)
 
 // What a worker measures of its seed's world.
 const JOBS = {
-  // the column data the GPU gets, of a few blocks of every clipmap level: R the sea surface with
+  // the column data the GPU gets, of a few blocks of the two finer clipmap levels: R the sea surface with
   // its heaps, G the billow strength, B the fine billows, A the sea level without heaps
   columns(W) {
     const lo = [Infinity, Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity, -Infinity];
     let notFinite = 0, sunk = 0;
-    for (const [l, L] of W.CLIP_LEVELS.entries()) for (const [gi, gj] of [[-32, -32], [0, -64], [64, 32], [-128, 96]]) {
-      const n = CHUNK[l], out = new Float32Array(n * n * 4);
+    for (const L of W.CLIP_LEVELS.filter((q) => !q.far)) for (const [gi, gj] of [[-32, -32], [0, -64], [64, 32], [-128, 96]]) {
+      const n = CHUNK, out = new Float32Array(n * n * 4);
       W.fillColumns(L.cell, L.lod, gi, gj, n, n, out);
       for (let p = 0; p < n * n; p++) {
         for (let c = 0; c < 4; c++) {
@@ -38,19 +38,18 @@ const JOBS = {
     }
     return { lo, hi, notFinite, sunk };
   },
-  // how high the heaps stand over the sea level, on average, in the coarsest level and the one before
-  // it over the same four blocks of 32 km (the coarsest grows its own cells: tools/world/levels.js)
+  // how high the heaps stand over the sea level, on average, as the far levels' ground has them (world/far.js: from cells
+  // grown coarse) and as the middle level does, over the same four blocks of 32 km
   heaps(W) {
-    const mean = (l, gi, gj, n) => {
-      const L = W.CLIP_LEVELS[l], out = new Float32Array(n * n * 4);
-      W.fillColumns(L.cell, L.lod, gi, gj, n, n, out);
+    const mean = (cell, lod, gi, gj, n) => {
+      const out = new Float32Array(n * n * 4);
+      W.fillColumns(cell, lod, gi, gj, n, n, out);
       let s = 0;
       for (let p = 0; p < n * n; p++) s += out[p * 4] - out[p * 4 + 3];
       return s / (n * n);
     };
     let coarse = 0, finer = 0;
-    const r = W.CLIP_LEVELS[2].cell / W.CLIP_LEVELS[1].cell;
-    for (const [bi, bj] of [[-16, -16], [0, -16], [-16, 0], [16, -32]]) { coarse += mean(2, bi, bj, 16); finer += mean(1, r * bi, r * bj, 16 * r); }
+    for (const [x, z] of [[-1, -1], [0, -1], [-1, 0], [1, -2]]) { coarse += mean(1280, 2, 25 * x, 25 * z, 25); finer += mean(256, 1, 125 * x, 125 * z, 125); }
     return { coarse, finer };
   },
   // the towers within 120 km; the spawn draw's verdict, and the living towers over 8.5 km within
@@ -91,7 +90,7 @@ const JOBS = {
     const out = new Float32Array(16 * 16 * 4), bub = new Float32Array(4096 * 12);
     for (const [gi, gj] of [[40, -60], [-16, -16], [0, 0]]) {
       W.fillColumns(2048, 2, gi, gj, 16, 16, out);
-      W.gatherBubbles(gi * 2048, gj * 2048, (gi + 16) * 2048, (gj + 16) * 2048, 12300, 900, gi * 2048, gj * 2048, bub, 4096, true);
+      W.gatherBubbles(gi * 2048, gj * 2048, (gi + 16) * 2048, (gj + 16) * 2048, 12300, 900, gi * 2048, gj * 2048, bub, 4096);
     }
     W.seaSurfaceAt(-40000, 25000);
     W.towerDistAt(30000, 5000, -20000);
@@ -152,9 +151,9 @@ if (isMainThread) {
       const s = results.find((r) => r.seed === seed && r.job === 'shape').result;
       assert.ok(s.heavy < 1.8, `seed ${seed}: a tower ${s.heavy.toFixed(2)} times as wide in its upper third as in its middle (a mushroom)`);
       assert.ok(s.lean < 1, `seed ${seed}: a tower leaning ${s.lean.toFixed(2)} m per metre of height (its top hangs off its foot)`);
-      // (a third, while the coarsest level took only the domes that grew from the sea)
+      // (a third, while the coarse cells kept only the domes that grew from the sea)
       const h = results.find((r) => r.seed === seed && r.job === 'heaps').result, k = h.coarse / h.finer;
-      assert.ok(k > 0.7 && k < 1.3, `seed ${seed}: the coarsest level's heaps ${k.toFixed(2)} × the finer level's`);
+      assert.ok(k > 0.7 && k < 1.3, `seed ${seed}: the far levels' heaps ${k.toFixed(2)} × the finer level's`);
     }
   });
 

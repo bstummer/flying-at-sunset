@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 export const RECORDED = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'tests', 'fixtures', 'world-fingerprint.json');
 
 // (the clipmap levels as the page's bake jobs ask for them: constants.js, in blocks of render/stream.js's)
-const CHUNK = [32, 32, 16];
+const CHUNK = 32;
 
 export function summary(values) {
   let sum = 0, abs = 0, sq = 0, at = 0, k = 0;
@@ -53,21 +53,27 @@ export function fingerprint(W) {
   }
   // column blocks and bubble blocks, near the start and in the restless air off to the right of
   // the sun where the towers stand
-  for (const [l, L] of W.CLIP_LEVELS.entries()) {
-    const chunk = CHUNK[l];
+  for (const L of W.CLIP_LEVELS.filter((q) => !q.far)) {
+    const chunk = CHUNK;
     const cols = [], bubs = [];
-    const blocks = L.lod === 0 ? [[-32, -32], [0, -64], [112, -192], [176, -224]] : L.lod === 1 ? [[-64, -64], [0, -64], [64, -128], [128, -64]] : [[-16, -16], [0, 0], [16, -32]];
+    const blocks = L.lod === 0 ? [[-32, -32], [0, -64], [112, -192], [176, -224]] : [[-64, -64], [0, -64], [64, -128], [128, -64]];
     for (const [gi, gj] of blocks) {
       const out = new Float32Array(chunk * chunk * 4);
       W.fillColumns(L.cell, L.lod, gi, gj, chunk, chunk, out);
       cols.push(...out);
       const bub = new Float32Array(4096 * 12), ox = gi * L.cell, oz = gj * L.cell;
-      const n = W.gatherBubbles(ox, oz, ox + chunk * L.cell, oz + chunk * L.cell, L.maxD + 300, L.minBR, ox, oz, bub, 4096, L.lod >= 2);
+      const n = W.gatherBubbles(ox, oz, ox + chunk * L.cell, oz + chunk * L.cell, L.maxD + 300, L.minBR, ox, oz, bub, 4096);
       bubs.push(n);
       for (let k = 0; k < n * 12; k++) bubs.push(bub[k]);
     }
     parts[`columns L${L.lod}`] = summary(cols);
     parts[`bubbles L${L.lod}`] = summary(bubs);
+  }
+  // the far levels' blocks
+  for (const [k, L] of W.CLIP_LEVELS.filter((q) => q.far).entries()) {
+    const w = CHUNK * L.cell, all = [[0, 0], [-4, 2], [3, -4]].map(([i, j]) => W.farBlock(i * w, j * w, w, L.ground, L.maxD));
+    parts[`ground L${k + 2}`] = summary(all.flatMap((b) => [...b.ground]));
+    parts[`far towers L${k + 2}`] = summary(all.flatMap((b) => [...b.towers]));
   }
   // the towers the test views look for, and the surface heights the flight and the views use
   {

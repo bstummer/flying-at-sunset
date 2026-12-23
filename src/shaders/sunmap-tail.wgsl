@@ -1,7 +1,7 @@
 #include "chunks/common.wgsl"
 #include "chunks/sunmap.wgsl"
 
-// The sun map's march past its window's sunward end (shaders/volumes.js), through L1 and L2 and the
+// The sun map's march past its window's sunward end (shaders/volumes.js), through L1 and the far levels, and the
 // billows on them (at a low sun, the lobes and turrets on the sea 10–40 km off shade the tops of
 // heaps: the large shapes alone left them lit), in pieces, an invocation each (one long march a
 // ray kept the GPU waiting on its texture reads): the optical depth of all the clouds in it (x),
@@ -35,10 +35,10 @@
     var p = p0 + u.sunDir * s;
     p.y += s * s * (1.0 - u.sunDir.y * u.sunDir.y) * INV2R;
     if (p.y > CLOUD_TOP) { break; }
-    let l = select(2, 1, inLv(p.xz, 1));
+    let l = levelIn(p.xz, 1);
     let dm = macroAt(p, l);
     let C = colAt(p.xz, l);
-    let m = dm - shellOf(C.y, l, smLod()) - lvMargin(l);
+    let m = dm - shellOf(smLod()) - lvMargin(l);
     if (m > 0.0) { s += max(m, 320.0); continue; }
     var d = dm;
     if (dm > -520.0) { d = cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), C, smLod()); }

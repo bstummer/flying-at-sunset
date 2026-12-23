@@ -485,12 +485,12 @@ const readLevels = async () => {
     return btoa(s);
   };
   const out = {};
-  const levels = [['L0', D.LEVELS[0]], ['L1', D.LEVELS[1]], ['L2', D.LEVELS[2]], ['shadow', D.TSVL]];
+  const levels = [...D.LEVELS.map((L, k) => [`L${k}`, L]), ['shadow', D.TSVL]];
   // (a clipmap's billows, their scale and liveliness, are a volume of their own)
   for (const [name, L] of [...levels]) if (L.bs) levels.push([name + ' billows', { ...L, vol: L.bs, col: null, second: ' lively' }]);
   for (const [name, L] of levels) {
     const N = L.n;
-    const vol = await D.readTexture(L.vol, 0, L.nz); // slice after slice, rows packed, the channels of a texel together
+    const vol = await D.readTexture(L.vol, L.z0 ?? 0, L.nz); // slice after slice, rows packed, the channels of a texel together
     // (a channel each: the shadow volume's through the cloud a texel is in, and through those beyond;
     // the billows' scale and liveliness)
     const comps = vol.length / (N * N * L.nz), means = Array.from({ length: comps }, () => new Float64Array(N * N));
@@ -531,7 +531,7 @@ const readLevels = async () => {
 // in, up to 30, and through the clouds beyond, up to 14). The first flips where the edge of L1's
 // window crosses a texel's march (L1 and L2 disagree there whether the march is still in its cloud):
 // up to ~11 at texels by that edge, 49 km out.
-const VOLUME_TOLERANCE = { L0: 0.5, L1: 0.5, L2: 0.5, 'L0 billows': 0.01, 'L1 billows': 0.01, 'L2 billows': 0.01, 'L0 billows lively': 0.01, 'L1 billows lively': 0.01, 'L2 billows lively': 0.01, shadow: 15, 'shadow beyond': 10 };
+const VOLUME_TOLERANCE = { L0: 0.5, L1: 0.5, L2: 0.5, L3: 0.5, 'L0 billows': 0.01, 'L1 billows': 0.01, 'L0 billows lively': 0.01, 'L1 billows lively': 0.01, shadow: 15, 'shadow beyond': 10 };
 
 async function checkStreaming(browser, { fail, note, problems, outDir }) {
   // 2 minutes of flight from the start (about 8 km, every level shifting at least once), then a
@@ -741,8 +741,8 @@ async function checkVolumes(browser, { fail, note, problems }) {
     await until(page, () => window.__done || window.__error);
     const res = await page.evaluate(async (root) => {
       const D = window.__debug, out = {};
-      for (const [name, L] of [['L0', D.LEVELS[0]], ['L1', D.LEVELS[1]], ['L2', D.LEVELS[2]], ['shadow', D.TSVL]]) {
-        const v = await D.readTexture(L.vol, 0, L.nz); // the channels of each texel, slice after slice
+      for (const [name, L] of [...D.LEVELS.map((q, k) => [`L${k}`, q]), ['shadow', D.TSVL]]) {
+        const v = await D.readTexture(L.vol, L.z0 ?? 0, L.nz); // the channels of each texel, slice after slice
         const top = (L.nz - 1) * (v.length / L.nz);
         let nan = 0, topNeg = 0;
         for (let k = 0; k < v.length; k++) {
@@ -762,7 +762,7 @@ async function checkVolumes(browser, { fail, note, problems }) {
         }
         out[name] = { nan: sm.filter((x) => !Number.isFinite(x)).length, outside: sm.filter((x) => x < 0 || x > 1).length, baked: !!W.valid, unlike, shade };
       }
-      for (const [name, L] of [['L0', D.LEVELS[0]], ['L1', D.LEVELS[1]], ['L2', D.LEVELS[2]]]) {
+      for (const [name, L] of [['L0', D.LEVELS[0]], ['L1', D.LEVELS[1]]]) {
         const c = await D.readTexture(L.col);
         let bad = 0, sunk = 0, lowest = Infinity;
         for (let p = 0; p < L.n * L.n; p++) {
@@ -784,7 +784,7 @@ async function checkVolumes(browser, { fail, note, problems }) {
       if (r.shade === 0) fail(`${name}: no texel in shadow`);
       if (r.columns?.sunk) fail(`${name}: in ${r.columns.sunk} columns the heaps lower the sea instead of raising it`);
     }
-    note(`sea surface from ${Math.min(res.L0.columns.lowest, res.L1.columns.lowest, res.L2.columns.lowest).toFixed(0)} m; no NaNs, nothing at a ceiling`);
+    note(`sea surface from ${Math.min(res.L0.columns.lowest, res.L1.columns.lowest).toFixed(0)} m; no NaNs, nothing at a ceiling`);
   } finally {
     await done();
   }
@@ -816,15 +816,14 @@ async function checkLight(browser, { fail, note, problems }) {
       const pairs = [];
       for (let k = 0; k + 1 < levels.length; k++) {
         const a = levels[k], b = levels[k + 1], off = [];
-        for (let j = 0; j < nz; j++) for (let y = 0; y < b.g.NY; y++) for (let i = 0; i < nx; i++) {
+        // (as high as clouds are thick: far over them, where nothing reads it, a level keeps the open sky's light, each from another height on)
+        for (let j = 0; j < nz; j++) for (let y = 0; y < b.g.NY && (y + b.g.K0) * b.g.h < 4500; y++) for (let i = 0; i < nx; i++) {
           // (the first of the eight: the levels' cells start on the same lattice)
           const x = (i + b.g.I0) * 2 - a.g.I0, z = (j + b.g.J0) * 2 - a.g.J0, h = Math.round((y + b.g.K0) * 2 - a.g.K0);
           if (x < 8 || z < 8 || h < 0 || x > nx - 10 || z > nz - 10 || h + 1 >= a.g.NY) continue;
           let L = 0;
           for (let c = 0; c < 8; c++) L += lum(a.v, (((h + (c >> 2)) * nz + z + ((c >> 1) & 1)) * nx + x + (c & 1)) * 4) / 8;
-          let M = lum(b.v, ((y * nz + j) * nx + i) * 4);
-          // (less the share of itself a level's light runs too high, as it is taken: chunks/lightgrid.wgsl)
-          L *= 1 - a.g.miss[2]; M *= 1 - b.g.miss[2];
+          const M = lum(b.v, ((y * nz + j) * nx + i) * 4);
           if (L > 0 && M > 0) off.push(Math.log2(M / L));
         }
         off.sort((p, q) => p - q);
@@ -841,7 +840,7 @@ async function checkLight(browser, { fail, note, problems }) {
       if (r.lit < 0.5) fail(`the ${r.cell} m cells: only ${(r.lit * 100).toFixed(0)}% have any light`);
     }
     res.pairs.forEach((p, k) => {
-      if (!(Math.abs(p.median) < 0.5 && p.low > -1.5 && p.high < 1.15)) fail(`the ${res.levels[k + 1].cell} m cells' light is not the ${res.levels[k].cell} m cells': ${p.median?.toFixed(2)} stops off at the median, ${p.low?.toFixed(2)} to ${p.high?.toFixed(2)} for nine tenths`);
+      if (!(Math.abs(p.median) < 0.3 && p.low > -1.3 && p.high < 1.3)) fail(`the ${res.levels[k + 1].cell} m cells' light is not the ${res.levels[k].cell} m cells': ${p.median?.toFixed(2)} stops off at the median, ${p.low?.toFixed(2)} to ${p.high?.toFixed(2)} for nine tenths`);
     });
     await page.goto(pageUrl({ test: '', freeze: '', dt: '0.1', frames: '100000', w: '160', h: '90' }));
     await until(page, () => window.__frame > 1 || window.__error);

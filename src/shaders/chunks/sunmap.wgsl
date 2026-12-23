@@ -14,18 +14,13 @@ const SM_EDGE = 10.0;
 // (over 80 m: past half a step, sunmap.wgsl, so it never counts as cloud), deep inside them their
 // distance, else with the billows the map's texels can hold; from the clipmap level u.lv0 on
 fn sdfAt(p: vec3f) -> f32 {
-  var l = u.lv0;
-  if (l == 0 && !inLv(p.xz, 0)) { l = 1; }
-  if (l == 1 && !inLv(p.xz, 1)) { l = 2; }
+  let l = levelIn(p.xz, u.lv0);
   let dm = macroAt(p, l);
-  // (deep in the large shapes no dome reaches out; the skin rises at most shellOf(1.45, l) above them)
+  // (deep in the large shapes no dome reaches out; the skin rises at most shellOf above them)
   if (dm < -520.0) { return dm; }
-  let top = shellOf(1.45, l, smLod()) + lvMargin(l);
+  let top = shellOf(smLod()) + lvMargin(l);
   if (dm > top + 80.0) { return dm - top; }
-  let C = colAt(p.xz, l);
-  let b = dm - shellOf(C.y, l, smLod()) - lvMargin(l);
-  if (b > 80.0) { return b; }
-  return cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), C, smLod());
+  return cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), colAt(p.xz, l), smLod());
 }
 // ray j of column i at k texels along it (render space)
 fn rayAt(i: i32, j: i32, k: f32) -> vec3f {

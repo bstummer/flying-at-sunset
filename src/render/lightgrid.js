@@ -29,14 +29,14 @@ import { P, T } from './setup.js';
 import { lately, LEVELS } from './stream.js';
 
 const NX = 192, NZ = 192;
-// The levels: lv, the clipmap level it reads (past its window the next); h, its cells (m); K0, NY: its layers, the first
+// The levels: lv, the clipmap level it reads (past its window the next; the last one lights the far clouds, and is made through them); h, its cells (m); K0, NY: its layers, the first
 // (cells over 0 m) and how many; step: how far (cells) the camera may wander off its middle before it is baked anew; top: how
 // much of the sun's light a cell takes in through its top face; miss, fade: how the trace takes its light (lgC, shaders/light.js)
 const LEVEL = [
   { lv: 0, h: 128, K0: 4, NY: 96, step: 24, top: 1, miss: [0.061, 0.061, 0], fade: 1500 },
   { lv: 1, h: 256, K0: 2, NY: 48, step: 24, top: 0.5, miss: [0.076, 0.035, 0.162], fade: 3000 },
   { lv: 1, h: 512, K0: 1, NY: 24, step: 12, top: 0.2, miss: [0.140, 0.098, 0.293], fade: 8000 },
-  { lv: 1, h: 1024, K0: 0.5, NY: 12, step: 8, top: 0.1, miss: [0.2, 0.1, 0.65], fade: 16000 },
+  { lv: 2, h: 1024, K0: 0.5, NY: 12, step: 8, top: 0.1, miss: [0.2, 0.1, 0.65], fade: 16000 },
 ];
 // stale: s since a cloud in its window was last grown in place of an older shape, under 0: none since it was baked;
 // L0: a level's first layer in the texture; glim: how far from the large shapes' surface a point is gathered (m: the skin's

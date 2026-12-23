@@ -21,7 +21,7 @@
 //   - under each group a broad, low, old body with swellings on its open rim: the plateau the
 //     turrets rise out of.
 // The smaller sizes are not bubbles: the bake's passes of billows and the trace's domes add them.
-// For the coarsest clipmap level (2 km cells) the lobes and the rim are left out (it can't hold them,
+// In a cell grown coarse (world/cells.js) the lobes and the rim are left out (cells of 2 km couldn't hold them,
 // and they are most of the time a tower takes to grow), and each main turret is a body or two round
 // its stack and its head, half a cell at least (its billows themselves, eroded by the cells, left
 // its towers a quarter lower than the level before's; grown, a block gathered thousands).
@@ -36,7 +36,7 @@ import { clamp, lerp, mulberry32, PI, smoothstep } from '../math.js';
 const TAU = 2 * PI;
 const GIRTH = 0.38;     // a turret's billows against the radius of the thermal that feeds it
 const SHELF = 2.5;      // how much taller the broad body under a group stands than the prototype's first
-const COARSE_R = 1000;  // the least radius of a billow in the coarsest level (m): half its cells
+const COARSE_R = 1000;  // the least radius of a billow in a cell grown coarse (m)
 const BS = 1500;        // the least size of a tall group's billows (m): shaders/chunks/billows.wgsl's first pass whole
 // a thermal's radius by how high it reaches, at most `most`
 const radiusOf = (h, most) => clamp(0.2 * h + 600, 650, most);
@@ -134,7 +134,7 @@ export function group(c, zs, top, seed, coarse, out) {
 
   // ---- the bubbles
   const { add, dist } = body(), mine = [];
-  // (the coarsest level seats no lobes or rim on the body: it needs no grid of it)
+  // (a cell grown coarse seats no lobes or rim on the body: it needs no grid of it)
   const keep = b => { if (!coarse) add(b); mine.push(b); return b; };
   const unit = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
   const anyWay = () => { for (;;) { const v = [Q() * 2 - 1, Q() * 2 - 1, Q() * 2 - 1], l = Math.hypot(v[0], v[1], v[2]); if (l <= 1 && l > 0.1) return [v[0] / l, v[1] / l, v[2] / l]; } };
@@ -166,7 +166,7 @@ export function group(c, zs, top, seed, coarse, out) {
       if (head) break;
       y += r * lerp(0.45, 0.75, Q());
     }
-    // (the coarsest level's cells, 2 km, can't hold a turret's billows and lobes, and erode what is
+    // (cells of 2 km couldn't hold a turret's billows and lobes, and erode what is
     // under half their size, and its blocks gather a few towers' worth: there a turret is its stack
     // as one or two bodies round its billows and its head, the lead's head grown over the turrets
     // under it, each half a cell at least; the small turrets, and those on shoulders, the feet hold)

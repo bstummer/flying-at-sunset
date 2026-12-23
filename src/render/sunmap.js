@@ -10,7 +10,7 @@
 // 82 km along: 33 km away from the sun, 49 km toward it), for what lies past the fine one (the
 // shadow volume's texels drew a tower's shadow there as blobs, and none of the billows'). Each texel
 // holds the light toward the sun that the clouds past the one it sits in let through (where it is
-// clear, all of them; past the window, through L1 and L2): the light diffuses through a point's own
+// clear, all of them; past the window, through L1 and the far levels): the light diffuses through a point's own
 // cloud (lightPath follows it), and its shadow is what other clouds cast. Beside that light (a
 // byte) it holds its SM_ROOTth root (another), from which the shadow of the clouds near by is read
 // (chunks/cloud.wgsl, sunMapAt: between texels the light itself drew that shadow's edge as the

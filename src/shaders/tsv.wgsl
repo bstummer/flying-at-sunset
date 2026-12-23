@@ -2,7 +2,7 @@
 #include "chunks/clip.wgsl"
 
 // The shadow volume's bake: from each texel, the optical depth toward the sun through the large
-// shapes of L1 or L2, as half floats into bTsv (shaders/volumes.js), in two parts: through the cloud
+// shapes of L1 and the far levels, as half floats into bTsv (shaders/volumes.js), in two parts: through the cloud
 // the texel sits in, until the march first comes out of it (light diffuses on through one body of
 // cloud), past where the trace's own march follows it (LIGHT_REACH); and through the clouds beyond,
 // past where the trace's march through the billows ends (LIGHT_NEAR) (their shadow is a shadow: a
@@ -10,6 +10,7 @@
 fn march(xz: vec2f, y0: f32, jit: f32) -> vec2f {
   var tau = vec2f(0.0);
   var self_ = true;
+  let mid = 0.5 * (u.lvV[1].xy + u.lvV[1].zw);
   var s = LIGHT_NEAR + 320.0 * (jit - 0.5);
   for (var i = 0; i < 320; i++) {
     // (heights are above the curved planet, as in the trace: a straight ray rises by the square of
@@ -17,7 +18,8 @@ fn march(xz: vec2f, y0: f32, jit: f32) -> vec2f {
     var p = vec3f(xz.x, y0, xz.y) + u.sunDir * s;
     p.y += s * s * (1.0 - u.sunDir.y * u.sunDir.y) * INV2R;
     if (p.y > CLOUD_TOP || s > 150000.0) { break; }
-    let l = select(2, 1, inLv(p.xz, 1));
+    // (the middle level where the trace shows it, up to 43 km off)
+    let l = levelIn(p.xz, select(2, 1, length(p.xz - mid) < 43000.0));
     let d = macroAt(p, l);
     // far from every cloud: skip ahead
     let m = d - lvMargin(l) - 300.0;

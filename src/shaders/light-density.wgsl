@@ -11,7 +11,7 @@
   let dm = fieldDist(p);
   var rho = 0.0;
   if (dm < -(LG_IN + 0.87 * h)) { rho = 1.0; }
-  else if (dm < shellOf(0.0, 0, LG_LOD) + lvMargin(u.lgLv) + 0.87 * h) {
+  else if (dm < shellOf(LG_LOD) + lvMargin(u.lgLv) + 0.87 * h) {
     for (var k = 0u; k < 64u; k++) {
       let ps = p + ((vec3f(f32(k & 3u), f32((k >> 2u) & 3u), f32(k >> 4u)) + 0.5) / 4.0 - 0.5) * h;
       let l = levelOf(ps.xz);

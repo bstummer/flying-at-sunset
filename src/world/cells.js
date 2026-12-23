@@ -16,9 +16,9 @@
 //   younger cells near it, mostly downwind, two generations deep.
 // - tierCell grows the cells of one grid cell, dropping a cell's 3D bubbles if any comes near the
 //   bird's start, bubbles a bigger one holds (pruneBubbles) or the others hide between them
-//   (dropBuried; not for the coarsest level, whose towers are only their billows) and pieces that
+//   (dropBuried; not in cells grown coarse, whose towers are only their billows) and pieces that
 //   don't hang together with the sea (dropAdrift: cut off, they would evaporate first), and sums up
-//   each tower for the test views and the tools. Grid cells are cached (separately for the coarsest
+//   each tower for the test views and the tools. Grid cells are cached (separately those grown coarse, for the far
 //   clipmap level, grown without the pieces under 600 m); worldGC forgets far ones. What a place holds never depends on
 //   what was asked before (tests/world.test.js). forEachDome, forEachSys: what lies over a box.
 // - The spawn draw (spawnDraw, once, in the world's worker): the weather (the restless air, REST_O,
@@ -54,10 +54,10 @@ const TIER_REACH = 2;   // grid cells: how far a cell's clouds may reach from it
 const LIFT = 30;        // m/s: the rising air of the strongest living tower
 // (m) how far the grids are shifted against the sea: the spawn draw's, with the restless air's REST_O
 let SITE_O = [0, 0];
-// coarse: for the coarsest clipmap level, every pulse grown as for the others but without the pieces
-// under COARSE_R, which it can't hold (grown across its 524 km they would take seconds), and its
-// tower without what is smaller than its cells (world/group.js): its heaps and towers are the
-// others' (tools/world/levels.js)
+// coarse: for the far clipmap levels (world/far.js: where towers stand, how high, and the sea's heaps), every pulse grown as for the others but without the pieces
+// under COARSE_R, which tell nothing there (grown whole across 512 km they would take most of a minute), and its
+// tower without its small billows (world/group.js): its heaps and towers are the
+// others', the towers some 370 m higher in the mean
 const COARSE_R = 600;
 // a tower: a cell's tall pulses rising GROUP_MIN m or more over the sea, as a group of turrets
 const GROUP_MIN = 1000;
@@ -425,13 +425,13 @@ function forEachTierCell(T, x0, z0, x1, z1, fn, coarse) {
     if (b[2] > x0 && b[0] < x1 && b[3] > z0 && b[1] < z1) fn(c);
   }
 }
-// every dome whose footprint touches the box (coarse: as the coarsest level sees them)
+// every dome whose footprint touches the box (coarse: as the cells grown coarse have them)
 export function forEachDome(x0, z0, x1, z1, fn, coarse = false) {
   for (const T of TIERS) forEachTierCell(T, x0, z0, x1, z1, c => {
     for (const d of c.domes) if (d.x + d.reach > x0 && d.x - d.reach < x1 && d.z + d.reach > z0 && d.z - d.reach < z1) fn(d);
   }, coarse);
 }
-// every grid cell holding bubbles (3D) near the box (coarse: as the coarsest level sees them)
+// every grid cell holding bubbles (3D) near the box (coarse: as the cells grown coarse have them)
 export function forEachSys(x0, z0, x1, z1, fn, coarse = false) {
   for (const T of TIERS) forEachTierCell(T, x0, z0, x1, z1, c => { if (c.bub.length) fn(c); }, coarse);
 }

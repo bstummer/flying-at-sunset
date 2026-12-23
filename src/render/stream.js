@@ -1,17 +1,18 @@
 // The streamed world volumes: clipmaps around the camera
 //
-// LEVELS: three levels (cells of 64 m, 256 m and 2 km, 512, 384 and 256 across: reaching ±16, ±49
-// and ±262 km), each an n×n×nz distance volume of the large shapes, one of their billows (how big
-// and how lively those of the nearest bubble are) and an n×n map of column data, centred on the
+// LEVELS: four levels (cells of 64, 256, 320 and 800 m, 512, 384, 640 and 640 across: reaching ±16, ±49, ±102
+// and ±256 km), each an n×n×nz distance volume of the large shapes; the two finer ones with one of their billows (how big
+// and how lively those of the nearest bubble are) and an n×n map of column data; the two far ones (render/far.js) one above
+// the other in a texture they share, their blocks baked in one pass each, from the stock's shapes. All are centred on the
 // camera and addressed toroidally (texels wrap modulo n; the shaders' sampler repeats): once the camera is more than `step` cells off its centre the
 // window shifts, and only the blocks that entered it are made. TSVL, the shadow volume (the optical depth toward the
 // sun, through the cloud a texel sits in and through the clouds beyond it: the light takes the first past the light
 // march's reach, the second past the sun map's window, render/sunmap.js), is marched through the coarser levels and
 // shifts once they are settled. A shifting level
-// asks the world's worker (core/world.js) for all its blocks at once; a block's column data goes
+// asks the world's worker (core/world.js) for all its blocks at once; in the finer two a block's column data goes
 // into the column map, its bubbles into the frame's bubble arena, to be baked (shaders/volumes.js):
-// pass by pass through a scratch volume, its field with a margin round it, then in the two finer
-// levels the large billows' two passes, each reading the field's gradient from its neighbours, and
+// pass by pass through a scratch volume, its field with a margin round it, then
+// the large billows' two passes, each reading the field's gradient from its neighbours, and
 // after those the grown tiles of the sea over it, in place of the sea of domes once all of them are grown
 // (render/seatiles.js; shaders/sea-in.wgsl), and the grown towers (render/towers.js; shaders/tower-in.wgsl),
 // whose bubbles are left out of it: a level holds a tower or a tile as one shape, chosen as its first block
@@ -37,7 +38,9 @@ import { NOUT, TSV_ROW } from '../shaders/volumes.js';
 import { worldGC } from '../world/cells.js';
 import { SEA_TILE } from '../world/sea.js';
 import { P, T } from './setup.js';
+import { bakeFar, farAsk, farCost, farFrame, farPlace } from './far.js';
 import { seaPlaces, seaStats, setOnSea, tilesOver } from './seatiles.js';
+import { setOnStock, stockStats } from './stock.js';
 import { placeOf, setOnGrown, towersOver, towerStats } from './towers.js';
 
 // Each level: a 3D distance volume of the large shapes and a 2D map of column data, n cells
@@ -45,18 +48,18 @@ import { placeOf, setOnGrown, towersOver, towerStats } from './towers.js';
 // the cells that entered it are generated and baked. Until a shift is baked the level is valid
 // only where the old and new windows overlap (the shaders fall back to a coarser level).
 // Render space = world minus an origin snapped to ORIGIN_Q (keeps float precision on endless flights).
-// (the grids: constants.js; step: how far the camera may wander off the centre, 2 to 8 km; chunk: a
-// block, which divides n; passes: of the large billows, baked where the cells hold them, the 2 km
-// level's can't: chunks/cloud.wgsl draws them there; edge: the columns by the window's edge baked
-// from the far side's, the sea's slope's one and a pass's one each)
-export const LEVELS = CLIP_LEVELS.map((L, k) => ({ ...L, step: [16, 16, 4][k], chunk: [32, 32, 16][k], passes: [2, 2, 0][k] }));
-for (const L of LEVELS) L.edge = 1 + L.passes;
+// (the grids: constants.js; step: how far the camera may wander off the centre, 1 to 6 km; chunk: a
+// block, which divides n; passes: of the large billows, on the shapes a cloud has until it is grown (the far levels hold none);
+// edge: the columns by the window's edge baked from the far side's, the sea's slope's one and a pass's one each; a far block reads no other)
+export const LEVELS = CLIP_LEVELS.map((L, k) => ({ ...L, step: [16, 16, 16, 8][k], chunk: 32, passes: L.far ? 0 : 2 }));
+for (const L of LEVELS) L.edge = L.far ? 0 : 1 + L.passes;
 export const TSVL = { cell: 768, cellV: 360, nz: 40, n: 256, step: 8, chunk: 32, tsv: true };
+const COARSER = LEVELS.slice(1);   // (those the shadow volume reads)
 const wrap = (i, n) => ((i % n) + n) % n;
 const TU = GPUTextureUsage;
 for (const L of [...LEVELS, TSVL]) {
-  L.vol = texture(L.n, L.n, L.tsv ? 'rg16float' : 'r16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | (L.tsv ? TU.COPY_DST : TU.RENDER_ATTACHMENT) });
-  if (!L.tsv) {
+  L.vol = L.far ? T.far : texture(L.n, L.n, L.tsv ? 'rg16float' : 'r16float', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | (L.tsv ? TU.COPY_DST : TU.RENDER_ATTACHMENT) });
+  if (!L.tsv && !L.far) {
     L.bs = texture(L.n, L.n, 'rg8unorm', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | TU.RENDER_ATTACHMENT });
     L.col = texture(L.n, L.n, 'rgba16float', { usage: TU.TEXTURE_BINDING | TU.COPY_DST | TU.COPY_SRC });
   }
@@ -65,7 +68,7 @@ for (const L of [...LEVELS, TSVL]) {
 T.tsv = TSVL.vol;
 // the bake's scratch: a block and its margin (a column a pass of billows), its field and then after
 // the first pass (the distance, the billows' scale and liveliness: shaders/volumes.js)
-const SCRATCH = Math.max(...LEVELS.map(L => L.chunk + 2 * L.passes)), SCRATCH_NZ = Math.max(...LEVELS.map(L => L.nz));
+const SCRATCH = Math.max(...LEVELS.map(L => L.chunk + 2 * L.passes)), SCRATCH_NZ = Math.max(...LEVELS.map(L => (L.far ? 0 : L.nz)));
 T.bakeA = texture(SCRATCH, SCRATCH, 'rgba16float', { depth: SCRATCH_NZ, dim: '3d', usage: TU.TEXTURE_BINDING | TU.RENDER_ATTACHMENT });
 T.bakeB = texture(SCRATCH, SCRATCH, 'rgba16float', { depth: SCRATCH_NZ, dim: '3d', usage: TU.TEXTURE_BINDING | TU.RENDER_ATTACHMENT });
 // the shadow volume's bake writes a block here, then it is copied into the volume
@@ -93,12 +96,12 @@ function rectBlocks(L, i0, j0, i1, j1, out) {
 // queue a batch: first the column data of all its blocks (the bake reads the sea's slope from
 // neighbouring columns), then the volume bakes; the worker is asked for their data at once
 function queueBatch(L, blocks, fill = true) {
+  if (L.far) { for (const b of blocks) bakeQueue.push(Object.assign(b, { req: request(farAsk(L, b.gi, b.gj, b.ni, b.nj)) })); return blocks.length; }
   if (!L.tsv && fill) for (const b of blocks) bakeQueue.push(Object.assign({ fill: true, req: request({ kind: 'fill', cell: L.cell, lod: L.lod, gi: b.gi, gj: b.gj, ni: b.ni, nj: b.nj }) }, b));
   for (const b of blocks) {
-    // the tower bubbles near it, relative to its corner (the coarsest level takes them from the
-    // cells grown for it: far cheaper, and all it can show)
+    // the tower bubbles near it, relative to its corner
     const ox = b.gi * L.cell, oz = b.gj * L.cell;
-    if (!L.tsv) b.req = request({ kind: 'gather', x0: ox, z0: oz, x1: ox + b.ni * L.cell, z1: oz + b.nj * L.cell, pad: L.maxD + 300 + L.passes * L.cell, minBR: L.minBR, ox, oz, max: BUB_MAX, coarse: L.lod >= 2 });
+    if (!L.tsv) b.req = request({ kind: 'gather', x0: ox, z0: oz, x1: ox + b.ni * L.cell, z1: oz + b.nj * L.cell, pad: L.maxD + 300 + L.passes * L.cell, minBR: L.minBR, ox, oz, max: BUB_MAX });
     bakeQueue.push(b);
   }
   return blocks.length * (L.tsv || !fill ? 1 : 2);
@@ -123,8 +126,8 @@ function seaOver(L, b) {
 }
 // As a block is first looked at: its towers, and out of its bubbles go theirs
 function takeTowers(job) {
-  job.sea = job.L.passes ? seaOver(job.L, job) : [];
-  job.towers = job.L.passes ? shapesOver(job.L, job) : [];
+  job.sea = seaOver(job.L, job);
+  job.towers = shapesOver(job.L, job);
   const gone = new Set(job.towers.map(q => q.t.id)), { bub, own } = job.req.reply;
   if (!gone.size || !own.some(o => gone.has(o.id))) return;
   let from = 0, n = 0;
@@ -140,6 +143,13 @@ export const lately = { sun: false, spots: [] };
 setOnGrown((t) => { towerStats.late += again(t, 'towers', (s) => Math.max(t.o.wide + 1500, 0.71 * s.size[0] * s.f), t.o); });
 // (a tile of the sea the same way)
 setOnSea((t) => { seaStats.late += again(t, 'sea', () => 0.5 * SEA_TILE + 1000, t); });
+// (the stock complete only now, on a slow GPU: the far levels once more, whose clouds had to do with fewer shapes, and the light through them)
+setOnStock(() => {
+  for (const L of LEVELS) if (L.far && L.gi !== null) {
+    const blocks = []; rectBlocks(L, L.gi, L.gj, L.gi + L.n, L.gj + L.n, blocks); L.pending += queueBatch(L, blocks);
+    lately.sun = true; lately.spots.push([(L.gi + L.n / 2) * L.cell, (L.gj + L.n / 2) * L.cell, L.n / 2 * L.cell]); stockStats.late++;
+  }
+});
 function again(t, kind, reach, at) {
   let n = 0;
   for (const L of LEVELS) {
@@ -190,8 +200,8 @@ function shiftLevel(L, cx, cz) {
 }
 // A block's bake, pass by pass (NOUT slices each, of the block and its margin): its field into the
 // scratch, then the large billows' first pass into the other scratch volume, then into the level
-// the second, or the field as it is in a level without them (shaders/volumes.js)
-const phasesOf = job => job.phases ??= !job.L.passes ? [{ ph: 'field' }, { ph: 'out' }] : [{ ph: 'field' },
+// the second, or the field as it is where all of it is grown (shaders/volumes.js)
+const phasesOf = job => job.phases ??= [{ ph: 'field' },
   ...(job.sea.length && !job.req.reply.nb ? [] : [{ ph: 'first' }, ...(job.towers.length || job.sea.length ? [{ ph: 'second' }] : [])]),
   ...(job.sea.length ? [{ ph: 'sea', q: job.sea }] : []), ...job.towers.map(q => ({ ph: 'tower', q })), { ph: 'out' }];
 const passesOf = job => phasesOf(job).length * job.L.nz / NOUT;
@@ -203,10 +213,11 @@ const PASS0 = 0.013, BILLOW_COL = 5e-6;
 function passCost(job, k) {
   const L = job.L, { ph } = phasesOf(job)[Math.floor(k / (L.nz / NOUT))], cols = (job.ni + 2 * L.passes) * (job.nj + 2 * L.passes);
   if (ph === 'field') return PASS0 + 1.0e-4 * job.req.reply.nb * cols / (job.ni * job.nj);
-  return PASS0 + (L.passes ? BILLOW_COL * cols : 0);
+  return PASS0 + BILLOW_COL * cols;
 }
 function bakeCost(job) {
   if (job.fill) return 0;
+  if (job.L.far) return farCost(job);
   if (job.L.tsv) return 0.1 + 1.5e-5 * job.ni * job.nj * job.L.nz;
   let c = 0;
   for (let k = job.k ?? 0; k < passesOf(job); k++) c += passCost(job, k);
@@ -222,7 +233,8 @@ function runJob(job, O, passes = 0) {
     L.pending--;
     return true;
   }
-  if (L.tsv) {
+  if (L.far) bakeFar(job, [tx, ty]);
+  else if (L.tsv) {
     dispatch(P.tsv, Object.assign(worldUniforms(O), {
       bTsv: T.tsvStage, tex0: [tx, ty], n: [job.ni, job.nj], row: TSV_ROW, p0: [(job.gi + 0.5) * L.cell - O[0], (job.gj + 0.5) * L.cell - O[2]],
       cellT: L.cell, cellTV: L.cellV, sunDir: SUN_DIR,
@@ -267,23 +279,23 @@ export function shiftWorld(camPos, frame) {
   camXZ = [camPos[0], camPos[2]];
   if (frame % 900 === 899) { forgetFar(camXZ[0], camXZ[1]); worldGC(camXZ[0], camXZ[1]); }
   for (let l = LEVELS.length - 1; l >= 0; l--) shiftLevel(LEVELS[l], camXZ[0], camXZ[1]);
-  if (!LEVELS[1].pending && !LEVELS[2].pending) shiftLevel(TSVL, camXZ[0], camXZ[1]);
+  if (!COARSER.some(L => L.pending)) shiftLevel(TSVL, camXZ[0], camXZ[1]);
 }
 // In the frame (render/frame.js): work through the queue, as far as the replies have come, within
 // the budgets (all: everything, the first frame's and the tests'). Returns the GPU time estimated
 // for what it baked (unscaled: frame.js hands it to BAKES with what it took).
 export function streamWorld(O, all) {
-  bubUsed = 0;
+  bubUsed = 0; farFrame();
   const t0 = performance.now();
   let gpu = 0, n = 0;
   for (let round = 0; round < 2; round++) {
     // the shadow volume reads the coarser levels: it shifts once they are settled
-    if (!LEVELS[1].pending && !LEVELS[2].pending) shiftLevel(TSVL, camXZ[0], camXZ[1]);
+    if (!COARSER.some(L => L.pending)) shiftLevel(TSVL, camXZ[0], camXZ[1]);
     while (bakeQueue.length) {
       const job = bakeQueue[0];
-      if (job.L.tsv && (LEVELS[1].pending || LEVELS[2].pending)) break;
+      if (job.L.tsv && COARSER.some(L => L.pending)) break;
       if (job.req && !job.req.reply) break;     // (its data hasn't come yet)
-      if (job.req && !job.fill && !job.towers) takeTowers(job);
+      if (job.req && !job.fill && !job.towers && !job.L.far) takeTowers(job);
       // (a tower grown late: its blocks all at once)
       if (job.batch && !job.batch.on) { const all1 = bakeQueue.filter(q => q.batch === job.batch); if (all1.some(q => !q.req.reply)) break; all1.forEach(takeTowers); job.batch.on = true; }
       const whole = all || job.batch?.on;
@@ -292,7 +304,7 @@ export function streamWorld(O, all) {
       if (!whole && (gpu + cost) * BAKES.k > GPU_BUDGET) {
         // (a block's bake over the budget: the passes it leaves room for, at least one if
         // nothing else ran; the rest in the next frames. Any other job: whole, if first)
-        if (!job.fill && !job.L.tsv) {
+        if (!job.fill && !job.L.tsv && !job.L.far) {
           const k0 = job.k ?? 0, room = GPU_BUDGET / BAKES.k - gpu;
           let k = k0;
           for (cost = 0; k < passesOf(job) && cost + passCost(job, k) <= room; k++) cost += passCost(job, k);
@@ -309,11 +321,11 @@ export function streamWorld(O, all) {
   return gpu;
 }
 // render-space uniforms of the world volumes
-const _lvA = new Float32Array(12), _lvV = new Float32Array(12);
+const _lvA = new Float32Array(16), _lvV = new Float32Array(16), _lvF = new Float32Array(LEVELS.filter(L => L.far).flatMap(L => farPlace(L).at));
 export function worldUniforms(O) {
   const map = (L, k, A, V) => {
     const ext = L.n * L.cell, fx = O[0] / ext, fz = O[2] / ext;
-    A[k * 4] = 1 / ext; A[k * 4 + 1] = fx - Math.floor(fx); A[k * 4 + 2] = fz - Math.floor(fz); A[k * 4 + 3] = 1 / (L.nz * L.cellV);
+    A[k * 4] = 1 / ext; A[k * 4 + 1] = fx - Math.floor(fx); A[k * 4 + 2] = fz - Math.floor(fz); A[k * 4 + 3] = L.far ? farPlace(L).up : 1 / (L.nz * L.cellV);
     // (clear of the columns by the window's edge baked from the far side's, and one more for the
     // interpolation)
     const v = L.valid, m = (L.edge ?? 1) + 1;
@@ -324,9 +336,9 @@ export function worldUniforms(O) {
   const ta = new Float32Array(4), tv = new Float32Array(4);
   map(TSVL, 0, ta, tv);
   return Object.assign({
-    tVol0: LEVELS[0].vol, tVol1: LEVELS[1].vol, tVol2: LEVELS[2].vol, tCol0: LEVELS[0].col, tCol1: LEVELS[1].col, tCol2: LEVELS[2].col,
-    tBs0: LEVELS[0].bs, tBs1: LEVELS[1].bs, tBs2: LEVELS[2].bs,
-    lvA: _lvA, lvV: _lvV, tsvA: ta, tsvV: tv,
+    tVol0: LEVELS[0].vol, tVol1: LEVELS[1].vol, tFar: T.far, tCol0: LEVELS[0].col, tCol1: LEVELS[1].col,
+    tBs0: LEVELS[0].bs, tBs1: LEVELS[1].bs,
+    lvA: _lvA, lvV: _lvV, lvF: _lvF, tsvA: ta, tsvV: tv,
   });
 }
 export const originOf = p => [Math.round(p[0] / ORIGIN_Q) * ORIGIN_Q, 0, Math.round(p[2] / ORIGIN_Q) * ORIGIN_Q];

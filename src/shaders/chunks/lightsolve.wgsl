@@ -39,12 +39,12 @@ fn inGrid(p: vec3f) -> bool {
 // the grid's bottom (m): the sea's base lies under it, where no light comes back
 fn lgBottom() -> f32 { return u.lgO.y - 0.5 * u.lgO.w; }
 // the clipmap level a point is read from: the grid level's own (u.lgLv), or past its window the next
-fn levelOf(xz: vec2f) -> i32 { return select(select(2, 1, inLv(xz, 1)), 0, u.lgLv == 0 && inLv(xz, 0)); }
+fn levelOf(xz: vec2f) -> i32 { return levelIn(xz, u.lgLv); }
 // the large shapes' distance at p (m)
 fn fieldDist(p: vec3f) -> f32 { return macroAt(p, levelOf(p.xz)); }
 // the field distance past which no cloud lies within a cell's reach: the skin's furthest out at the grid's detail, and
 // most of a cell's diagonal (open air is crossed in strides of half the distance past it, as the field's slope may be 2)
-fn lgSkip() -> f32 { return shellOf(0.0, 0, LG_LOD) + 1.75 * u.lgO.w; }
+fn lgSkip() -> f32 { return shellOf(LG_LOD) + 1.75 * u.lgO.w; }
 fn faceNormal(k: u32) -> vec3f {
   var n = vec3f(0.0);
   n[k / 2u] = select(-1.0, 1.0, (k & 1u) == 0u);
