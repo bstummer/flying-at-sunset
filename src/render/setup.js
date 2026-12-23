@@ -9,7 +9,7 @@ import { buffer, CANVAS_FORMAT, compute, dispatch, flush, mipLevel, pass, pipeli
 import { sunColorAt } from './sun.js';
 import { CS_AMBIENT, FS_MULTISCAT, FS_SKYVIEW, FS_TRANSMITTANCE, U_AMBIENT, U_SKYVIEW } from '../shaders/sky.js';
 import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
-import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FS_BAKE, FS_BILLOWS, FS_BILLOWS_OUT, FS_TOWER_IN, NOUT, U_BAKE, U_BILLOWS, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV } from '../shaders/volumes.js';
+import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FS_BAKE, FS_BILLOWS, FS_BILLOWS_OUT, FS_SEA_IN, FS_TOWER_IN, NOUT, U_BAKE, U_BILLOWS, U_SEA_IN, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV } from '../shaders/volumes.js';
 import { CS_FIND, CS_FIND_TILES, FS_TRACE, U_TRACE } from '../shaders/trace.js';
 import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
 import { FS_TAAU, U_TAAU } from '../shaders/taau.js';
@@ -53,6 +53,7 @@ export const P = {
   billows: pipeline('billows', { fs: FS_BILLOWS, uniforms: U_BILLOWS, targets: Array(NOUT).fill(F16) }),
   billows2: pipeline('billows, second', { fs: FS_BILLOWS, uniforms: U_BILLOWS, targets: Array(NOUT).fill(F16), constants: { SECOND: 1 } }),
   towerIn: pipeline('tower in', { fs: FS_TOWER_IN, uniforms: U_TOWER_IN, targets: Array(NOUT).fill(F16) }),
+  seaIn: pipeline('sea in', { fs: FS_SEA_IN, uniforms: U_SEA_IN, targets: Array(NOUT).fill(F16) }),
   billowsOut: pipeline('billows out', { fs: FS_BILLOWS_OUT, uniforms: U_BILLOWS, targets: [...Array(NOUT).fill('r16float'), ...Array(NOUT).fill('rg8unorm')] }),
   findTiles: compute('find tiles', { cs: CS_FIND_TILES, uniforms: U_TRACE, writes: ['bTile'] }),
   find: compute('find', { cs: CS_FIND, uniforms: U_TRACE, writes: ['bHit'] }),

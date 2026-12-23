@@ -19,6 +19,7 @@ import { generateStatic, T } from './render/setup.js';
 import { LEVELS, shiftWorld, TSVL, worldStats } from './render/stream.js';
 import { growTowers, keepTowers, towersOut, towerStats } from './render/towers.js';
 import { growReady, growStats } from './render/grow.js';
+import { seaLacks, seaStats } from './render/seatiles.js';
 import { SUNMAPS } from './render/sunmap.js';
 import { LIGHT, LIGHT_BAKES, lightJob } from './render/lightgrid.js';
 import { R, resize, screenAspect } from './render/targets.js';
@@ -29,7 +30,7 @@ import { input, updateInput } from './core/input.js';
 import { cam, startYaw, updateCamera } from './flight/camera.js';
 import { placeBird } from './flight/presets.js';
 import { frame, render } from './render/frame.js';
-import { adaptResolution, DR } from './render/resolution.js';
+import { adaptResolution, DR, settling } from './render/resolution.js';
 import { updateBenchmark } from './core/benchmark.js';
 import { afterFrame, beforeFrame } from './core/capture.js';
 import { updateReadout } from './core/readout.js';
@@ -55,13 +56,13 @@ function loop(now) {
 let held = false, dtMs = 0, dtStep = 0;   // held: a frame that waits for its world; dtStep: the last step (s)
 // The towers in sight, grown (render/towers.js) as fast as the GPU goes: before the first frame, on a slow one for START_MOST
 // at most (the rest while the bird flies), and before each of the tests', as on a GPU that keeps up
-const START_MOST = 10000;   // ms
+const START_MOST = 11000;   // ms
 const sleep = ms => new Promise(done => { setTimeout(done, ms); });
 async function growAll() {
   const t0 = performance.now();
   while (towersOut() && (TEST || performance.now() - t0 < START_MOST)) {
     keepTowers(bird_.pos[0], bird_.pos[2], bird_.yaw);
-    growTowers(30);
+    growTowers(30, true);
     flush();
     await device.queue.onSubmittedWorkDone();
     if (worldBusy()) await sleep(4);
@@ -107,8 +108,8 @@ function frameStep(now) {
   render(clock, dtStep);
   if (frame === 1) { baking = true; device.queue.onSubmittedWorkDone().then(() => { baking = false; }); }
   // (the canvas fades in once the history has averaged its first 8 frames: before, the clipmap
-  // levels' dither shows as a checkerboard on thin far cloud)
-  if (frame === 10 && startWall < 0) { canvas.classList.add('on'); startWall = now; }
+  // levels' dither shows as a checkerboard on thin far cloud, and once their resolution is one this GPU keeps up with)
+  if (frame >= 10 && startWall < 0 && (!settling() || frame >= 45)) { canvas.classList.add('on'); startWall = now; }
   // hint, by the wall clock so it behaves the same at any frame rate: in 1.8 s after the bird
   // shows, out 8.2 s after it came in, or once the visitor has steered a while. Each clock starts
   // at what the visitor saw: the first frames bake the world, and on a slow device one of them
@@ -136,7 +137,7 @@ device.lost.then(async info => {
 });
 document.addEventListener('visibilitychange', () => { last = -1; });
 window.__debug = {
-  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, towerStats, growStats, device, T, readTexture,
+  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, towerStats, seaStats, seaLacks, growStats, device, T, readTexture,
   // (struct Probe, each field its vec4f; struct Ambient and struct Exposure, chunks/ambient.wgsl and exposure.wgsl)
   probe: async () => {
     const b = Array.from(await readBuffer(T.probe)), a = Array.from(await readBuffer(T.amb));

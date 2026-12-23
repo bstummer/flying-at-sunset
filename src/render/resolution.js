@@ -16,7 +16,10 @@ import { R } from './targets.js';
 import { CPUPROF, gpuTimer } from './timing.js';
 import { mean, median, timestampTrust } from './gputrust.js';
 
-export const DR = { acc: [], cool: 0, ceiling: 0.75, gpuN: 0, gpuFresh: 0, gpuMiss: 0, slow: 0, warm: 0,
+// (steps: how often the timestamps have set the scale: the first FIRST go all the way at once, and the canvas fades in after them: main.js)
+const FIRST = 2;
+export const settling = () => Boolean(gpuTimer) && !TEST && DR.trust.trusted && DR.gpuMiss < 5 && DR.steps < FIRST;
+export const DR = { steps: 0, acc: [], cool: 0, ceiling: 0.75, gpuN: 0, gpuFresh: 0, gpuMiss: 0, slow: 0, warm: 0,
   cap: 0, probe: null, calm: 0, calmNeed: 12, settled: false, fastWait: 0, win: 0, raisedWin: -99,
   trust: timestampTrust(), gaps: [], spans: [], gapMean: 0 };
 const START = R.scale;
@@ -37,7 +40,7 @@ export function adaptResolution(dtMs) {
       DR.gaps.length = 0; DR.spans.length = 0;
       if (!trusted) { R.scale = START; DR.ceiling = 0.75; DR.slow = 0; return; }
     }
-    if (++DR.gpuN < 10) return;
+    if (++DR.gpuN < (DR.steps < FIRST ? 5 : 10)) return;
     DR.gpuN = 0;
     // the frame's GPU time, and the trace's share of it as of the groups' own times
     // (the towers' growing goes on top of the budget: render/towers.js; the frame has room for it)
@@ -48,7 +51,8 @@ export function adaptResolution(dtMs) {
     const fixed = Math.max(tot - tr, 0);
     const budget = Math.max(GPU_BUDGET - fixed, 1.5);
     let k = Math.sqrt(budget / tr);
-    k = tot > GPU_BUDGET ? clamp(k, 0.8, 0.98) : clamp(k, 1.0, 1.05);
+    k = tot > GPU_BUDGET ? clamp(k, DR.steps < FIRST ? 0.4 : 0.8, 0.98) : clamp(k, 1.0, 1.05);
+    DR.steps++;
     if (Math.abs(k - 1) > 0.015) R.scale = clamp(R.scale * k, 0.22, 0.75);
     // even the cheapest clouds don't fit, and the frames come late: render fewer full-resolution
     // pixels (frames on time say the GPU isn't what holds them back)

@@ -8,5 +8,5 @@ struct Probe {
   medium: vec4f,    // extinction at the camera, at the bird; distance to the cloud at the bird; the sea's top there
   mistL: vec4f,     // radiance of the mist around the camera, looking toward the bird
   mistAll: vec4f,   // in cloud, the light at the bird from all round (mean radiance)
-  floorD: vec4f,    // distance to the sea's billows below the bird (x)
+  floorD: vec4f,    // distance to the sea's billows below the bird (x), whether they are grown (y: 1)
 }

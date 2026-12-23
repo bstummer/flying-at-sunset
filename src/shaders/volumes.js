@@ -73,6 +73,7 @@ export const U_BAKE = {
   nb: 'i32', b0: 'i32', z0: 'i32', n: 'i32',
   tex0: 'vec2i',        // the block's first column in the column map
   margin: 'i32',        // columns baked round the block
+  grown: 'i32',         // 1: without the sea (its tiles are grown: sea-in.wgsl)
   cellH: 'f32', cellV: 'f32', maxD: 'f32',
 };
 export { default as FS_BAKE } from './bake.wgsl';
@@ -90,5 +91,9 @@ export const U_BILLOWS = {
 // a grown tower into the scratch: where it stands (x, its sea's height, z; w the distance's reach, m), its box (m; w its floor over that sea), how it is turned (cos, sin)
 export const U_TOWER_IN = { ...U_BILLOWS, simO: 'vec4f', simS: 'vec4f', simT: 'vec4f' };
 export { default as FS_TOWER_IN } from './tower-in.wgsl';
+// the grown tiles of the sea over a block, at most four: how many, each one's box's corner (x, its floor's height on level ground, z; w the
+// distance's reach, m), their box (m; w how far apart they lie)
+export const U_SEA_IN = { ...U_BILLOWS, tiles: 'i32', seaA: 'vec4f', seaB: 'vec4f', seaC: 'vec4f', seaD: 'vec4f', seaS: 'vec4f' };
+export { default as FS_SEA_IN } from './sea-in.wgsl';
 export { default as FS_BILLOWS } from './billows.wgsl';
 export { default as FS_BILLOWS_OUT } from './billows-out.wgsl';

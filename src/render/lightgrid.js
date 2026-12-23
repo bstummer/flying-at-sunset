@@ -8,7 +8,7 @@
 // Four levels (LEVEL), each a window of NX × NZ columns around the camera, world-anchored on its own lattice, 512 m to
 // 12.8 km high: 128 m cells out to 12.3 km, 256 m to 24.6 km, 512 m to 49 km, 1024 m to 98 km; a point takes the finest
 // that holds it, faded over at its edge, and past the last a formula (LG_PAST). A level is baked anew once the camera has
-// wandered off its middle, and begins only once the clipmaps it reads have settled.
+// wandered off its middle, or clouds were grown late in its window, and begins only once the clipmaps it reads have settled.
 //
 // A bake is 0.9, 0.5, 0.4 or 0.2 s of the NVIDIA laptop's GPU: in one frame, a hitch. All four are made at once before
 // the first frame (main.js shows nothing until the GPU is done with them); in flight one at a time in slices, RATE ms a
@@ -26,7 +26,7 @@ import { smoothstep } from '../math.js';
 import { bakeScale } from './bakescale.js';
 import { buffer, device, dispatch, enc, flush, texture, TIMESTAMPS } from './gpu.js';
 import { P, T } from './setup.js';
-import { LEVELS } from './stream.js';
+import { lately, LEVELS } from './stream.js';
 
 const NX = 192, NZ = 192;
 // The levels: lv, the clipmap level it reads (past its window the next); h, its cells (m); K0, NY: its layers, the first
@@ -38,9 +38,10 @@ const LEVEL = [
   { lv: 1, h: 512, K0: 1, NY: 24, step: 12, top: 0.2, miss: [0.140, 0.098, 0.293], fade: 8000 },
   { lv: 1, h: 1024, K0: 0.5, NY: 12, step: 8, top: 0.1, miss: [0.2, 0.1, 0.65], fade: 16000 },
 ];
+// stale: s since a cloud in its window was last grown in place of an older shape, under 0: none since it was baked;
 // L0: a level's first layer in the texture; glim: how far from the large shapes' surface a point is gathered (m: the skin's
 // furthest out at the grid's detail, 509 m, and two cells' diagonal); I0, J0: its window's first cell, valid once baked
-export const LIGHT = LEVEL.map((g, k) => ({ ...g, k, L0: LEVEL.slice(0, k).reduce((n, q) => n + q.NY, 0), N: NX * g.NY * NZ, glim: 509 + 2 * Math.sqrt(3) * g.h, I0: 0, J0: 0, valid: false, bakes: 0 }));
+export const LIGHT = LEVEL.map((g, k) => ({ ...g, k, L0: LEVEL.slice(0, k).reduce((n, q) => n + q.NY, 0), N: NX * g.NY * NZ, glim: 509 + 2 * Math.sqrt(3) * g.h, I0: 0, J0: 0, valid: false, bakes: 0, stale: -1 }));
 // (a level baked anew goes into the texture's spare layers, as many as the near level's)
 const SPARE = LEVEL.reduce((n, g) => n + g.NY, 0), LAYERS = SPARE + LEVEL[0].NY, N = LIGHT[0].N;
 // the solve (the prototype's): sweeps of over-relaxation a solve (100 gave what 800 did), its factor, the rounds of
@@ -75,6 +76,7 @@ const PIECE = 25;       // ms a submit, of the bakes made at once: none long eno
 // once are, and a fifth quicker for it)
 const SPREAD = 34171;
 const FADE = 6;         // s
+const CALM = 3;         // s
 export const LIGHT_BAKES = bakeScale();
 
 // a level's first cell's centre in render space around the origin O
@@ -93,7 +95,7 @@ export function lightGridUniforms(O) {
 // how many of its groups are done; then how far it has faded in (0..1), and the layers copied into its level's own
 let job = null;
 export const lightJob = () => job;
-const begin = (g, camPos, L0, stride) => ({ g, L0, stride, I0: Math.floor(camPos[0] / g.h) - NX / 2, J0: Math.floor(camPos[2] / g.h) - NZ / 2, steps: stepsOf(g), at: 0, done: 0, fade: 0, copied: 0 });
+const begin = (g, camPos, L0, stride) => (g.stale = -1, { g, L0, stride, I0: Math.floor(camPos[0] / g.h) - NX / 2, J0: Math.floor(camPos[2] / g.h) - NZ / 2, steps: stepsOf(g), at: 0, done: 0, fade: 0, copied: 0 });
 const land = (b) => { Object.assign(b.g, { I0: b.I0, J0: b.J0, valid: true }); b.g.bakes++; };
 // how far the camera has wandered off the middle of level g's window, as a share of how far it may
 const wandered = (g, camPos) => Math.max(Math.abs(Math.floor(camPos[0] / g.h) - (g.I0 + NX / 2)), Math.abs(Math.floor(camPos[2] / g.h) - (g.J0 + NZ / 2))) / g.step;
@@ -122,8 +124,11 @@ export function refreshLightGrid(camPos, O, common, camH, dt, spent) {
     if (from) Promise.all([from, gpuDone()]).then(([a, b]) => LIGHT_BAKES.add(est, b - a));
     return est;
   }
+  // (clouds grown late, in place of what the light was made through: the levels over them again, once no more have come for a while)
+  for (const [x, z, r] of lately.spots.splice(0)) for (const g of LIGHT) if (Math.max(Math.abs(x - (g.I0 + NX / 2) * g.h), Math.abs(z - (g.J0 + NZ / 2) * g.h)) < NX / 2 * g.h + r) g.stale = 0;
+  for (const g of LIGHT) if (g.stale >= 0) g.stale += dt;
   if (!job) {
-    const due = LIGHT.filter((g) => g.valid && wandered(g, camPos) > 1 && settled(g)).sort((a, b) => wandered(b, camPos) - wandered(a, camPos))[0];
+    const due = LIGHT.filter((g) => g.valid && (wandered(g, camPos) > 1 || g.stale > CALM) && settled(g)).sort((a, b) => wandered(b, camPos) - wandered(a, camPos))[0];
     if (!due) return 0;
     job = begin(due, camPos, SPARE, SPREAD);
   }

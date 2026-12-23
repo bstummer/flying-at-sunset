@@ -21,7 +21,7 @@ fn ellD(q: vec3f, r: vec3f) -> f32 {   // distance to an ellipsoid (good near it
   let pl = (vec2f(f) + 0.5) * u.cellH;
   // (its texel in the column map, and the neighbours', wrapping round the window, n texels across)
   let tx = (u.tex0 + f + u.n) % u.n;
-  let hs = textureLoad(tCol, tx, 0).r;
+  let hs = select(textureLoad(tCol, tx, 0).r, -1e5, u.grown == 1);
   let gx = textureLoad(tCol, vec2i((tx.x + 1) % u.n, tx.y), 0).r - textureLoad(tCol, vec2i((tx.x + u.n - 1) % u.n, tx.y), 0).r;
   let gz = textureLoad(tCol, vec2i(tx.x, (tx.y + 1) % u.n), 0).r - textureLoad(tCol, vec2i(tx.x, (tx.y + u.n - 1) % u.n), 0).r;
   let cs = max(inverseSqrt(1.0 + (gx * gx + gz * gz) / (4.0 * u.cellH * u.cellH)), 0.3);

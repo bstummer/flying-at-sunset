@@ -16,7 +16,9 @@ fn sigmaAt(wp: vec3f, h: f32) -> vec2f {
   let sdf = cloudSDF(wp, h, sh, C, 0.0);
   return vec2f(densityFromSDF(sdf, wp, 0.6, 40.0, 0.0, edgeReach(wp, sh.z), 1.0) * SIGMA, sdf);
 }
-fn floorH(xz: vec2f) -> f32 { let C = colAt(xz, 0); return min(C.x, C.w + 330.0); }
+// (m over the sea's level: heaps piled higher may be flown into, as world/queries.js has it)
+const FREE = 330.0;
+fn floorH(xz: vec2f) -> f32 { let C = colAt(xz, 0); return min(C.x, C.w + FREE); }
 // the optical depth toward the sun at a point near the camera
 fn sunTauAt(wp: vec3f) -> f32 {
   let b = billowAt(wp, 0);
@@ -95,8 +97,17 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
       // entered): drives the gentle floor. The large billows as the bake makes them, along the sea's
       // slope, under the skin as cloudSDF draws it; far above, a bound as high as the 2 km level's
       // (past the lift's reach, flight/flight.js: within it, the start's dive was lifted at once)
+      // Over the grown sea: the distance to what cloud lies lower than FREE over the sea's level, the skin's domes and all
+      let bs = billowAt(bwp, 0);
+      if (bs.x < 145.0) {
+        let dm = macroAt(bwp, 0);
+        var d = dm - 100.0;
+        if (dm < 400.0) { d = cloudSkin(bwp, vec4f(dm, bs), C, 0.0, macroGrad(bwp, 0, dm)); }
+        bProbe.floorD = vec4f(max(d, bh - (C.w + FREE)), 1.0, 0.0, 1.0);
+        return;
+      }
       var Cf = C;
-      Cf.x = min(C.x, C.w + 330.0);
+      Cf.x = min(C.x, C.w + FREE);
       let gx = floorH(bwp.xz + vec2f(64.0, 0.0)) - floorH(bwp.xz - vec2f(64.0, 0.0));
       let gz = floorH(bwp.xz + vec2f(0.0, 64.0)) - floorH(bwp.xz - vec2f(0.0, 64.0));
       let cs = inverseSqrt(1.0 + (gx * gx + gz * gz) / (128.0 * 128.0));

@@ -16,7 +16,7 @@ fn inLv(xz: vec2f, l: i32) -> bool { let v = u.lvV[l]; return xz.x > v.x && xz.y
 // tower's domes changed with a lattice between: farther out the band is smaller and hazier.)
 fn levelAt(xz: vec2f, t: f32, dith: f32) -> i32 {
   var l = 2;
-  if (t < 15200.0 + 300.0 * dith) { l = 0; } else if (t < 34000.0 + 10000.0 * dith) { l = 1; }
+  if (t < 15200.0 + 300.0 * dith) { l = 0; } else if (t < 41000.0 + 3000.0 * dith) { l = 1; }
   if (l == 0 && !inLv(xz, 0)) { l = 1; }
   if (l == 1 && !inLv(xz, 1)) { l = 2; }
   return l;

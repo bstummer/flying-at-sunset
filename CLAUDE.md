@@ -112,7 +112,7 @@ What the author keeps coming back to (what the result should be; how to get ther
 | `node tools/cost.js [--against HEAD] [--views a,b] [--frames 200] [--rounds 3]` | What a change costs the GPU: the working tree's build against another commit's (built in a temporary git worktree), interleaved A B B A A B, a view at a time, with `?cpuprof`; per view and pass the totals, the change and each side's spread (a change within it is noise), every run in `screenshots/cost/<label>.json`. After committing a change, `--against HEAD~1`. About 6 minutes for the six default views on a desktop GPU. The same build against itself reads the trace within 0–2%: a change past ~3% is real (`world` and `sunmap` swing far more: the first frame's bakes). |
 | `node tools/flights.js [--label L]`, `--compare A B` | The scripted flights' logs (15 s each, from the start and diving into the cloud tops; and `reach`, 6 minutes from the start up the first tower in its rising air: when the air is felt, how high it carries the bird) into `screenshots/flights/<label>.json`; compare says per flight "identical" or where they part and by how much. About 1.5 min. |
 | `node tools/survey.js [--label L] [--towers 8] [--seed 3]`, `--poses A`, `--query Q` | An unpicked sample of the world's towers, rendered: the towers nearest the start, each from two sides (sun behind, and against the light), into `screenshots/survey/<label>/` (`NN-k.png`, `sheet-K.png`, `poses.json`); `--poses A` renders survey A's cameras and weather again (another build, or a changed world: view for view); `--query` adds URL parameters to every view (§7). The tower presets choose sunlit towers in clear sight and flatter the generator: a change to the world's shapes is judged here. About 20 s a tower. |
-| `node tools/towers.js [--label L] [--count 12] [--at x,z] [--fine 36]` | The world's towers as the simulation grows them (`src/world/plans.js`, `src/render/grow.js`), their bare shapes, unpicked: the nearest to a place, each from two sides, into `screenshots/towers/<label>.png`; per tower and in the mean how top-heavy it is, how high against what the weather asked, how broad its foot. For the recipe; the light and the finest billows are judged in the engine. ~30 s. |
+| `node tools/towers.js [--label L] [--count 12] [--at x,z] [--fine 36]`, `--sea "0,0 1,-2" [--set JSON]` | The world's towers as the simulation grows them (`src/world/plans.js`, `src/render/grow.js`), their bare shapes, unpicked: the nearest to a place, each from two sides, into `screenshots/towers/<label>.png`; per tower and in the mean how top-heavy it is, how high against what the weather asked, how broad its foot. `--sea`: tiles of the sea by their numbers (`src/world/sea.js`), each from three places, how high it stands; `--set '{"steps":60}'` (again for more) tries a plan otherwise. For the recipe; the light and the finest billows are judged in the engine. ~30 s. |
 | `npm run map` | `tools/world/map.js`: a top-down map of the world (restlessness, towers by height), without rendering. |
 | `node tools/world/fingerprint.js [--write]` | Whether the CPU world is the one recorded in `tests/fixtures/world-fingerprint.json`; `--write` records it after a deliberate change. |
 | `node tools/light/reference.js [--cases top,face] [--shade] [--fresh]` | The light a real cloud sends, by a Monte Carlo of the medium (`tools/light/`): per shape (tops, slopes, faces, walls lit from behind, balls) and view; then the shade (`--shade` alone): in colour under the page's sky, in another cloud's shadow, beside a sunlit wall, folds, an overhang over a sea lit or in shadow. The Monte Carlo's numbers are kept in `screenshots/light/` (minutes to make again; made again when the medium in `constants.js` or the sky changes). The sky is read out of the built page once (`tools/light/sky.js`; again when the atmosphere changes). |
@@ -221,7 +221,8 @@ For every change that can affect pixels:
   stand on their feet: none top-heavy, none leaning off its foot, `tools/world/shape.js`).
 - Invariants are properties, not specific numbers, and each seed's world runs in a worker thread of its
   own (a module graph holds one world).
-- A tower's plan is pure (`src/world/plans.js`; `tests/plans.test.js`: its box, its patches). What the simulation makes of it is the GPU's: the
+- A tower's plan is pure (`src/world/plans.js`; `tests/plans.test.js`: its box, its patches), and so is a tile of the sea's (`src/world/sea.js`;
+  `tests/sea.test.js`: neighbours agree where they overlap). What the simulation makes of them is the GPU's: the
   same on one GPU byte for byte (the `reproducible` check), not between GPUs; its shapes are looked at (`tools/towers.js`).
 - The flight model runs in Node too (`src/flight/flight.js` needs only the world): `tests/flight.test.js` holds
   it to its promises (top speed, the floor under the sea, the ceiling, climbs trading speed for height,
@@ -267,11 +268,11 @@ src/
   flight/             the glider (flight.js, needs only the world), the chase camera (camera.js; the start's heading
                       and the bird's place in the frame by the screen's shape), where the bird starts (presets.js: the test views, ?preset, ?pose)
   world/              the CPU world generator: the air, thermals, cells (and the spawn draw: where the weather lies
-                      against the start), what the simulation grows a tower from (plans.js), the towers' turrets
+                      against the start), what the simulation grows a tower and a tile of the sea from (plans.js, sea.js), the towers' turrets
                       where none is grown (group.js), shapes, what the GPU and the flight get. No DOM, no GPU
   render/             WebGPU: the device and pipelines (gpu.js), static resources (setup.js), streamed volumes (stream.js),
-                      the towers: which are grown, when (towers.js), and the simulation of moist air that grows them
-                      (grow.js),
+                      the towers and the sea's tiles: which are grown, when (towers.js, seatiles.js), and the simulation of moist air
+                      that grows them (grow.js),
                       the sun map (sunmap.js; its grid, sungrid.js), the light grid (lightgrid.js: the clouds' light, solved
                       on cells around the camera), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
                       (frame.js), dynamic resolution
@@ -324,7 +325,7 @@ The tools rely on these; keep them, or change the tools with them.
   and 2). `window.__BENCH__` = `{ done, summary, legs }` once it ends; `#bench` holds the summary.
 - Globals: `window.__done`, `__error` (also shown in `#note`), `__frame`, `__png`, `__frames`, `__gpu` (with
   `?cpuprof`: per-pass GPU times summed over the run), `__log`, `__debug` (`bird`, `cam`, `R`,
-  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `LIGHT_BAKES` and `lightJob()` (the bake in flight), `worldStats`, `patchStats` (the domes around the bird: core/world.js), `device`, `T`,
+  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `LIGHT_BAKES` and `lightJob()` (the bake in flight), `worldStats`, `patchStats` (the domes around the bird: core/world.js), `towerStats`, `seaStats`, `seaLacks()` (the sea's tiles in sight not grown yet), `device`, `T`,
   `readTexture(texture, z, nz)`, `probe()`), `__BENCH__`. Elements: `#view` (the canvas, class `on`
   once shown), `#hint` (class `on`), `#touch`, `#note`, `#stats`, `#bench`.
 - Out-of-memory error scopes open in two places only (the out-of-memory check counts on it): `render/gpu.js`,
@@ -344,8 +345,8 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?view=1..5` | cloud transmittance, raw cloud light, depth, sun rays, bloom |
 | `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, then the lighting: the sun's first scattering, the rest of the light, that rest with the light grid baked by the sky's light alone |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
-| `?nogrid` | with `?test`: no light grid; the clouds are lit by the formula for what lies past its last level (the wrong light, but a frame a software GPU can draw: CI's), and no tower is grown |
-| `?allgrown` | with `?test`: every tower the clipmaps' windows hold is grown before a frame, not only those in sight (the streaming check) |
+| `?nogrid` | with `?test`: no light grid; the clouds are lit by the formula for what lies past its last level (the wrong light, but a frame a software GPU can draw: CI's), and neither towers nor the sea are grown |
+| `?allgrown` | with `?test`: every tower and tile of the sea the clipmaps' windows hold is grown before a frame, not only those in sight (the streaming check) |
 | `?nobird` | the world without the bird: the prototype's frames of the piece, set beside its path tracer's (`prototype/engine/capture.mjs`) |
 | `?sun=D` | the sun's height in degrees (default 7) |
 | `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |

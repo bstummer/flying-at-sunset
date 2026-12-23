@@ -1,4 +1,4 @@
-// Growing a tower: a simulation of moist air on the GPU (render/grow.js runs it), then its cloud's shape for the clipmaps' bake
+// Growing a tower or a tile of the sea: a simulation of moist air on the GPU (render/grow.js runs it), then its cloud's shape for the clipmaps' bake
 //
 // A step of the air: its warmth and damp carried along the wind (adv1, adv2: a guess, then sharpened), the ground's warm
 // patches, condensation and buoyancy (air); the wind carried along itself (vel1, vel2), pushed (force), then freed of what piles
@@ -10,6 +10,7 @@ export const U_GROW = {
   size: 'vec4f',        // the textures' texels; w the first layer along z this dispatch works on
   now: 'vec4f',         // the air's time (s), the step (s), the seed, how many warm patches the ground has
   air: 'vec4f',         // the open air: how much warmer it gets (K a km), its damp at the ground (g/kg), over what height that halves or so (m), where a lid lies (m)
+  sea: 'vec4f',         // a tile of the sea: its corner in the world (m), its deck's top over the ground (m; 0: a tower's), the lid over it (K; air.w: how much drier, g/kg)
   how: 'vec4f',         // the wind's shear (m/s), the confinement, the stirring at the edge; or what a pass of the shape does
   lv: 'vec4f', lw: 'vec4f',   // the pressure's grid and the next coarser: cells, w the first one's place in the buffer
 };

@@ -15,9 +15,9 @@ fn curl(i: vec3i) -> vec3f {
   v += u.how.y * dt * cross(gx / (length(gx) + 1e-3), w) / u.n.w * 10.0;
   let stir = u.how.z * (1.0 + 1.5 * u.how.w) * smoothstep(-0.4, 0.0, c0.w) * (1.0 - smoothstep(0.6, 1.6, c0.w)) * clamp(length(v) / 10.0, 0.0, 1.5);
   if (stir > 0.0) {
-    let q = vec3f(g) + vec3f(0.0, t * 0.02, 0.0); let a = t / 28.0; let h = u.now.z * 31.0;
+    let q = vec3f(g) + vec3f(u.sea.x, 0.0, u.sea.y) / u.n.w + vec3f(0.0, t * 0.02, 0.0); let a = t / 28.0; let h = u.now.z * 31.0;
     v += dt * stir * (vec3f(vn(q / 4.3 + vec3f(a, h, 0.0)), vn(q / 4.3 + vec3f(37.0, a, h)), vn(q / 4.3 + vec3f(h, 71.0, a))) - 0.5);
   }
-  let top = u.n.y * u.n.w; v.y *= 1.0 - 0.1 * smoothstep(top - 1500.0, top - 200.0, f32(g.y) * u.n.w); if (g.y == 0u) { v.y = 0.0; }
+  let top = u.n.y * u.n.w; v.y *= 1.0 - 0.1 * smoothstep(top - select(1500.0, 700.0, u.sea.z > 0.0), top - 200.0, f32(g.y) * u.n.w); if (g.y == 0u) { v.y = 0.0; }
   textureStore(oGrow, g, vec4f(v, 0.0));
 }

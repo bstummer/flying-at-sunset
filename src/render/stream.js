@@ -12,9 +12,10 @@
 // into the column map, its bubbles into the frame's bubble arena, to be baked (shaders/volumes.js):
 // pass by pass through a scratch volume, its field with a margin round it, then in the two finer
 // levels the large billows' two passes, each reading the field's gradient from its neighbours, and
-// after those the grown towers over it (render/towers.js; shaders/tower-in.wgsl), whose bubbles are
-// left out of it: a level holds a tower as one shape, chosen as its first block is baked, and takes
-// a better one in later by baking the tower's blocks again (setOnGrown).
+// after those the grown tiles of the sea over it, in place of the sea of domes once all of them are grown
+// (render/seatiles.js; shaders/sea-in.wgsl), and the grown towers (render/towers.js; shaders/tower-in.wgsl),
+// whose bubbles are left out of it: a level holds a tower or a tile as one shape, chosen as its first block
+// is baked, and takes a better one in later by baking its blocks again (setOnGrown, setOnSea).
 // Until a shift is baked a level is valid only where its old and new windows overlap, and the
 // shaders fall back to a coarser one. A frame applies what has come within budgets (2 ms of this
 // thread; GPU time as bakeCost estimates it, scaled by what the bakes took on this GPU where it has
@@ -34,7 +35,9 @@ import { buffer, device, dispatch, enc, flush, pass, slices, texture } from './g
 import { bakeScale } from './bakescale.js';
 import { NOUT, TSV_ROW } from '../shaders/volumes.js';
 import { worldGC } from '../world/cells.js';
+import { SEA_TILE } from '../world/sea.js';
 import { P, T } from './setup.js';
+import { seaPlaces, seaStats, setOnSea, tilesOver } from './seatiles.js';
 import { placeOf, setOnGrown, towersOver, towerStats } from './towers.js';
 
 // Each level: a 3D distance volume of the large shapes and a 2D map of column data, n cells
@@ -57,7 +60,7 @@ for (const L of [...LEVELS, TSVL]) {
     L.bs = texture(L.n, L.n, 'rg8unorm', { depth: L.nz, dim: '3d', usage: TU.TEXTURE_BINDING | TU.COPY_SRC | TU.RENDER_ATTACHMENT });
     L.col = texture(L.n, L.n, 'rgba16float', { usage: TU.TEXTURE_BINDING | TU.COPY_DST | TU.COPY_SRC });
   }
-  L.gi = null; L.gj = 0; L.valid = null; L.pending = 0; L.towers = new Map(); L.bare = new Set();   // (the grown shape a level holds of each tower, by id; those it holds as bubbles yet)
+  L.gi = null; L.gj = 0; L.valid = null; L.pending = 0; L.towers = new Map(); L.sea = new Map(); L.bare = new Set();   // (the grown shape a level holds of each tower and tile of the sea, by id; those it does without yet)
 }
 T.tsv = TSVL.vol;
 // the bake's scratch: a block and its margin (a column a pass of billows), its field and then after
@@ -111,8 +114,16 @@ function shapesOver(L, b) {
   }
   return out;
 }
+// the grown tiles of the sea over a block, each as the level holds it, as the towers; none unless all of them are grown
+function seaOver(L, b) {
+  // (the block without its margin, which no pass after the tiles' reads: the middle level's, 8.2 km, then meets two each way at most, tests/sea.test.js)
+  const over = tilesOver(b.gi * L.cell, b.gj * L.cell, (b.gi + b.ni) * L.cell, (b.gj + b.nj) * L.cell);
+  for (const t of over) if (!L.sea.has(t.id)) { const s = shapeFor(L, t); if (s) L.sea.set(t.id, s); else L.bare.add(t.id); }
+  return over.every((t) => L.sea.has(t.id)) ? over.map((t) => ({ t, s: L.sea.get(t.id) })) : [];
+}
 // As a block is first looked at: its towers, and out of its bubbles go theirs
 function takeTowers(job) {
+  job.sea = job.L.passes ? seaOver(job.L, job) : [];
   job.towers = job.L.passes ? shapesOver(job.L, job) : [];
   const gone = new Set(job.towers.map(q => q.t.id)), { bub, own } = job.req.reply;
   if (!gone.size || !own.some(o => gone.has(o.id))) return;
@@ -120,21 +131,31 @@ function takeTowers(job) {
   for (const o of own) { if (!gone.has(o.id)) { bub.copyWithin(n * 12, from * 12, (from + o.n) * 12); n += o.n; } from += o.n; }
   job.req.reply.nb = n; job.req.reply.bub = bub.subarray(0, n * 12);
 }
+// What was baked into the levels late, after the light may have been made through what stood there before: whether anything was (the sun
+// map, cheap, is made again: render/sunmap.js), and where a tower or a tile now stands in place of the old shapes ([x, z, reach]; the light
+// grid's levels over it follow: render/lightgrid.js). Each takes what it finds.
+export const lately = { sun: false, spots: [] };
 // a tower grown after a level took its bubbles in, or its coarser shape: its blocks once more, in the middle level all of them in one frame
 // (the near one's, many more, one after another: it is still out of that level's sight, render/towers.js)
-setOnGrown((t, stage) => {
+setOnGrown((t) => { towerStats.late += again(t, 'towers', (s) => Math.max(t.o.wide + 1500, 0.71 * s.size[0] * s.f), t.o); });
+// (a tile of the sea the same way)
+setOnSea((t) => { seaStats.late += again(t, 'sea', () => 0.5 * SEA_TILE + 1000, t); });
+function again(t, kind, reach, at) {
+  let n = 0;
   for (const L of LEVELS) {
-    const had = L.towers.get(t.id), s = shapeFor(L, t);
+    const had = L[kind].get(t.id), s = shapeFor(L, t);
     if (!L.passes || s === had || !(had || L.bare.has(t.id))) continue;
     L.bare.delete(t.id);
-    const r = Math.max(t.o.wide + 1500, 0.71 * s.size[0] * s.f) + L.maxD, c = L.cell, blocks = [];
-    const i0 = Math.max(L.gi, Math.floor((t.o.x - r) / c)), i1 = Math.min(L.gi + L.n, Math.ceil((t.o.x + r) / c)), j0 = Math.max(L.gj, Math.floor((t.o.z - r) / c)), j1 = Math.min(L.gj + L.n, Math.ceil((t.o.z + r) / c));
+    const r = reach(s) + (kind === 'sea' ? 0 : L.maxD), c = L.cell, blocks = [];
+    const i0 = Math.max(L.gi, Math.floor((at.x - r) / c)), i1 = Math.min(L.gi + L.n, Math.ceil((at.x + r) / c)), j0 = Math.max(L.gj, Math.floor((at.z - r) / c)), j1 = Math.min(L.gj + L.n, Math.ceil((at.z + r) / c));
     if (i1 <= i0 || j1 <= j0) continue;
-    L.towers.set(t.id, s); towerStats.late++;
+    L[kind].set(t.id, s); n++;
+    lately.sun = true; if (!had) lately.spots.push([at.x, at.z, r]);
     rectBlocks(L, i0, j0, i1, j1, blocks); if (L.lod) { const batch = {}; for (const b of blocks) b.batch = batch; }
     L.pending += queueBatch(L, blocks, false);
   }
-});
+  return n;
+}
 // keep a level's window centred on the camera (within +-step cells), queueing what enters it
 function shiftLevel(L, cx, cz) {
   if (L.pending) return;
@@ -158,14 +179,21 @@ function shiftLevel(L, cx, cz) {
   }
   L.gi = ti; L.gj = tj;
   // (a tower whose cloud lies wholly outside the window: taken in anew if it comes back)
-  if (L.passes) { const near = new Set(towersOver(ti * L.cell, tj * L.cell, (ti + N) * L.cell, (tj + N) * L.cell, L.maxD + 2000).map(t => t.id)); for (const id of L.towers.keys()) if (!near.has(id)) L.towers.delete(id); for (const id of L.bare) if (!near.has(id)) L.bare.delete(id); }
+  if (L.passes) {
+    const near = new Set(towersOver(ti * L.cell, tj * L.cell, (ti + N) * L.cell, (tj + N) * L.cell, L.maxD + 2000).map(t => t.id)); 
+    for (const id of L.towers.keys()) if (!near.has(id)) L.towers.delete(id);
+    const sea = new Set(tilesOver(ti * L.cell, tj * L.cell, (ti + N) * L.cell, (tj + N) * L.cell).map(t => t.id)); for (const id of L.sea.keys()) if (!sea.has(id)) L.sea.delete(id);
+    for (const id of L.bare) if (!near.has(id) && !sea.has(id)) L.bare.delete(id);
+  }
   L.pending = queueBatch(L, blocks);
   if (!L.pending) L.valid = [ti, tj, ti + N, tj + N];
 }
 // A block's bake, pass by pass (NOUT slices each, of the block and its margin): its field into the
 // scratch, then the large billows' first pass into the other scratch volume, then into the level
 // the second, or the field as it is in a level without them (shaders/volumes.js)
-const phasesOf = job => job.phases ??= job.L.passes ? ['field', 'first', ...(job.towers.length ? ['second', ...job.towers.map(() => 'tower')] : []), 'out'] : ['field', 'out'];
+const phasesOf = job => job.phases ??= !job.L.passes ? [{ ph: 'field' }, { ph: 'out' }] : [{ ph: 'field' },
+  ...(job.sea.length && !job.req.reply.nb ? [] : [{ ph: 'first' }, ...(job.towers.length || job.sea.length ? [{ ph: 'second' }] : [])]),
+  ...(job.sea.length ? [{ ph: 'sea', q: job.sea }] : []), ...job.towers.map(q => ({ ph: 'tower', q })), { ph: 'out' }];
 const passesOf = job => phasesOf(job).length * job.L.nz / NOUT;
 // What a job's GPU work costs, estimated (ms one NVIDIA laptop's GPU took; BAKES scales them to
 // this one's): a pass of a block's field loops over its bubbles in every texel of it and its
@@ -173,7 +201,7 @@ const passesOf = job => phasesOf(job).length * job.L.nz / NOUT;
 // bubbles'); the shadow volume marches every texel toward the sun. A block's bake: what is left of it.
 const PASS0 = 0.013, BILLOW_COL = 5e-6;
 function passCost(job, k) {
-  const L = job.L, ph = phasesOf(job)[Math.floor(k / (L.nz / NOUT))], cols = (job.ni + 2 * L.passes) * (job.nj + 2 * L.passes);
+  const L = job.L, { ph } = phasesOf(job)[Math.floor(k / (L.nz / NOUT))], cols = (job.ni + 2 * L.passes) * (job.nj + 2 * L.passes);
   if (ph === 'field') return PASS0 + 1.0e-4 * job.req.reply.nb * cols / (job.ni * job.nj);
   return PASS0 + (L.passes ? BILLOW_COL * cols : 0);
 }
@@ -205,7 +233,7 @@ function runJob(job, O, passes = 0) {
     const M = L.passes, region = [job.ni + 2 * M, job.nj + 2 * M];
     const vals = {
       tCol: L.col, bBub: T.bub, nb, b0: 0, n: L.n, nz: L.nz, tex0: [tx, ty], margin: M, region, org: [job.gi * L.cell, job.gj * L.cell],
-      cellH: L.cell, cellV: L.cellV, maxD: L.maxD, passes: M, z0: 0,
+      cellH: L.cell, cellV: L.cellV, maxD: L.maxD, passes: M, z0: 0, grown: job.sea.length ? 1 : 0,
     };
     if (k0 < per) {
       if (!k0) { worldStats.bubbles += nb; worldStats.maxBub = Math.max(worldStats.maxBub, nb); }
@@ -217,13 +245,13 @@ function runJob(job, O, passes = 0) {
     }
     // (the scratch volumes need nothing they held kept: cleared)
     for (let k = k0; k < k1; k++) {
-      const at = Math.floor(k / per), ph = phasesOf(job)[at];
+      const at = Math.floor(k / per), { ph, q } = phasesOf(job)[at];
       vals.z0 = (k % per) * NOUT;
       // (field into A, then each phase from one scratch volume into the other)
       const from = at % 2 ? T.bakeA : T.bakeB, to = at % 2 ? T.bakeB : T.bakeA;
       if (ph === 'field') pass(P.bake, slices(T.bakeA, vals.z0, NOUT), vals, { viewport: [0, 0, ...region], load: false });
-      else if (ph !== 'out') pass(ph === 'first' ? P.billows : ph === 'second' ? P.billows2 : P.towerIn, slices(to, vals.z0, NOUT), Object.assign({}, vals, { tBake: from }, ph === 'tower' && placeOf(job.towers[at - 3].t, job.towers[at - 3].s)), { viewport: [0, 0, ...region], load: false });
-      else pass(P.billowsOut, [...slices(L.vol, vals.z0, NOUT), ...slices(L.bs, vals.z0, NOUT)], Object.assign({}, vals, { tBake: from, passes: job.towers.length ? 0 : M }), { viewport: [tx, ty, job.ni, job.nj] });
+      else if (ph !== 'out') pass({ first: P.billows, second: P.billows2, sea: P.seaIn, tower: P.towerIn }[ph], slices(to, vals.z0, NOUT), Object.assign({}, vals, { tBake: from }, ph === 'tower' && placeOf(q.t, q.s), ph === 'sea' && seaPlaces(q)), { viewport: [0, 0, ...region], load: false });
+      else pass(P.billowsOut, [...slices(L.vol, vals.z0, NOUT), ...slices(L.bs, vals.z0, NOUT)], Object.assign({}, vals, { tBake: from, passes: job.towers.length || job.sea.length ? 0 : M }), { viewport: [tx, ty, job.ni, job.nj] });
     }
     job.k = k1;
     if (k1 < total) return false;

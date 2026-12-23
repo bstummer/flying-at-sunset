@@ -525,13 +525,13 @@ const readLevels = async () => {
 };
 
 // Most a level's volume may differ between the flown and the fresh page, as the mean over a texel
-// column: the clipmap levels hold the same (half-float rounding aside; their billow scales, up to
-// 2000 m, round to a metre, their liveliness, 0..1, to a thousandth); the shadow volume is
+// column: the clipmap levels hold the same (half-float rounding aside; their billow scales, as
+// shares of the largest, and their liveliness, 0..1); the shadow volume is
 // marched through them as they were when it was baked (its channels: through the cloud a texel is
 // in, up to 30, and through the clouds beyond, up to 14). The first flips where the edge of L1's
 // window crosses a texel's march (L1 and L2 disagree there whether the march is still in its cloud):
 // up to ~11 at texels by that edge, 49 km out.
-const VOLUME_TOLERANCE = { L0: 0.5, L1: 0.5, L2: 0.5, 'L0 billows': 2, 'L1 billows': 2, 'L2 billows': 2, 'L0 billows lively': 0.01, 'L1 billows lively': 0.01, 'L2 billows lively': 0.01, shadow: 15, 'shadow beyond': 10 };
+const VOLUME_TOLERANCE = { L0: 0.5, L1: 0.5, L2: 0.5, 'L0 billows': 0.01, 'L1 billows': 0.01, 'L2 billows': 0.01, 'L0 billows lively': 0.01, 'L1 billows lively': 0.01, 'L2 billows lively': 0.01, shadow: 15, 'shadow beyond': 10 };
 
 async function checkStreaming(browser, { fail, note, problems, outDir }) {
   // 2 minutes of flight from the start (about 8 km, every level shifting at least once), then a
@@ -605,8 +605,10 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
 // window that ends elsewhere sees a little other light there. And a slab reads L0 where L0's window
 // lay when it was baked (a fresh start's, where it lies now): flown toward the first tower (since
 // leg 14), through heaped sea, the fine level's differ by up to ~0.10 (p99 0.09; over the old
-// world's calm sea 0.015, p99 0.009), the coarse level's by ~0.04 (p99 0.02).
-const SUN_TOLERANCE = [0.12, 0.08];
+// world's calm sea 0.015, p99 0.009), the coarse level's by ~0.04 (p99 0.02);
+// since the sea is grown (2026-12-23) by ~0.11 (p99 0.06): L2 holds the sea of domes, L1 the grown one, and a march that
+// goes over into L2 elsewhere meets other heaps (the volumes themselves are the same).
+const SUN_TOLERANCE = [0.12, 0.16];
 export function compareSunMaps(a, b) {
   const [ma, mb] = [a.mean, b.mean].map((s) => new Float64Array(Uint8Array.from(Buffer.from(s, 'base64')).buffer));
   const mod = (x, n) => ((x % n) + n) % n;
@@ -700,16 +702,18 @@ async function checkTopSpeed(browser, { fail, note, problems }) {
       const { bird, input } = window.__debug;
       input.script = () => [0, 0];
       // (frame times from a second on: the first frames still warm up)
-      const start = [...bird.pos], frames = [], from = performance.now() + 1000;
+      // (what of the sea in sight is not grown yet, twice a second: how much at most, in how many of the looks)
+      const start = [...bird.pos], frames = [], from = performance.now() + 1000, sea = { most: 0, bare: 0, looks: 0 };
       let last = 0;
       const hold = (now) => { bird.speed = 1000; if (last > from) frames.push(now - last); last = now; requestAnimationFrame(hold); };
       requestAnimationFrame(hold);
-      window.__topSpeed = { start, frames };
+      setInterval(() => { const n = window.__debug.seaLacks().bare; sea.looks++; sea.bare += n > 0; sea.most = Math.max(sea.most, n); }, 500);
+      window.__topSpeed = { start, frames, sea };
     });
     const t0 = await page.evaluate(() => performance.now());
     const flown = () => page.evaluate(() => {
-      const { bird, patchStats } = window.__debug, { start, frames } = window.__topSpeed;
-      return { error: window.__error ?? null, patch: { ...patchStats }, km: Math.hypot(bird.pos[0] - start[0], bird.pos[2] - start[2]) / 1000,
+      const { bird, patchStats } = window.__debug, { start, frames, sea } = window.__topSpeed;
+      return { error: window.__error ?? null, sea, patch: { ...patchStats }, km: Math.hypot(bird.pos[0] - start[0], bird.pos[2] - start[2]) / 1000,
         frames: frames.length, slow: frames.filter((ms) => ms > 50).length, longest: Math.max(...frames), median: [...frames].sort((a, b) => a - b)[frames.length >> 1] };
     });
     await until(page, (s) => performance.now() > s || window.__error, t0 + PEEK_S * 1000, { pollMs: 500 });
@@ -722,6 +726,7 @@ async function checkTopSpeed(browser, { fail, note, problems }) {
     const p = s.patch;
     if (p.grown) fail(`the page grew the world's cells itself ${p.grown} times (${p.grownMs.toFixed(0)} ms): a patch came too late (the longest took ${(p.maxWait / 1000).toFixed(1)} s)`);
     if (!(s.median <= FLIGHT_STEP_MS)) return note(`${s.frames ? `frames ${s.median.toFixed(0)} ms apart` : 'no frames'} (the flight steps at most ${FLIGHT_STEP_MS} ms): the bird flew ${s.km.toFixed(1)} km in ${PEEK_S} s, too little to judge the patches' lead`);
+    if (s.sea.bare > 0.02 * s.sea.looks) fail(`up to ${s.sea.most} tiles of the sea in sight were not grown yet, in ${s.sea.bare} of ${s.sea.looks} looks: the growing doesn't keep up`);
     if (p.asked < 3) fail(`${p.asked} patches asked for over ${s.km.toFixed(1)} km: the bird didn't fly far enough to need two more`);
     note(`${s.km.toFixed(1)} km in ${TOP_SPEED_S} s, ${p.asked} patches, the longest ${(p.maxWait / 1000).toFixed(1)} s to come (asked for ${(p.edge / 1000 / (s.km / TOP_SPEED_S)).toFixed(0)} s before the edge), the bird ${(p.minLead / 1000).toFixed(1)} km from an edge at the nearest; frames over 50 ms ${s.slow} of ${s.frames} (the longest ${s.longest.toFixed(0)} ms)`);
   } finally {

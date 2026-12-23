@@ -73,7 +73,8 @@ const DOME_H = 0.85;
 const DOME_H_SEA = 0.45;
 // the domes' height at hs m over the sea's surface (with its heaps: C.x): the sea's up to 200 m, the
 // towers' from 900 m
-fn domeH(hs: f32) -> f32 { return mix(DOME_H_SEA, DOME_H, smoothstep(200.0, 900.0, hs)); }
+// (bs: the billows' size there; on grown cloud, under 145 m, as high on the sea as on the towers)
+fn domeH(hs: f32, bs: f32) -> f32 { return mix(DOME_H_SEA, DOME_H, max(smoothstep(200.0, 900.0, hs), step(bs, 145.0))); }
 const DOME_MEAN = 0.44;
 const DOME_ON = 0.85;
 const DOME_STEP = 0.4;
@@ -167,7 +168,7 @@ fn cloudSDF(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32) -> f32 {
   gSmall = 0.0;
   gLumps = 0.0;
   if (sh.x > select(out, 1.5 * out, gAir) || sh.x < -out - 60.0) { return sh.x - select(0.0, out, sh.x > 0.0); }
-  if (gAir && l < 2) { let rem = 1.1 * domeH(h - C.x) * select(440.0, 191.0, l == 0 && sh.y < 110.0) + 50.0; if (sh.x > rem) { return sh.x - 0.5 * rem; } }
+  if (gAir && l < 2) { let rem = 1.1 * domeH(h - C.x, sh.y) * select(440.0, 191.0, l == 0 && sh.y < 110.0) + 50.0; if (sh.x > rem) { return sh.x - 0.5 * rem; } }
   let p = vec3f(wp.x, h, wp.z);
   let g = macroGrad(p, l, sh.x);
   gSlope = g;
@@ -193,7 +194,7 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
   if (sh.y < 145.0) { pull = 250.0 * (vec3f(textureSampleLevel(tDetail, sRep, rp.zxy / 9000.0 + 0.61, 0.0).g, slow0, slow1) - 0.46); }
   var lift = 0.0;
   var small = 0.0;
-  let dH = domeH(p.y - C.x);
+  let dH = domeH(p.y - C.x, sh.y);
   var lumps = 0.0;
   let lit = gSizes == i32(DOME_SIZES);
   // (how bare some places are left: less so on a far tower, whose own billows its level's cells don't hold)
@@ -385,7 +386,7 @@ fn smWeight(V: vec4f, xz: vec2f, fade: f32) -> f32 {
 // sunlit box on a cloud in shadow. By the root it rises evenly to the eye.
 fn sunMapAt(xz: vec2f, h: f32, in: f32) -> vec2f {
   let uvw = smUVW(u.smA, u.smB, xz, h, in);
-  let o = vec2f(0.5 / SM_NA, u.smB.w);
+  let o = 1.7 * vec2f(0.5 / SM_NA, u.smB.w);
   let t = textureSampleLevel(tSunMap, sRep, uvw + vec3f(0.0, -o.x, -o.y), 0.0).rg + textureSampleLevel(tSunMap, sRep, uvw + vec3f(0.0, o.x, -o.y), 0.0).rg
         + textureSampleLevel(tSunMap, sRep, uvw + vec3f(0.0, -o.x, o.y), 0.0).rg + textureSampleLevel(tSunMap, sRep, uvw + vec3f(0.0, o.x, o.y), 0.0).rg;
   return vec2f(-log(max(0.25 * t.x, 1e-6)), -SM_ROOT * log(max(0.25 * t.y, exp(-14.0 / SM_ROOT))));
@@ -518,7 +519,7 @@ fn lightPath(wp0: vec3f, h0: f32, dView: f32, l: i32, C: vec4f, bs: vec3f, lod0:
   if (mwF > 0.0) {
     let o1 = sunMapAt(wp0.xz + u.sunDir.xz * 91.6, h0 + u.sunDir.y * 91.6, 1.0 - nearL).y;
     let fm = sunMapAt(pM, hM, inside6);
-    lp.farM = fm.x;
+    lp.farM = fm.y;
     lp.other += max(o1 - fm.y, 0.0) * mwF;
   }
   if (mwC > 0.0) { lp.farM = (mwF * lp.farM + mwC * sunMapCAt(pM, hM, inside6)) / lp.mw; }

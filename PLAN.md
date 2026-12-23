@@ -17,8 +17,9 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **Shape.** Clouds are a distance field in three nested levels (cells of 64 m, 256 m, 2 km). The towers are grown by a simulation of
   moist air on the GPU, in the background as the bird flies, each its own (`src/world/plans.js`: what feeds one; `src/render/grow.js`: the
   simulation; `src/render/towers.js`: which, when): coarse within 55 km, its last minutes again on cells of 45 to 70 m within 27 km. One not
-  grown yet, and those farther off, are the older groups of ellipsoids (`src/world/group.js`). The sea is still heaps of 2D domes with large
-  billows baked on. Packed domes in five sizes are added at render time (`cloudSkin`).
+  grown yet, and those farther off, are the older groups of ellipsoids (`src/world/group.js`). The sea is grown the same way, in tiles 10 km apart
+  (`src/world/sea.js`: its ground, which keeps the big relief, and the heaps that rise from it; `src/render/seatiles.js`), out to 44 km; past
+  that it is the older heaps of 2D domes. Packed domes in five sizes are added at render time (`cloudSkin`).
 - **Light.** All light but the sun's first scattering comes from a light grid solved around the camera, in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
   formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches.
@@ -35,15 +36,14 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 
 ## Next
 
-**First: the sea grown the same way**, keeping its large relief (the author, 2026-12-22). Beside the grown towers it is what looks made:
-heaps like hills, smooth or mottled, with glowing white patches where a tower meets it.
-
-**Then what is open in the grown towers:**
-- **The start** waits for the towers in sight: 16 s to the first picture on the laptop, about 7 more than before (at most 10 s of growing on
-  a slow GPU, then the rest in flight). Those behind the bird follow over the first minute or two; the old shape is swapped at once, seen if one looks there.
-- **Past 44 km** (the 2 km level) towers are still the old ones, faded over from 34 km: two shapes through each other in the haze.
+**What is open in the grown clouds:**
+- **In cloud** the frame is an even card (6. below), and the grown sea stands higher than the old one: flying low, the bird is in cloud more often.
+- **The start** waits for the towers and the sea in sight: 19 s to the first picture on the laptop (3 loading, 11 growing, 4 baking and
+  lighting; no more than 11 s of growing on any GPU, then the rest in flight). The close towers' fine ends, 2 s each, are the largest part.
+  Towers behind the bird follow over the first minute or two; the old shape is swapped at once, seen if one looks there.
+- **Past 41 to 44 km** (the 2 km level) towers and sea are still the old ones.
 - **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
-- **Memory**: about 370 MB for the simulation's grids, 230 for the near level, 290 for the light: nothing measured on integrated graphics.
+- **Memory**: about 370 MB for the simulation's grids, 230 for the near level, 290 for the light, about 70 for the sea's tiles: nothing measured on integrated graphics.
 - **The flight** knows the old shapes: the rising air is felt round their ellipsoids, whose place, height and girth are about the grown tower's.
 
 The rest, in an order that made sense when written; change it freely.
@@ -51,13 +51,12 @@ The rest, in an order that made sense when written; change it freely.
 1. **Before a push to `main`**: `npm run verify` on the laptop's GPU. CI draws only `start`, without the light
    grid (the author, 2026-12-22): the light grid takes SwiftShader tens of minutes a page.
 2. **Weaker computers.** Integrated graphics is the target and has never been measured: ask the author for
-   `?bench` on one. At stake: about 1 GB of GPU memory (above), 8 s of growing on the NVIDIA laptop before the first picture, and all
+   `?bench` on one. At stake: about 1 GB of GPU memory (above), 11 s of growing on the NVIDIA laptop before the first picture, and all
    four light levels baked before it (1.8 s there).
 3. **A blind review of the new light** against the one before it (captures `e3-after`). Not done yet.
 4. **Broad shade is flat and dull** (`belly`, the tower in `start`, the near sea in `giant` and `far`): grey
    where the vision wants luminous blue. The grid's formula knows the cloud toward the sun, but nothing
-   finer than its cells for the sky's light. Taller domes on the sea (`DOME_H_SEA` 0.85 for 0.45) help
-   `side` and `belly` but turn `start`'s near sea into rows of balls.
+   finer than its cells for the sky's light.
 5. **The shape** of the farthest towers, still the old ones: smooth, or like stacks of equal balls.
 6. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card. The fog should
    thin and thicken, brighter toward the light, and show the way out. Going in changes the screen too
@@ -66,7 +65,7 @@ The rest, in an order that made sense when written; change it freely.
 7. **Air and sky**: haze that knows shadow (shafts, layered distance) and keeps the towers' bases visible
    toward the sun; deeper blue overhead, rose opposite the sun; cirrus whose streaks don't all run one way.
 8. **Ice**: no tower has an anvil. It wants a thin, smooth, fibrous sheet, not more lobes.
-9. **Loading** is a wordless gradient, now for 16 s on the laptop.
+9. **Loading** is a wordless gradient, now for 19 s on the laptop.
 
 ## The author's rulings
 
@@ -98,6 +97,9 @@ On growing clouds (`node tools/towers.js` grows the world's own, unpicked, in se
 - Small eddies stirred in all through a cloud tore it into scraps; at its edge alone they make billows.
 - The open air must be dry high up, or it turns to cloud itself.
 - A coarse run continued on fine cells for its last 36 steps keeps its shape and gains billows, for a quarter of the cost.
+- The sea: air well mixed and cloud at its top, a weak lid over it, damp above (dry air there made scattered heads on a bare floor). Warm patches
+  of 300 and 700 m make the deck, its heaps come from more warmth. All noise by the place in the world: neighbours grow alike, and fade into each other.
+- What grows late must reach the shadows and the light too (`lately`, `render/stream.js`): the old sea's stayed on the new one behind the bird.
 
 On light:
 - Bulges look like potatoes, or like nothing, when the light doesn't know which way they face: look at the bare shape (`?dbg=1&view=2`)
@@ -129,9 +131,8 @@ On judging:
 
 ## Known issues
 
-- **Handovers between levels** show as a lattice or diamond mesh at 10–13 km and, plainer, at 34–44 km
-  (`far`): pixels dither between two levels. Blending them cost the trace 12–18% under the old shader
-  compiler: worth measuring again.
+- **Handovers between levels** show as a lattice at 15 km and at 41–44 km, where the outermost level's old clouds begin: pixels dither
+  between two levels. Blending them cost the trace 12–18% under the old shader compiler: worth measuring again.
 - **Shadows**: near the camera the sun map is a texel (64 m) coarse. A cloud 1.0–1.4 km toward the sun shades
   harder than a nearer one (`LIGHT_NEAR`). Past about 8 km its fine level ends, and a tower's lobes
   cast no sharp shadows on each other.
@@ -139,11 +140,12 @@ On judging:
   shaded sea (`tower`), the tower's brightest parts a little too bright.
 - **Creases** between domes can show as thin dark rings, on the sea at a grazing angle most.
 - **Grain and shimmer**: near clouds' thin outlines in flight, far sunlit rims at rest (`climb`, `high2`).
-- **Views to re-pose** (press P in flight): `past`, `gap`, `entry`, `exit`; those by the towers' presets chose them by their old shapes.
+- **Views to re-pose** (press P in flight): `under`, `entry`, `exit`, `backlit` (now in or at the edge of a cloud); those by the towers' presets chose them
+  by their old shapes.
 - **Bubbles are dropped silently** past 8,192 in a block of the world. The fullest seen has about 6,100, and
   no test watches it.
-- **The CPU doesn't know the billows**: the drawn surface can lie up to a kilometre from its bubbles, so the
-  flight's floor follows the sea's large shapes and can hold a dive above the deepest troughs.
+- **The CPU doesn't know the grown clouds**: the flight's floor comes from the GPU's probe, over the grown sea from it alone; what the CPU
+  answers (`seaTopAt`, `cloudTopAt`: the presets' places, the hard floor) is the old sea of domes.
 - **The bird's** edges are crisp polygons that look computer-made when zoomed.
 - **For the author's eyes, in motion**: the held climb (`vClimb`), the rising air (`LIFT`), the exposure in
   turns and at cloud edges, the camera's lag and the bird's size and place (`CAM_DIST`, `BIRD_LOW`,

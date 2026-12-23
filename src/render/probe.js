@@ -11,7 +11,7 @@ import { device, enc } from './gpu.js';
 import { T } from './setup.js';
 import { PROBE_AT } from '../shaders/probe.js';
 
-export let probeData = null; // async readback: [sigmaCam, sigmaBird, sdfBird, seaTop, sdfSeaOnlyBird]
+export let probeData = null; // async readback: [sigmaCam, sigmaBird, sdfBird, seaTop, sdfSeaOnlyBird, whether that sea is grown]
 export let inCloud = 0;      // smoothed: is the camera inside cloud?
 const probeBuf = device.createBuffer({ label: 'probe', size: T.probe.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
 const MEDIUM = PROBE_AT.medium, FLOOR_D = PROBE_AT.floorD;   // (the fields read)
@@ -33,7 +33,7 @@ export function mapProbe() {
   probeState = 2;
   probeBuf.mapAsync(GPUMapMode.READ).then(() => {
     const b = new Float32Array(probeBuf.getMappedRange());
-    const d = [b[MEDIUM], b[MEDIUM + 1], b[MEDIUM + 2], b[MEDIUM + 3], b[FLOOR_D]];
+    const d = [b[MEDIUM], b[MEDIUM + 1], b[MEDIUM + 2], b[MEDIUM + 3], b[FLOOR_D], b[FLOOR_D + 1]];
     probeBuf.unmap();
     if (TEST) probeNext = d; else probeData = d;
     probeState = 0;

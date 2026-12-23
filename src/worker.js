@@ -12,6 +12,7 @@
 //   patch (a box)   { domes: every dome over it, in the order the world's queries meet them; lifts:
 //                   the bubbles of living towers whose rising air reaches into it (world/queries.js) }
 //   towers (x, z, R) { towers: what the simulation grows the towers within R from (world/queries.js) }
+//   sea (i, j)      { map: what the simulation grows a tile of the sea from (world/sea.js) }
 //   gc (x, z)       forgets the cells far from there; no reply
 //
 // Bundled into the page as a classic script (vite.config.js) and started with the page's query as
@@ -23,6 +24,7 @@ import { CLIP_LEVELS } from './constants.js';
 import { forEachDome, forEachSys, spawnDraw, weatherOf, worldGC } from './world/cells.js';
 import { fillColumns, gatherBubbles } from './world/columns.js';
 import { liftBubbles, seaTopAt, towerOrders } from './world/queries.js';
+import { seaTile } from './world/sea.js';
 import { presetPose } from './flight/presets.js';
 
 spawnDraw();
@@ -45,6 +47,7 @@ self.onmessage = ({ data: m }) => {
     forEachDome(m.x0, m.z0, m.x1, m.z1, d => domes.push(d));
     reply = { domes, lifts: liftBubbles(m.x0, m.z0, m.x1, m.z1) };
   } else if (m.kind === 'towers') reply = { towers: towerOrders(m.x, m.z, m.R) };
+  else if (m.kind === 'sea') { reply = { map: seaTile(m.i, m.j) }; moved = [reply.map.buffer]; }
   else throw new Error('the world\'s worker has no request "' + m.kind + '"');
   self.postMessage({ id: m.id, ...reply }, moved);
   if (m.kind === 'start') {

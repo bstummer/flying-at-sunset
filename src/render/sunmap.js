@@ -18,7 +18,7 @@
 // costs a step or a few near a surface, not a march of its own; a level holds the billows its
 // texels can (the fine one the turrets and the larger domes, the coarse one the lobes). The
 // clouds hold still, so a level is baked once where it lies: when its window moves (the camera
-// wandered ~2 km off, ~5 km for the coarse one), a slab of its columns a frame (two, the coarse
+// wandered ~2 km off, ~5 km for the coarse one) or a cloud was grown late, a slab of its columns a frame (two, the coarse
 // one's one), all of it while none of it is valid (the first frame, a jump). Past a level's valid
 // window (fading over its last 1.5 km, the coarse one's last 6 km) the light takes the coarse
 // level, then the march's own steps and the shadow volume. Memory: 14 and 3.7 MB (rg8unorm; the
@@ -31,7 +31,7 @@ import { SM_GRIDS, SM_NA, SM_NW, SM_PIECES } from '../constants.js';
 import { buffer, dispatch, enc, texture } from './gpu.js';
 import { SM_ROW } from '../shaders/volumes.js';
 import { P, T } from './setup.js';
-import { LEVELS } from './stream.js';
+import { lately, LEVELS } from './stream.js';
 import { HS, lookupUniforms, newWindow, PERP, place, rays, slabUniforms } from './sungrid.js';
 
 const TU = GPUTextureUsage;
@@ -62,8 +62,9 @@ function bakeSlab(k, O, common) {
 // frame's cloud uniforms.
 export function refreshSunMap(camPos, O, common) {
   if (LEVELS.some(L => L.pending || !L.valid)) return;
+  if (lately.sun) { for (const W of SUNMAPS) W.stale = true; lately.sun = false; }
   SUNMAPS.forEach((W, k) => {
-    if (W.cursor === 0 && !place(W, camPos) && W.valid) return;
+    if (W.cursor === 0) { if (!place(W, camPos) && W.valid && !W.stale) return; W.stale = false; }
     const n = W.valid ? 1 : (SM_NA - W.cursor) / W.slab;
     for (let s = 0; s < n; s++) bakeSlab(k, O, common);
   });

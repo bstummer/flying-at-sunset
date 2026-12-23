@@ -11,13 +11,14 @@ import { clamp } from '../math.js';
 import { plan, SEA } from '../world/plans.js';
 import { drop } from './gpu.js';
 import { grow, growing, growSome } from './grow.js';
+import { keepSea, seaOut, seaWanted } from './seatiles.js';
 
 // m from the bird: how far towers are asked for, grown coarse, grown fine, and forgotten; how far it flies before it asks again
 // (?allgrown: as far as the levels' windows go, corners and all, so that what a level holds depends on the place alone: tools/checks.js streaming)
 const [ASK, FAR, NEAR, DROP] = params.allgrown ? [92000, 86000, 34000, 1e9] : [60000, 55000, 27000, 80000], AGAIN = 2000;
 const FINE = 36;                // the coarse steps a near tower's fine end takes the place of
 const towers = new Map();       // by id: { id, o: its order, far, near: its shapes (render/grow.js; f: how much larger they stand in the world, to be as high as asked) }
-let now = null;                 // what is growing: { t, stage }
+let now = null;                 // what is growing (wanted)
 // the towers asked for, where the bird is and where it looks, whom to tell
 let asked = null, here = [0, 0], ahead = [0, -1], onGrown = () => {};
 export const towerStats = { asked: 0, far: 0, near: 0, late: 0 };
@@ -29,6 +30,7 @@ const dist = (t) => Math.hypot(t.o.x - here[0], t.o.z - here[1]);
 export function keepTowers(x, z, yaw) {
   if (params.nogrid) return;   // (a software GPU's frame: the bubbles' towers)
   here = [x, z]; ahead = [Math.sin(yaw), -Math.cos(yaw)];
+  keepSea(x, z, yaw);
   if (asked?.reply) {
     for (const o of asked.reply.towers) if (!towers.has(o.id)) towers.set(o.id, { id: o.id, o, far: null, near: null });
     asked.took = true;
@@ -43,16 +45,6 @@ export function keepTowers(x, z, yaw) {
     }
   }
 }
-// what is to be grown yet, the most pressing first: a near tower's fine end, then the far ones, those ahead before those behind
-function wanted() {
-  const out = [];
-  for (const t of towers.values()) {
-    const d = dist(t), front = (t.o.x - here[0]) * ahead[0] + (t.o.z - here[1]) * ahead[1] > 0.3 * d;
-    if (!t.far && d < FAR) out.push({ t, stage: 'far', d, p: d + (front ? 0 : 20000) });
-    else if (t.far && !t.near && d < NEAR) out.push({ t, stage: 'near', d, p: d + (front ? 0 : 8000) + (first({ t, stage: 'near' }) ? 0 : 60000) });
-  }
-  return out.sort((a, b) => a.p - b.p);
-}
 // what the first frame and the tests wait for: what stands close by, or in sight as far as the middle level is shown; a
 // near tower's fine end where its cloud comes within the near level's reach (chunks/clip.wgsl, levelAt). The rest while the bird flies.
 const CLOSE = 20000, SIGHT = 0.5, SHOWN = 47000, REACH = 15500;
@@ -62,20 +54,31 @@ function first({ t, stage }) {
   if (stage === 'near') return d - 0.6 * t.o.H < REACH;
   return d < CLOSE || (d < SHOWN && (t.o.x - here[0]) * ahead[0] + (t.o.z - here[1]) * ahead[1] > SIGHT * d);
 }
-// whether any of that is still to be grown
-export const towersOut = () => !params.nogrid && (!asked?.reply || !asked.took || asked.R < ASK || (now && first(now)) || wanted().some(first));
-// up to `room` ms of growing (render/grow.js); returns what it should take on the NVIDIA laptop
-export function growTowers(room) {
-  if (!growing()) {
-    const w = wanted()[0]; if (!w) return 0;
-    const { t, stage } = w, p = plan(t.o), c = t.far;
-    now = w;
-    // (the fine end: as far as the coarse run went, and as high and as broad as that came out)
-    grow(stage === 'far' ? p : { ...p, steps: c.steps, rests: c.rests, top: c.top, taper: c.taper, fine: Math.min(FINE, c.steps) }).then((s) => {
-      s.f = clamp(t.o.H / s.top, 0.75, 1.35);
-      t[stage] = s; towerStats[stage]++; now = null;
-      onGrown(t, stage);
+// what is to be grown yet: { p: how pressing (the least first: a near tower's fine end, then the far ones, those ahead before those
+// behind), first: whether the first frame waits for it, plan, done(its shape) }
+function wanted() {
+  const out = [];
+  for (const t of towers.values()) {
+    const d = dist(t), front = (t.o.x - here[0]) * ahead[0] + (t.o.z - here[1]) * ahead[1] > 0.3 * d, stage = !t.far ? (d < FAR ? 'far' : null) : !t.near && d < NEAR ? 'near' : null;
+    if (!stage) continue;
+    const f = first({ t, stage }), c = t.far;
+    out.push({
+      first: f, p: d + (stage === 'far' ? (front ? 0 : 20000) : (front ? 0 : 8000) + (f ? 0 : 60000)),
+      // (the fine end: as far as the coarse run went, and as high and as broad as that came out)
+      plan: () => (stage === 'far' ? plan(t.o) : { ...plan(t.o), steps: c.steps, rests: c.rests, top: c.top, taper: c.taper, fine: Math.min(FINE, c.steps) }),
+      done: (s) => { s.f = clamp(t.o.H / s.top, 0.75, 1.35); t[stage] = s; towerStats[stage]++; onGrown(t, stage); },
     });
+  }
+  return out;
+}
+// whether any of that is still to be grown
+export const towersOut = () => !params.nogrid && (!asked?.reply || !asked.took || asked.R < ASK || seaOut() || now?.first || [...wanted(), ...seaWanted()].some((w) => w.first));
+// up to `room` ms of growing (render/grow.js), the towers' and the sea's (render/seatiles.js), one at a time; returns what it should take on the
+// NVIDIA laptop. start: what the first frame waits for before all else (then the sea behind the bird, cheap, comes before the towers' fine ends)
+export function growTowers(room, start = false) {
+  if (!growing()) {
+    const w = [...wanted(), ...seaWanted()].sort((a, b) => (start && b.first - a.first) || a.p - b.p)[0]; if (!w) return 0;
+    now = w; grow(w.plan()).then((s) => { now = null; w.done(s); });
   }
   return growSome(room);
 }

@@ -11,6 +11,7 @@
 // Pure, and a function of the order alone: tests/plans.test.js.
 
 import { clamp, lerp, mulberry32, PI } from '../math.js';
+import { seaCorner, SEA_W } from './sea.js';
 
 export const SEA = 1130;   // m: the sea of clouds over the simulation's ground
 const HEAD = 1500;         // m of air over the head the box has at least
@@ -55,4 +56,11 @@ export function plan({ seed, H, u, shear }) {
     air: [WARMER, DAMP, DAMP_H, SEA + LID * H], shear: Math.min(shear, SHEAR_MOST),
     reach: 2000 * k,                                                       // (what hangs together with its foot this near its middle stays)
   };
+}
+
+// ---- the sea of clouds: a tile's plan (world/sea.js: its place, and the map that comes with it)
+export const DECK = 832;   // m: the deck's top over the tile's ground
+export function seaPlan(i, j) {
+  const [x, z] = seaCorner(i, j), dx = 128;
+  return { seed: 5, dx, dt: dx / 7, cells: [SEA_W / dx, 24, SEA_W / dx], patches: [], sea: [x, z, DECK, 1.5], full: DECK - 60, air: [7.5, 17.8, 4000, 0.7], shear: 0, steps: 42 };
 }
