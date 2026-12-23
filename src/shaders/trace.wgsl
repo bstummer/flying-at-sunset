@@ -88,12 +88,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     if (b < 0.0 && D1 > 0.0) { tEnd = min(tEnd, (-b - sqrt(D1)) / (2.0 * a)); }
   }
 
-  // a per-pixel low-discrepancy temporal sequence (R2) on top of a spatial IGN pattern, for the dither
-  // between the clipmap levels (levelAt) alone. The march has no jitter: the same ray gives the same
-  // light, and a ray beside it nearly the same. (Its start, its strides, its first sample in a cloud
-  // and its steps there jittered per pixel and frame: grain the history averages at rest and can't
+  // (The march has no jitter: the same ray gives the same light, and a ray beside it nearly the same. Its start, its strides, its
+  // first sample in a cloud and its steps there jittered per pixel and frame: grain the history averages at rest and can't
   // where near clouds move past, at their edges most of all.)
-  let jit = fract(ign(frag) + mod1(u.frame, 1024.0) * 0.75487767);
   // haze colour: the sky just above the horizon for downward rays (no seam at the horizon)
   let hazeDir = normalize(vec3f(dir.x, max(dir.y, 0.004), dir.z));
   let skyHaze = skyLookup(tSky, hazeDir, u.sunDir, h0 * 0.001);
@@ -115,7 +112,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var own = false;
   var dCam = 1.0;     // the distance at the camera
   {
-    let lv0 = levelAt(u.camPos.xz, 0.0, jit);
+    let lv0 = levelAt(u.camPos.xz, 0.0);
     let C0 = colAt(u.camPos.xz, lv0);
     let dm0 = macroAt(u.camPos, lv0);
     if (dm0 - shellOf(C0.y, lv0, 0.0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec4f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
@@ -147,9 +144,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let h = h0 + rel.y + dot(rel.xz, rel.xz) * INV2R;
       var wp = u.camPos + rel;
       wp.y = h;
-      let pix = t * 2.0 * u.tanHalf.y / u.res.y;
+      let pix = t * u.pix;
       let lod = DETAIL_PIX * pix * (1.0 / 52.0);
-      let lv = levelAt(wp.xz, t, jit);
+      let lv = levelAt(wp.xz, t);
       let C = colAt(wp.xz, lv);
       let bs = billowAt(wp, lv);
       let d = cloudSDF(wp, h, vec4f(macroAt(wp, lv), bs), C, lod);
@@ -271,7 +268,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     t = bHit[u32(frag.x) + u32(u.res.x) * u32(frag.y)];
     tEntry = t;
     startIn = t < tEnd;
-    t += 0.25 * max(0.7 * t * 2.0 * u.tanHalf.y / u.res.y, 3.0 + t * 0.002);
+    t += 0.25 * max(0.7 * t * u.pix, 3.0 + t * 0.002);
   }
   for (var i = 0; i < 360; i++) {
     nIter += 1.0;
@@ -280,28 +277,20 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let h = h0 + rel.y + dot(rel.xz, rel.xz) * INV2R;
     var wp = u.camPos + rel;
     wp.y = h;
-    // stride floor grows with distance (far detail is softened by haze anyway), slowly enough
-    // that distant towers are not stepped over. Near a surface it is less: a step s past the
-    // distance d (to d' after it) can hop over a crest the ray passes within it, up to
-    // (s - d - d') / 2 deep, or not, by a hair (rims and silhouettes flicker), so there the floor is
-    // 2d plus two outline widths: a crest it misses is grazed at most about an outline deep, where
-    // the density is thin. (Two pixels everywhere cost the trace a third more.)
-    let minStep = 6.0 + t * 0.02 + max(t - 8000.0, 0.0) * 0.006;
-    let pix = t * 2.0 * u.tanHalf.y / u.res.y;
-    // (the pixel the detail and the strides follow: never finer than a 270-row trace's, as at 960×540
-    // with a half-size trace; following a finer trace, the domes reaching twice as far and the
-    // strides twice as fine cost the trace +30% at 1920×1080)
-    let pixC = max(pix, t * 0.00345);
-    // (the strides' share of their floor: from step to step, the same for every pixel)
-    let floorT = pix * (mix(0.3, 0.5, smoothstep(12000.0, 30000.0, t)) + 2.0 * (1.0 - T) + 0.2 * f32(max(i - 12, 0)));
+    let pix = t * u.pix;
+    // the strides' floor, for what lies behind the first cloud (that one's surface is find.wgsl's, by finer ones still): a stride past
+    // the distance can hop over a crest, or not, by a hair, and rims and silhouettes flicker; longer the less gets through to it
+    let floorT = pix * (0.3 + 2.0 * (1.0 - T) + 0.05 * f32(max(i - 12, 0)));
     // the detail the pixel resolves: its footprint over 52 m (t / 15000 at the 270-row trace), each
     // size of the skin fading as its cells shrink to a few pixels (cloudSDF)
     let lod = DETAIL_PIX * pix * (1.0 / 52.0);
     // empty space skipping: the distance to the large shapes, less the most the skin rises over them
-    let lv = levelAt(wp.xz, t, jit);
+    let lv = levelAt(wp.xz, t);
+    let wLv = nextLevel(wp.xz, lv, t);
     let C = colAt(wp.xz, lv);
-    let dm = macroAt(vec3f(wp.x, h, wp.z), lv);
-    let shell = shellOf(C.y, lv, lod) + lvMargin(lv);
+    let dl = macroAt(wp, lv);
+    let dm = mixedIn(dl, wp, lv, wLv);
+    let shell = shellMixed(C.y, lv, lod, wLv);
     let bound = dm - shell;
     if (bound > 0.5 * shell && nRef == 0 && !startIn && tS < 0.0) {
       let rad = dm - 0.45 * shell;
@@ -312,7 +301,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
     gAir = nRef == 0 && !startIn && tS < 0.0;
     var d = dm - liftS;
-    if (tS < 0.0 || T > 0.15) { d = cloudSDF(wp, h, vec4f(dm, bs), C, lod); liftS = dm - d; }
+    if (tS < 0.0 || T > 0.15) { d = cloudAt(wp, h, vec4f(dl, bs), C, lod, wLv); liftS = dm - d; }
     let looking = gAir;
     gAir = false;
     // (how far the skin's domes stand out of their mean here (their own light), and how far the sizes
@@ -449,7 +438,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
             let toward = normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z));
             let reach = max(26.0, 1.5 * pix);
             let q = wp + toward * reach;
-            let small1 = clamp((cloudSDF(q, q.y, vec4f(macroAt(q, lv), bs), C, lod) - d) / reach, -1.0, 1.0);
+            let small1 = clamp((cloudAt(q, q.y, vec4f(macroAt(q, lv), bs), C, lod, wLv) - d) / reach, -1.0, 1.0);
             let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
             let l1 = max(lv, 1);
             let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);

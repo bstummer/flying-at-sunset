@@ -26,6 +26,8 @@ import { BAKES, originOf, streamWorld, worldUniforms } from './stream.js';
 import { refreshSunMap, sunMapUniforms } from './sunmap.js';
 import { LIGHT, LIGHT_BAKES, lightGridUniforms, refreshLightGrid } from './lightgrid.js';
 import { bloomLevels, R } from './targets.js';
+import { steadied } from './pixels.js';
+import { settling } from './resolution.js';
 import { inCloud, mapProbe, readProbeAsync } from './probe.js';
 import { bird_ } from '../flight/flight.js';
 import { cam } from '../flight/camera.js';
@@ -49,6 +51,7 @@ export function render(time, dtFrame) {
   // --- dynamic cloud resolution
   R.lowW = Math.max(16, Math.round(w * R.scale)); R.lowH = Math.max(16, Math.round(h * R.scale));
   R.lowW = Math.min(R.lowW, R.lowMaxW); R.lowH = Math.min(R.lowH, R.lowMaxH);
+  R.shown = TEST || !R.shown || settling() ? R.scale : steadied(R.shown, R.scale, dtFrame);
   // render space: the world around an origin snapped near the camera; stream the world volumes
   const O = originOf(cam.pos);
   const camR = [cam.pos[0] - O[0], cam.pos[1], cam.pos[2] - O[2]];
@@ -113,8 +116,8 @@ export function render(time, dtFrame) {
   // --- clouds (low res)
   const ray = Object.assign({}, common, {
     tSky: T.sky, bAmb: T.amb, bHit: T.hit, bTile: T.tile, res: [R.lowW, R.lowH], jitter, camPos: camR,
-    camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY], frame: jf,
-    hazeK: HAZE_K, dbgMode: DBG_MODE,
+    camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
+    pix: 2 * tanY / Math.max(16, h * R.shown), hazeK: HAZE_K, dbgMode: DBG_MODE,
   }), low = { viewport: [0, 0, R.lowW, R.lowH], load: false };   // (nothing reads past it)
   tBegin('tiles');
   dispatch(P.findTiles, ray, [Math.ceil(R.lowW / 64), Math.ceil(R.lowH / 64)]);

@@ -20,12 +20,14 @@
     var wp = u.camPos + rel;
     wp.y = h;
     let lod = DETAIL_PIX * cone * t * (1.0 / 312.0);
-    let lv = levelAt(wp.xz, t, 0.5);
+    let lv = levelAt(wp.xz, t);
+    let w = nextLevel(wp.xz, lv, t);
     let C = colAt(wp.xz, lv);
-    let dm = macroAt(wp, lv);
-    let shell = shellOf(C.y, lv, lod) + lvMargin(lv);
+    let dl = macroAt(wp, lv);
+    let dm = mixedIn(dl, wp, lv, w);
+    let shell = shellMixed(C.y, lv, lod, w);
     var rad = dm - 0.45 * shell;
-    if (dm <= 1.5 * shell) { gAir = true; rad = 0.9 * cloudSDF(wp, h, vec4f(dm, billowAt(wp, lv)), C, lod); }
+    if (dm <= 1.5 * shell) { gAir = true; rad = 0.9 * cloudAt(wp, h, vec4f(dl, billowAt(wp, lv)), C, lod, w); }
     let free = rad - cone * t;
     if (free < 0.25 * cone * t + 4.0) { break; }
     clear = t;

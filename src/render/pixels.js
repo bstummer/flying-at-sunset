@@ -17,5 +17,15 @@ export function pixelsFor(screen, now, ownMs) {
 }
 // The clouds' scale (their resolution over the canvas's) goes from LEAST to MOST_SCALE on a canvas of up to PIXELS; on a
 // larger one the same numbers of rays are smaller shares of it: every bound times this
-export const LEAST = 0.2, MOST_SCALE = 0.75;
+export const LEAST = 0.18, MOST_SCALE = 0.75;
 export const raysShare = (px) => Math.sqrt(Math.min(1, PIXELS / px));
+
+// The clouds' detail and outlines are drawn for a pixel of their trace. Its scale is never still (dynamic resolution sets it several
+// times a second, by some hundredths each time), and every far edge twitched with it: they follow a scale of their own, which stays
+// where it is until the trace's is BAND off, and then eases after it, most of the way in EASE seconds.
+export const BAND = 0.12;
+const EASE = 1;
+export function steadied(shown, scale, dt) {
+  const to = Math.min(Math.max(shown, scale / (1 + BAND)), scale * (1 + BAND));
+  return shown * Math.pow(to / shown, 1 - Math.exp(-dt / EASE));
+}

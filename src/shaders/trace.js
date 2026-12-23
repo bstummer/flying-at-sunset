@@ -1,12 +1,11 @@
 // The cloud raymarch (low resolution)
 //
-// Up to 360 steps to 250 km or CLOUD_TOP (14 km), on a curved planet, with no jitter but the dither
-// between the clipmap levels: the same ray gives the same light, and the ray beside it nearly the
+// Up to 360 steps to 250 km or CLOUD_TOP (14 km), on a curved planet, with no jitter:
+// the same ray gives the same light, and the ray beside it nearly the
 // same (a jittered march is grain the history averages at rest and can't where near clouds move
 // past, at their edges most of all). Empty space is skipped by dm − shellOf − margin; near surfaces
-// it sphere-traces (the strides' floor, close to a surface, two outline widths past twice the
-// distance: a crest a stride hops over is grazed at most about an outline deep; no finer than a
-// 270-row trace's, as the detail, which fades with the pixel's footprint); on entry the boundary
+// it sphere-traces (where a ray first meets a cloud is found by a pass of its own, in far finer strides: find.wgsl); the detail
+// fades with the pixel's footprint (u.pix: a steadied one, render/pixels.js); on entry the boundary
 // is found by a few Illinois regula-falsi steps (else far clouds look dark and speckled); inside,
 // the ray is taken in stretches between samples a fixed optical depth apart (σ = 0.07/m; finer in
 // the rim, a third of a pixel wide on the billowy tops), a stretch's density exact between its ends
@@ -43,7 +42,8 @@ import { U_LIGHTGRID } from './light.js';
 export const U_TRACE = {
   ...U_CLIP, ...U_CLOUD, ...U_LIGHTGRID,
   res: 'vec2f', jitter: 'vec2f', tanHalf: 'vec2f',
-  camPos: 'vec3f', frame: 'f32', camRight: 'vec3f', hazeK: 'f32', camUp: 'vec3f', camFwd: 'vec3f', dbgMode: 'i32',
+  pix: 'f32',   // how large a pixel of the trace is, 1 m off (m): the one the shapes are drawn for (render/pixels.js's steadied)
+  camPos: 'vec3f', camRight: 'vec3f', hazeK: 'f32', camUp: 'vec3f', camFwd: 'vec3f', dbgMode: 'i32',
 };
 // (the debug views of ?dbg=N are compiled in only when asked for: setup.js sets DBG)
 export { default as FS_TRACE } from './trace.wgsl';

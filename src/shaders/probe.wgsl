@@ -36,13 +36,13 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
   var t = 0.0;
   for (var i = 0; i < 48; i++) {
     let p = p0 + d * t;
-    let s = macroAt(p, levelAt(p.xz, t, 0.5));
+    let s = macroAt(p, levelAt(p.xz, t));
     if (s < 5.0 || p.y < SEA_BASE) { break; }
     t += max(0.9 * s, 5.0);
   }
   t -= log(fract(f32(k) * 0.61803399 + 0.5) * 0.98 + 0.01) / (LG_TURN * LG_SIGMA);
   let p = p0 + d * t;
-  let l = levelAt(p.xz, t, 0.5);
+  let l = levelAt(p.xz, t);
   let C = colAt(p.xz, l);
   let lp = lightPath(p, p.y, sceneSDF(p, p.y, l, 0.3), l, C, billowAt(p, l), 0.3, REACH.y, 0.0);
   return filmed(deepLight(lightGridAt(p), sunColorAt(p.y), sunTau(lp, tsvTau(p, p.y)), dot(d, u.sunDir)), CLOUD_SAT);

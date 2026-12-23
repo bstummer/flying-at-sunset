@@ -30,12 +30,12 @@ fn firstCloud(frag: vec2f, start: f32) -> f32 {
     let D1 = b * b - 4.0 * a * (h0 - SEA_BASE);
     if (b < 0.0 && D1 > 0.0) { tEnd = min(tEnd, (-b - sqrt(D1)) / (2.0 * a)); }
   }
-  let jit = fract(ign(frag) + mod1(u.frame, 1024.0) * 0.75487767);
   var t = start;
   var tPrev = t;       // the last point in the air: how far off the cloud, how far it was likely clear, and whether the stride there was taken back
   var dPrev = -1.0;
   var rPrev = 0.0;
   var back = false;
+  var skim = 0;        // how many strides on end it has been near a surface
   var tIn = 0.0;       // the nearest point known to be inside, while the surface is located
   var dIn = 0.0;
   var nRef = 0;
@@ -46,27 +46,30 @@ fn firstCloud(frag: vec2f, start: f32) -> f32 {
     let h = h0 + rel.y + dot(rel.xz, rel.xz) * INV2R;
     var wp = u.camPos + rel;
     wp.y = h;
-    let pix = t * 2.0 * u.tanHalf.y / u.res.y;
-    // (a stride's floor: half a pixel, more far off and the longer the ray has been skimming a surface: a few such rays kept every
-    // ray a GPU takes with them waiting)
-    let floorT = pix * (mix(0.3, 0.5, smoothstep(12000.0, 30000.0, t)) + 0.2 * f32(max(i - 12, 0)));
+    let pix = t * u.pix;
+    // (a stride's floor: a twentieth of a pixel, more the longer the ray skims a surface, as a few such rays kept every
+    // ray a GPU takes with them waiting. By a third to half of one, rays hopped over far clouds' thin rims or met them by chance:
+    // teeth and holes along every far edge, others each frame)
+    let floorT = pix * (0.05 + 0.05 * f32(max(skim - 12, 0)));
     let lod = DETAIL_PIX * pix * (1.0 / 52.0);
-    let lv = levelAt(wp.xz, t, jit);
+    let lv = levelAt(wp.xz, t);
+    let w = nextLevel(wp.xz, lv, t);
     let C = colAt(wp.xz, lv);
-    let dm = macroAt(wp, lv);
+    let dl = macroAt(wp, lv);
+    let dm = mixedIn(dl, wp, lv, w);
     if (nRef == 0) {
-      let shell = shellOf(C.y, lv, lod) + lvMargin(lv);
+      let shell = shellMixed(C.y, lv, lod, w);
       if (dm > 1.5 * shell) {
         let rad = dm - 0.45 * shell;
         if (!back && t - tPrev > rPrev + rad + 2.0 * floorT) { t = tPrev + max(rPrev, floorT); back = true; continue; }
-        tPrev = t; dPrev = rad; rPrev = rad;
+        tPrev = t; dPrev = rad; rPrev = rad; skim = select(0, skim + 1, rad < 8.0 * pix);
         t += max(rad * select(1.6, 0.9, back), floorT);
         back = false;
         continue;
       }
     }
     gAir = nRef == 0;
-    let d = cloudSDF(wp, h, vec4f(dm, billowAt(wp, lv)), C, lod);
+    let d = cloudAt(wp, h, vec4f(dl, billowAt(wp, lv)), C, lod, w);
     if (nRef > 0) {
       if (d > 0.0) { tPrev = t; dPrev = d; if (side == 1) { dIn *= 0.5; } side = 1; }
       else { tIn = t; dIn = d; if (side == 2) { dPrev *= 0.5; } side = 2; }
@@ -77,7 +80,7 @@ fn firstCloud(frag: vec2f, start: f32) -> f32 {
     }
     if (!back && t - tPrev > rPrev + 0.95 * abs(d) + 2.0 * floorT) { t = tPrev + max(rPrev, floorT); back = true; continue; }
     if (d > 0.0) {
-      tPrev = t; dPrev = d; rPrev = 0.95 * d;
+      tPrev = t; dPrev = d; rPrev = 0.95 * d; skim = select(0, skim + 1, d < 8.0 * pix);
       t += max(d * select(1.4, 0.7, back), floorT);
       back = false;
       continue;

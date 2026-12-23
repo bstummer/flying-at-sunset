@@ -10,16 +10,25 @@ const LIGHT_REACH = 6277.0; // how far it follows the cloud it is in (the large 
 fn lvMargin(l: i32) -> f32 { return select(select(750.0, 260.0, l == 1), 80.0, l == 0); }   // interpolation error of each level
 
 fn inLv(xz: vec2f, l: i32) -> bool { let v = u.lvV[l]; return xz.x > v.x && xz.y > v.y && xz.x < v.z && xz.y < v.w; }
-// the clipmap level for a sample at distance t (dithered handover); coarser outside a window. (L0's
-// window reaches 14 km from the camera even while it shifts, L1's 44 km; L1's billows, from 256 m
-// cells, are rounder and larger than L0's at the same place, and handed over at 7-10 km a near
-// tower's domes changed with a lattice between: farther out the band is smaller and hazier.)
-fn levelAt(xz: vec2f, t: f32, dith: f32) -> i32 {
+// the clipmap level for a sample at distance t; coarser outside a window (L0's reaches 14 km from the camera even while it
+// shifts, L1's 44 km), and how much of the next one's clouds is mixed in on the way there and at L0's window's edge (cloudAt,
+// chunks/cloud.wgsl; taken from the one or the other ray by ray, a cloud that differs between them was a lattice that shimmered;
+// L1's towers are fatter, from cells of 256 m: handed over nearer, they hid what stands behind them)
+fn levelAt(xz: vec2f, t: f32) -> i32 {
   var l = 2;
-  if (t < 15200.0 + 300.0 * dith) { l = 0; } else if (t < 41000.0 + 3000.0 * dith) { l = 1; }
+  if (t < 15600.0) { l = 0; } else if (t < 43500.0) { l = 1; }
   if (l == 0 && !inLv(xz, 0)) { l = 1; }
   if (l == 1 && !inLv(xz, 1)) { l = 2; }
   return l;
+}
+fn nextLevel(xz: vec2f, l: i32, t: f32) -> f32 {
+  if (t < 13000.0) { return 0.0; }
+  if (l == 0) {
+    let v = u.lvV[0];
+    let e = min(min(xz.x - v.x, v.z - xz.x), min(xz.y - v.y, v.w - xz.y));
+    return max(smoothstep(14400.0, 15600.0, t), 1.0 - smoothstep(0.0, 900.0, e));
+  }
+  return select(0.0, smoothstep(41000.0, 43500.0, t), l == 1);
 }
 // distance to the large shapes (no billows yet) in level l
 fn macroAt(p: vec3f, l: i32) -> f32 {

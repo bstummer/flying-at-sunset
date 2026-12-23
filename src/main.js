@@ -107,8 +107,8 @@ function frameStep(now) {
   if (TEST) beforeFrame();
   render(clock, dtStep);
   if (frame === 1) { baking = true; device.queue.onSubmittedWorkDone().then(() => { baking = false; }); }
-  // (the canvas fades in once the history has averaged its first 8 frames: before, the clipmap
-  // levels' dither shows as a checkerboard on thin far cloud, and once their resolution is one this GPU keeps up with)
+  // (the canvas fades in once the history has averaged its first 8 frames: before, the clouds'
+  // outlines are still jagged, and once their resolution is one this GPU keeps up with)
   if (frame >= 10 && startWall < 0 && (!settling() || frame >= 45)) { canvas.classList.add('on'); startWall = now; }
   // hint, by the wall clock so it behaves the same at any frame rate: in 1.8 s after the bird
   // shows, out 8.2 s after it came in, or once the visitor has steered a while. Each clock starts

@@ -114,7 +114,8 @@ On cost:
 - What the trace costs is mostly memory: reads scattered over a tile larger than the GPU's cache (the domes' tile in one channel in
   place of four, a mip coarser: a third off), a few long rays that hold up all those a GPU takes with them, and the size of its one
   shader (finding the surface belongs in a pass of its own). A finer near level costs it nothing.
-- Combs of horizontal teeth at outlines are strides that hop over billows: check that the clear spheres at a stride's ends meet.
+- Teeth, crumbs and holes along far edges, others each frame, are strides that hop over thin rims: check that the clear spheres at a stride's ends
+  meet, and how long its floor lets it be (`find.wgsl`). No history averages them away. The captures' fixed scale hides what the game's, never still, does.
 
 On sharpness (a second of flight against the same moment held still at a high scale tells in seconds what a variant loses):
 - Frames laid over each other as wholes stay as soft as a pixel of the trace, however many. An outline as wide as one made clouds smaller.
@@ -134,16 +135,16 @@ On judging:
 
 ## Known issues
 
-- **Handovers between levels** (at 15 km and at 41–44 km, where the old clouds begin): pixels dither between two levels, a lattice or crumbs at
-  outlines. Blending them cost the trace 12–18% under the old shader compiler: worth measuring again.
+- **Handovers between levels** (at 14.4–15.6 km and at 41–43.5 km, where the old clouds begin): the coarser level's towers are fatter, and a cloud
+  changes its shape as the bird comes nearer.
 - **Shadows**: near the camera the sun map is a texel (64 m) coarse. A cloud 1.0–1.4 km toward the sun shades
   harder than a nearer one (`LIGHT_NEAR`). Past about 8 km its fine level ends, and a tower's lobes
   cast no sharp shadows on each other.
 - **Light in the wrong places**: small bright slivers in a tower's shade (`belly`), ragged lit patches on the
-  shaded sea (`tower`), the tower's brightest parts a little too bright.
+  shaded sea (`tower`), the tower's brightest parts a little too bright, now and then a far scrap too small for the light grid as a dark speck.
 - **Creases** between domes can show as thin dark rings, on the sea at a grazing angle most.
-- **Grain**: rims flicker less at rest than they did, but in flight the sharp picture has more fine grain at outlines than the soft one had (twice to
-  three times the pixels, few by much); the edges of towers past 15 km look crumbly close up. Near clouds' rims are soft in motion.
+- **Grain** in a hard turn, where the picture has only just come into the frame (3 to 5% of the pixels at far edges, 1 to 2 in level flight). Near
+  clouds' rims are soft in motion. Far clouds, without their crumbly edges, look smooth.
 - **Views to re-pose** (press P in flight): `under`, `entry`, `exit`, `backlit` (now in or at the edge of a cloud); those by the towers' presets chose them
   by their old shapes.
 - **Bubbles are dropped silently** past 8,192 in a block of the world. The fullest seen has about 6,100, and
@@ -154,6 +155,6 @@ On judging:
 - **For the author's eyes, in motion**: the held climb (`vClimb`), the rising air (`LIFT`), the exposure in
   turns and at cloud edges, the camera's lag and the bird's size and place (`CAM_DIST`, `BIRD_LOW`,
   `CAM_SIDE`).
-- **Devices measured**: the NVIDIA laptop at the author's 4K window (60 fps, 0.14 to 0.16 of a canvas of 3053×1474, the GPU at 12 of 12.5 ms and
+- **Devices measured**: the NVIDIA laptop at the author's 4K window (60 fps, 0.14 to 0.15 of a canvas of 3053×1474, the GPU at 12 of 12.5 ms and
   2.5 for growing: little to spare). In November, before the new clouds: a desktop in Firefox (60 fps at 2173×1058) and a mid-range Mali phone.
   Never Safari.

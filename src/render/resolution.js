@@ -1,4 +1,4 @@
-// Dynamic resolution: the clouds are traced at R.scale of the canvas (0.2–0.75, on a canvas over 2.3 Mpx as many
+// Dynamic resolution: the clouds are traced at R.scale of the canvas (0.18–0.75, on a canvas over 2.3 Mpx as many
 // rays: render/pixels.js; 0.5 at the start, 0.36 on touch devices), adapted so frames stay within budget. With GPU timestamps it keeps the GPU
 // under 12.5 ms a frame (the span from a frame's first pass to its last: where passes overlap, as
 // on a phone's Mali, their own times summed count the overlap again), solving for the trace's

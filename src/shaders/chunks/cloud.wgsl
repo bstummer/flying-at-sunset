@@ -138,6 +138,14 @@ fn skinOut(a: f32, l: i32, lod: f32) -> f32 {
 // bound than a distance (the baked billows' field: 60 m; the 2 km level's billows from the tile, 40)
 fn shellOf(a: f32, l: i32, lod: f32) -> f32 { return skinOut(a, l, lod) + select(60.0, 40.0, l == 2); }
 
+// (both where level l hands over to the next: the distance with the next one's share w mixed in, and the wider shell)
+fn mixedIn(d: f32, p: vec3f, l: i32, w: f32) -> f32 { if (w <= 0.0) { return d; } return mix(d, macroAt(p, l + 1), w); }
+fn shellMixed(a: f32, l: i32, lod: f32, w: f32) -> f32 {
+  let s = shellOf(a, l, lod) + lvMargin(l);
+  if (w <= 0.0) { return s; }
+  return max(s, shellOf(a, l + 1, lod) + lvMargin(l + 1));
+}
+
 // The large billows where the level can't hold them (the 2 km level): the bake's two passes
 // (chunks/billows.wgsl) on the large shapes at d0 (gradient g; rp the point turned), their noise from
 // the dome tile (the entries after the domes'), mapped to the alligator noise's spread and mean (0.275:
@@ -246,6 +254,32 @@ fn cloudSkin(p: vec3f, sh: vec4f, C: vec4f, lod: f32, g: vec3f) -> f32 {
     small += fw;
   }
   gSmall = small;
+  return d;
+}
+// the same where a level hands over to the next, whose share is w: both, mixed (sh, C: this one's; one call in a loop: two would
+// make every shader that asks half again as large)
+fn cloudAt(wp: vec3f, h: f32, sh: vec4f, C: vec4f, lod: f32, w: f32) -> f32 {
+  var s = sh;
+  var c = C;
+  var part = 1.0 - w;
+  var d = 0.0;
+  var lumps = 0.0;
+  var small = 0.0;
+  var slope = vec3f(0.0);
+  for (var k = 0; k < 2; k++) {
+    d += part * cloudSDF(wp, h, s, c, lod);
+    lumps += part * gLumps;
+    small += part * gSmall;
+    slope += part * gSlope;
+    if (k == 1 || w <= 0.0) { break; }
+    let l = i32(sh.w) + 1;
+    s = shapeAt(vec3f(wp.x, h, wp.z), l);
+    c = colAt(wp.xz, l);
+    part = w;
+  }
+  gLumps = lumps;
+  gSmall = small;
+  gSlope = slope;
   return d;
 }
 // the same, looking up the large shapes and column data of level l

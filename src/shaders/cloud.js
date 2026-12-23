@@ -2,7 +2,7 @@
 // (chunks/clip.wgsl, chunks/billows.wgsl, chunks/cloud.wgsl)
 //
 // - The large shapes (sea relief, heaps, towers) come from the clipmaps (render/stream.js): levelAt
-//   picks a level by distance (dithered handovers at ~15 and ~41–44 km; a coarser one outside a
+//   picks a level by distance (mixed where they hand over, at ~15 and ~41–43.5 km; a coarser one outside a
 //   level's valid window), macroAt reads its distance volume (macroGrad its gradient), billowAt its
 //   billow scale (how big and how lively the billows of the nearest tower bubble are, the sea's
 //   elsewhere: read only where billows are built, never by the empty-space skipping), colAt its
