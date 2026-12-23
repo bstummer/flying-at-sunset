@@ -2,6 +2,18 @@
 #include "chunks/atmo.wgsl"
 
 // Temporal upsampling of the clouds and the sky composite (shaders/taau.js)
+// How near a ray must hit a pixel to count for it: its weight, exp(-HIT_K d²), d in pixels of the canvas. (Spread over a pixel of
+// the trace, as when the frames were laid over each other as wholes, all of the picture was as soft as that pixel is wide: 4 at
+// a trace of 0.23.)
+const HIT_K = 1.0;
+// the weight of the rays a pixel's history holds: at most this, where the camera's movement shifts nothing and where it does (more
+// flickers less; past a pixel's shift a frame a history that long lies in the wrong place); and with nothing but the neighbourhood
+const HELD_REST = 8.0;
+const HELD_MOVE = 2.0;
+const HELD_NEW = 0.12;
+// (behind a veil; from how many pixels a frame that it and what lies behind move apart)
+const HELD_VEIL = 1.0;
+const VEIL_APART = 1.0;
 fn sampleHist(uv: vec2f) -> vec4f {
   // Catmull-Rom with 9 taps (5 bilinear) for a sharp, stable history
   let p = uv * u.res;
@@ -15,14 +27,15 @@ fn sampleHist(uv: vec2f) -> vec4f {
   let tc0 = (tc - 1.0) / u.res;
   let tc3 = (tc + 2.0) / u.res;
   let tc12 = (tc + w2 / w12) / u.res;
-  var r = vec4f(0.0);
-  r += textureSampleLevel(tHist, sLin, vec2f(tc12.x, tc0.y), 0.0) * (w12.x * w0.y);
-  r += textureSampleLevel(tHist, sLin, vec2f(tc0.x, tc12.y), 0.0) * (w0.x * w12.y);
-  r += textureSampleLevel(tHist, sLin, vec2f(tc12.x, tc12.y), 0.0) * (w12.x * w12.y);
-  r += textureSampleLevel(tHist, sLin, vec2f(tc3.x, tc12.y), 0.0) * (w3.x * w12.y);
-  r += textureSampleLevel(tHist, sLin, vec2f(tc12.x, tc3.y), 0.0) * (w12.x * w3.y);
+  let c0 = textureSampleLevel(tHist, sLin, vec2f(tc12.x, tc0.y), 0.0);
+  let c1 = textureSampleLevel(tHist, sLin, vec2f(tc0.x, tc12.y), 0.0);
+  let c2 = textureSampleLevel(tHist, sLin, vec2f(tc12.x, tc12.y), 0.0);
+  let c3 = textureSampleLevel(tHist, sLin, vec2f(tc3.x, tc12.y), 0.0);
+  let c4 = textureSampleLevel(tHist, sLin, vec2f(tc12.x, tc3.y), 0.0);
+  let r = c0 * (w12.x * w0.y) + c1 * (w0.x * w12.y) + c2 * (w12.x * w12.y) + c3 * (w3.x * w12.y) + c4 * (w12.x * w3.y);
   let wsum = w12.x * w0.y + w0.x * w12.y + w12.x * w12.y + w3.x * w12.y + w12.x * w3.y;
-  return max(r / wsum, vec4f(0.0));
+  // (never past what lies around: its overshoot, added up frame after frame, drew a dark line round every cloud)
+  return clamp(r / wsum, min(min(c0, c1), min(c2, min(c3, c4))), max(max(c0, c1), max(c2, max(c3, c4))));
 }
 
 fn skyColor(dir: vec3f) -> vec3f {
@@ -94,7 +107,8 @@ fn highLayer(k: i32, dir: vec3f, tL: f32, behind: vec3f) -> vec4f {
   return vec4f((c * th + haze * (1.0 - luma(th))) * a, a);
 }
 
-struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) fog: f32 }
+// (kept: the camera's own fog the history holds, the clouds' depth (km), the weight of the rays it holds)
+struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) kept: vec4f }
 @fragment fn fs(@builtin(position) pos: vec4f) -> Out {
   let uv = pos.xy / u.res;
   let ndc = uv * 2.0 - 1.0;
@@ -125,14 +139,21 @@ struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) f
   // (the clouds' depth, km, to reproject the history by; and how much light gets through the camera's
   // own cloud, here and its range around: whatever the depth, that fog lies in front of the high layers)
   let ip = clamp(vec2i(lpr), vec2i(0), vec2i(u.lowRes) - 1);
-  let cdep = textureLoad(tCurDepth, ip, 0).rg;
+  let cdep = textureLoad(tCurDepth, ip, 0);
+  // (the one ray nearest this pixel, and how far off it went by)
+  let near = textureLoad(tCur, ip, 0);
+  let off = (lp - lpr) * u.res / u.lowRes;
   var dkm = cdep.x;
+  var front = cdep.z;
+  var behind = cdep.w;
   var fogLo = cdep.y;
   var fogHi = cdep.y;
   for (var y = -1; y <= 1; y++) {
     for (var x = -1; x <= 1; x++) {
-      let d = textureLoad(tCurDepth, clamp(ip + vec2i(x, y), vec2i(0), vec2i(u.lowRes) - 1), 0).rg;
+      let d = textureLoad(tCurDepth, clamp(ip + vec2i(x, y), vec2i(0), vec2i(u.lowRes) - 1), 0);
       dkm = min(dkm, d.x);
+      front = min(front, d.z);
+      behind = max(behind, d.w);
       fogLo = min(fogLo, d.y);
       fogHi = max(fogHi, d.y);
     }
@@ -143,49 +164,67 @@ struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) f
   let puv = pc.xy / pc.w * 0.5 + 0.5;
   var valid = select(0.0, 1.0, pc.w > 1e-6 && u.histFrames > 0.5);
   valid *= step(0.0, puv.x) * step(puv.x, 1.0) * step(0.0, puv.y) * step(puv.y, 1.0);
-  // (without history where a turn brings in the frame's edge: the neighbourhood's mean, softer than
-  // one jittered sample for the frames until the history has more; the first frame keeps its own
-  // sample, which the slow blend carries for many frames)
+  // (what a nearer cloud, moving on, has just uncovered has no history: there it is the cloud's, and trailed behind every edge)
+  let was = textureLoad(tHistKept, clamp(vec2i(puv * u.res), vec2i(0), vec2i(u.res) - 1), 0).rgb;
+  valid *= step(0.75 * min(length(prel) * 0.001, 9000.0), was.y);
+  // (without history, there and where a turn brings in the frame's edge: the neighbourhood's mean, softer than
+  // one jittered sample for the frames until rays have hit the pixel; the first frame its own)
   var res = select(cur, mix(m1, cur, 0.5), u.histFrames > 0.5);
   var fog = cdep.y;
+  var held = HELD_NEW;
   if (valid > 0.5) {
     let hist = sampleHist(puv);
     // how far the history lies from where it would at infinity, in pixels: the parallax of the
-    // camera's own movement, which one depth a pixel (a weighted mean) can place wrongly (ghosts at
+    // camera's own movement, which one depth a pixel can place wrongly (ghosts at
     // the edges between near and far). A turn, a bank, the camera's shake move the image by a
     // rotation alone, which reprojects exactly: judged by all the motion, every turn tightened the
     // clamp and the blend followed each frame's jittered rims (grain at the clouds' edges in flight)
     let pci = u.prevVP * vec4f(dir * 1.0e7, 1.0);
     let motion = length((puv - (pci.xy / pci.w * 0.5 + 0.5)) * u.res);
+    // how far a veil in front, and what is seen through it, move apart in a frame, by what a point 1 km off moves: the history
+    // goes with one of them, and what the other adds to it is each pixel's of another moment (dots all along near clouds' thin
+    // edges); as in the camera's own fog, which clears and thickens as it flies. There the present counts more: soft, as mist is
+    let pc1 = u.prevVP * vec4f(dir * 1000.0 + u.camDelta, 1.0);
+    let apart = length((pc1.xy / pc1.w - pci.xy / pci.w) * 0.5 * u.res) * (1.0 / max(front, 0.02) - 1.0 / max(behind, 0.02));
+    let veil = max(saturate(6.0 * (1.0 - fogLo)), saturate(apart / VEIL_APART));
     // the clamp box: tight in motion (no ghosts), wider where the image holds still, so the history
-    // settles over the jitter sequence instead of following each frame's crisp rims
-    let gam = mix(2.4, 1.25, saturate(motion * 0.5));
+    // settles over the jitter sequence instead of following each frame's crisp rims (thinner than a
+    // pixel of the trace, they are missing from many of its frames)
+    let gam = mix(5.0, 1.25, max(veil, saturate(motion * 0.5)));
     var lo = m1 - gam * sd;
     var hi = m1 + gam * sd;
-    lo = min(lo, cur);
-    hi = max(hi, cur);
+    lo = min(lo, min(cur, near));
+    hi = max(hi, max(cur, near));
     let hc = clamp(hist, lo, hi);
-    let fd = lp - lpr;
-    let wcur = exp(-2.2 * dot(fd, fd));
-    // (and over the history's first 8 frames, their plain mean: from the start the first frame's one
-    // sample would linger for seconds at the slow rate)
-    let alpha = max(mix(0.035, 0.38, saturate(motion / 12.0)) * (0.55 + 0.45 * wcur), select(0.0, 1.0 / (u.histFrames + 1.0), u.histFrames < 8.0));
+    held = clamp(was.z, HELD_NEW, mix(HELD_MOVE + (HELD_REST - HELD_MOVE) * exp(-2.5 * motion), HELD_VEIL, veil));
+    // this frame's neighbourhood blended in: where the image moves fast; and until rays have hit the pixel, over the history's
+    // first 8 frames as their plain mean
+    let young = exp(-6.0 * (held - HELD_NEW));
+    let alpha = max(max(0.3 * saturate((motion - 1.0) / 12.0), 0.15 * veil), young * select(0.15, 1.0 / (u.histFrames + 1.0), u.histFrames < 8.0));
     // the camera's own fog the history holds, against the range of it around now: past it by more
     // than a drift through thin fog, the history is stale, and gives way to the neighbourhood's mean
     // (a jittered sample there was grain while the fog cleared). Out of a cloud's edge, the fog it
     // held lingered on the far clouds' outlines, where the clamp box spans cloud and sky: a pale rim
     // for a second, as nothing moves there to quicken the blend. At the shreds' edges the range
     // spans them.
-    let hFog = textureSampleLevel(tHistFog, sLin, puv, 0.0).r;
+    let hFog = textureSampleLevel(tHistKept, sLin, puv, 0.0).r;
     let stale = saturate(8.0 * (max(max(fogLo - hFog, hFog - fogHi), 0.0) - 0.06));
-    res = mix(mix(hc, m1, stale), cur, alpha);
-    fog = mix(mix(hFog, cdep.y, stale), cdep.y, alpha);
+    // and the ray that hit it, by its weight against that of all before
+    // (where the history isn't to be trusted, or hardly begun, a ray counts for all its neighbourhood, for less: for its pixel
+    // alone it stood out of the blur around it as a dot)
+    let sure = (1.0 - veil) * smoothstep(0.1, 1.0, held);
+    let hit = mix(0.4, 1.0, sure) * exp(-mix(0.2, HIT_K, sure) * dot(off, off));
+    res = mix(mix(mix(hc, m1, stale), cur, alpha), near, hit / (held + hit));
+    held += hit;
+    fog = mix(mix(hFog, cdep.y, stale), cdep.y, max(alpha, 0.05));
   }
-  let sky = skyColor(dir);
   // high layers: behind the clouds they join the sky, in front of them they veil the clouds
   let cd = select(select(dkm * 1000.0, 1.0e9, dkm > 5000.0), 0.0, cdep.y < 0.999);
   var t0 = distToHeight(u.camPos.y, dir.y, LAYER_H0);
   var t1 = distToHeight(u.camPos.y, dir.y, LAYER_H1);
+  // (solid cloud with no layer in front of it: nothing of them shows; most of the frame, half the pass)
+  if (res.a < 0.00001 && (t0 <= 0.0 || t0 >= cd) && (t1 <= 0.0 || t1 >= cd)) { return Out(res, res, vec4f(fog, cdep.x, held, 0.0)); }
+  let sky = skyColor(dir);
   var l0 = vec4f(0.0);
   var l1 = vec4f(0.0);
   if (t0 > 0.0) { l0 = highLayer(0, dir, t0, sky); }
@@ -206,5 +245,5 @@ struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) f
     frontL = l0.rgb * f + frontL * (1.0 - l0.a * f); frontT *= 1.0 - l0.a * f; back = back * (1.0 - l0.a * (1.0 - f)) + l0.rgb * (1.0 - f);
   }
   // (the scene's alpha: how much sky shows past the clouds, the sun rays' mask)
-  return Out(res, vec4f(frontL + frontT * (back * res.a + res.rgb), res.a), fog);
+  return Out(res, vec4f(frontL + frontT * (back * res.a + res.rgb), res.a), vec4f(fog, cdep.x, held, 0.0));
 }

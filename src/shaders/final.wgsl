@@ -33,13 +33,13 @@ fn toSRGB(c: vec3f) -> vec3f { return mix(c * 12.92, 1.055 * pow(c, vec3f(1.0 / 
   if (isnan3(c)) { c = vec3f(0.0); }
   {
     var m = vec3f(0.0); var lo = c; var hi = c;
-    for (var i = 0; i < 8; i++) {
-      let a = f32(i) * 0.7853982;
-      let r = select(1.6, 3.2, (i & 1) == 1);
-      let s = textureSampleLevel(tScene, sLin, uv + vec2f(cos(a), sin(a)) * r / u.res, 0.0).rgb;
-      m += s * 0.125; lo = min(lo, s); hi = max(hi, s);
+    // (sharpened a little against its surroundings, four samples each between four pixels, 2.2 off)
+    for (var i = 0; i < 4; i++) {
+      let o = array(vec2f(2.0, 1.0), vec2f(-1.0, 2.0), vec2f(-2.0, -1.0), vec2f(1.0, -2.0))[i];
+      let s = textureSampleLevel(tScene, sLin, uv + o / u.res, 0.0).rgb;
+      m += s * 0.25; lo = min(lo, s); hi = max(hi, s);
     }
-    let e = c * pow(max(luma(c), 1e-5) / max(luma(m), 1e-5), 1.2);
+    let e = c * pow(max(luma(c), 1e-5) / max(luma(m), 1e-5), 0.8);
     c = clamp(e, lo * 0.92, hi * 1.06);
   }
   let bloom = textureSampleLevel(tBloom, sLin, uv, 0.0).rgb;

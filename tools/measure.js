@@ -32,7 +32,7 @@ import { encodePng } from './png.js';
 
 export const MEASURE = {
   motion: { frames: 8, every: 15 }, // frames of the strip, and how many frames apart (dt 1/60 s)
-  shimmer: { frames: 8, threshold: 6 }, // frames held still (the jitter cycles over 16), and the levels a pixel may change by
+  shimmer: { frames: 8, threshold: 6 }, // frames held still (the jitter cycles over 128), and the levels a pixel may change by
   grain: { jit: 8, threshold: 4 }, // the jitter's other start (frames), and the levels the two renders may differ by
   banding: { radius: 6, gain: 32, edge: 6 },
   crop: { zoom: 3, centre: [0.375, 0.375, 0.25, 0.25] }, // the default crop: the middle quarter across

@@ -9,7 +9,7 @@
 // 270-row trace's, as the detail, which fades with the pixel's footprint); on entry the boundary
 // is found by a few Illinois regula-falsi steps (else far clouds look dark and speckled); inside,
 // the ray is taken in stretches between samples a fixed optical depth apart (σ = 0.07/m; finer in
-// the rim, about a pixel wide on the billowy tops), a stretch's density exact between its ends
+// the rim, a third of a pixel wide on the billowy tops), a stretch's density exact between its ends
 // (the frayed edge's ramp, chunks/cloud.wgsl's rampMean) and its light the lit samples' at its
 // ends: each sample has a light march of its own until little gets through (about three a
 // cloud's face), none takes another's; it goes on until 4% of the deep light is left (DEEP_END: below). The camera's own cloud (a ray that starts in cloud, until
@@ -19,7 +19,10 @@
 // the main loop's skin by how far clear the gap took it), greyed deep in and lit as the main loop
 // lights a surface, with variations deep in; how much light gets through it goes out with
 // the depth (the high layers lie behind it; the history keeps it, shaders/taau.wgsl), and
-// the depth the history is reprojected by is that of what shows through it.
+// the depth the history is reprojected by is that of what shows through it: where half of what
+// comes from behind it is taken (the mean over all a ray meets lay between a near cloud's frayed edge and what is behind it, and
+// went with neither: a dotted fringe trailed behind near clouds); beside it where a tenth is, and where all but a thirtieth, by
+// which the upsampling knows a veil from what is seen through it.
 // Light (chunks/lightgrid.wgsl): the sun's first scattering at the point, its shadow through every cloud (lightPath
 // marches 6 growing steps toward the sun, the first with the view sample's detail, then on through its cloud's large
 // shapes; other clouds' shadows past its first ~90 m come from the sun map, render/sunmap.js; past the map's window and

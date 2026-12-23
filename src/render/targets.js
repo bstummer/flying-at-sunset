@@ -1,5 +1,6 @@
 // The size-dependent render targets, and resize(): the canvas in device pixels (at most 2 per CSS
-// pixel and R.maxPixels in all: 2.3 Mpx, 1.15 Mpx on touch devices; ?w × ?h in the test mode). R
+// pixel and R.maxPixels in all: 2.3 Mpx, up to 4.5 where the GPU has the time (render/pixels.js), 1.15 on touch devices; ?w × ?h in
+// the test mode). R
 // holds the sizes, the clouds' scale and the GPU memory (counted from the formats, render/gpu.js)
 // of what never changes (R.keptBytes: the volumes and tables made before the first targets) and of
 // the targets. Running out of GPU memory shows in an error scope after the fact: the next frame
@@ -10,11 +11,12 @@ import { params, TEST } from '../core/params.js';
 import { canvas, COARSE } from '../core/page.js';
 import { buffer, device, forgetBindGroups, gpuBytes, texture } from './gpu.js';
 import { T } from './setup.js';
+import { MOST, MOST_SCALE, PIXELS, raysShare } from './pixels.js';
 
-export const R = { w: 0, h: 0, lowW: 0, lowH: 0, lowMaxW: 0, lowMaxH: 0, scale: TEST ? (params.scale ?? 0.5) : 0.5, histFrames: 0, keptBytes: 0, sizedBytes: 0 };
+export const R = { w: 0, h: 0, lowW: 0, lowH: 0, lowMaxW: 0, lowMaxH: 0, share: 1, screen: 0, scale: TEST ? (params.scale ?? 0.5) : 0.5, histFrames: 0, keptBytes: 0, sizedBytes: 0 };
 const HALF4 = 'rgba16float';
 export const bloomLevels = [];
-const SIZED = ['cloudCol', 'cloudDepth', 'histA', 'histB', 'fogA', 'fogB', 'scene', 'rayA', 'rayB'];
+const SIZED = ['cloudCol', 'cloudDepth', 'histA', 'histB', 'keptA', 'keptB', 'scene', 'rayA', 'rayB'];
 // the size-dependent targets of other modules (render/bird.js): their keys in T, and how to make
 // them for a canvas of w × h, in the same error scope as these
 const others = [];
@@ -30,20 +32,21 @@ let allocGen = 0;
 function allocate(w, h) {
   freeRes();
   R.w = w; R.h = h;
-  R.lowMaxW = Math.ceil(w * 0.75); R.lowMaxH = Math.ceil(h * 0.75);
+  R.share = raysShare(w * h);   // (the bounds of R.scale are for a canvas of PIXELS)
+  R.lowMaxW = Math.ceil(w * MOST_SCALE * R.share); R.lowMaxH = Math.ceil(h * MOST_SCALE * R.share);
   // (running out of memory shows only later: an error scope reports it, and the next frame
   // allocates smaller)
   const before = gpuBytes();
   if (!R.keptBytes) R.keptBytes = before;
   device.pushErrorScope('out-of-memory');
   T.cloudCol = texture(R.lowMaxW, R.lowMaxH, HALF4);
-  T.cloudDepth = texture(R.lowMaxW, R.lowMaxH, 'rg16float');   // (the clouds' depth, and the light through the camera's own cloud)
+  T.cloudDepth = texture(R.lowMaxW, R.lowMaxH, HALF4);   // (the clouds' depth, the light through the camera's own cloud, the depths of its front and its end)
   T.tile = buffer(Math.ceil(R.lowMaxW / 8) * Math.ceil(R.lowMaxH / 8) * 4);
   T.hit = buffer(R.lowMaxW * R.lowMaxH * 4);   // (where each ray first meets a cloud)
   T.histA = texture(w, h, HALF4);
   T.histB = texture(w, h, HALF4);
-  T.fogA = texture(w, h, 'r8unorm');   // (the camera's own fog the history holds)
-  T.fogB = texture(w, h, 'r8unorm');
+  T.keptA = texture(w, h, HALF4);   // (what the history holds of each pixel beside its light: shaders/taau.wgsl's Out)
+  T.keptB = texture(w, h, HALF4);
   T.scene = texture(w, h, HALF4);
   for (const make of others) make(w, h);
   // bloom chain
@@ -69,7 +72,7 @@ function allocate(w, h) {
 // the canvas's shape, width over height, before resize() has made it (the start's heading)
 export const screenAspect = () => TEST ? (params.w ?? 960) / (params.h ?? 540) : canvas.clientWidth / Math.max(canvas.clientHeight, 1);
 
-R.maxPixels = COARSE ? 1.15e6 : 2.3e6;
+R.maxPixels = TEST ? MOST : COARSE ? 1.15e6 : PIXELS;
 if (COARSE && !TEST) R.scale = 0.36;
 let allocFails = 0;
 export function resize() {
@@ -84,7 +87,7 @@ export function resize() {
     freeRes();
     R.w = R.h = 0;
   }
-  const px = w * h;
+  const px = R.screen = w * h;
   if (px > R.maxPixels) { const k = Math.sqrt(R.maxPixels / px); w = Math.round(w * k); h = Math.round(h * k); }
   if (w !== R.w || h !== R.h) {
     canvas.width = w; canvas.height = h;

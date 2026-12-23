@@ -1,19 +1,22 @@
 // Temporal upsampling and the sky composite (FS_TAAU)
 //
-// The low-resolution clouds, jittered by Halton(2,3) over 16 frames, build up at full resolution:
-// the history is reprojected by the nearest of the clouds' depths around (at a silhouette the pixels
-// on both sides move as the near cloud does), sampled Catmull-Rom and clamped smoothly to the 3×3
+// The low-resolution clouds, jittered by Halton(2,3) over 128 frames, build up at full resolution: a ray
+// counts for the pixel of the canvas it hits, by how near (HIT_K), against the weight of the rays the pixel's
+// history holds already (at most HELD_REST, less where the camera's movement shifts it), so the picture is as sharp
+// as the canvas, whatever the clouds' scale; a pixel no ray has hit yet shows its neighbourhood.
+// The history is reprojected by the nearest of the clouds' depths around (at a silhouette the pixels
+// on both sides move as the near cloud does), sampled Catmull-Rom without its overshoot and clamped smoothly to the 3×3
 // neighbourhood (bilinear taps per output pixel: no low-resolution grid shows). The clamp tightens
 // and the blend quickens with the parallax of the camera's movement, not with the image's motion: a
-// turn reprojects exactly. Its first 8 frames (the start, a resize) the history is their plain mean;
-// where a turn brings in the frame's edge, it starts from the neighbourhood's mean. Beside it, how
-// much of the camera's own fog it holds (an r8 target of its own): where that lies well outside the
-// fog around the pixel now, the history is stale (out of a cloud's edge) and gives way to the
-// neighbourhood's mean. Behind them the
+// turn reprojects exactly. Where a turn brings in the frame's edge, and where a nearer cloud has moved on and uncovered what
+// was behind it (the history's depth there is the nearer cloud's), it starts afresh from the neighbourhood's mean. Beside the
+// light the history keeps how much of the camera's own fog it holds, the clouds' depth and the weight of its rays (a target
+// of its own): where the fog lies well outside the fog around the pixel now, the history is stale (out of a cloud's edge) and
+// gives way to the neighbourhood's mean. Behind them the
 // sky (the sky view, the cirrus veil, the sun's disk); the two high layers are sheets at their
 // heights in the clouds' air (hazed as the clouds are, chunks/atmo.wgsl), in front of or behind the
 // clouds by depth (passing from one to the other over a tenth of the distance where they meet). Outputs: the history, the scene, whose
-// alpha (how much sky shows past the clouds) masks the sun rays, and the history's fog.
+// alpha (how much sky shows past the clouds) masks the sun rays, and what the history keeps.
 
 export const U_TAAU = {
   prevVP: 'mat4x4f',

@@ -42,8 +42,9 @@ fn profileInv(q: f32) -> f32 {
   return 2.0 * q / (CLOUD_EDGE0 + sqrt(CLOUD_EDGE0 * CLOUD_EDGE0 + 2.0 * k * q));
 }
 
-// (depth: the clouds' depth in km, and how much light gets through the camera's own cloud)
-struct Out { @location(0) col: vec4f, @location(1) depth: vec2f }
+// (depth: the clouds' depth in km, where half of what comes from behind is taken; how much light gets through the camera's own
+// cloud; and the depths where a tenth and all but a thirtieth are taken: far apart where a veil lies in front of what is seen)
+struct Out { @location(0) col: vec4f, @location(1) depth: vec4f }
 
 // The camera's own cloud, where a ray starts in cloud: marched in a loop of its own, before the
 // clouds past it (carried through the main loop, its state and branches cost every ray 16-17%), from
@@ -100,8 +101,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
 
   var T = 1.0;
   var L = vec3f(0.0);
-  var zSum = 0.0;
-  var zW = 0.0;
+  var zN = 0.0;         // where a tenth of what comes from behind is taken, where half, and where all but a thirtieth
+  var zF = 0.0;
+  var zB = 0.0;
   var t = 2.4;          // (the first sample, a few metres out)
   // the camera's own cloud: how much light gets through it (to the high layers' order and the
   // history's fog, shaders/taau.wgsl), its depth (km) where nothing shows through
@@ -146,7 +148,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       var wp = u.camPos + rel;
       wp.y = h;
       let pix = t * 2.0 * u.tanHalf.y / u.res.y;
-      let lod = 0.35 * pix * (1.0 / 52.0);
+      let lod = DETAIL_PIX * pix * (1.0 / 52.0);
       let lv = levelAt(wp.xz, t, jit);
       let C = colAt(wp.xz, lv);
       let bs = billowAt(wp, lv);
@@ -291,10 +293,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     // strides twice as fine cost the trace +30% at 1920×1080)
     let pixC = max(pix, t * 0.00345);
     // (the strides' share of their floor: from step to step, the same for every pixel)
-    let floorT = pix * (mix(0.5, 2.5, smoothstep(12000.0, 30000.0, t)) + 2.0 * (1.0 - T) + 0.2 * f32(max(i - 12, 0)));
+    let floorT = pix * (mix(0.3, 0.5, smoothstep(12000.0, 30000.0, t)) + 2.0 * (1.0 - T) + 0.2 * f32(max(i - 12, 0)));
     // the detail the pixel resolves: its footprint over 52 m (t / 15000 at the 270-row trace), each
     // size of the skin fading as its cells shrink to a few pixels (cloudSDF)
-    let lod = 0.35 * pix * (1.0 / 52.0);
+    let lod = DETAIL_PIX * pix * (1.0 / 52.0);
     // empty space skipping: the distance to the large shapes, less the most the skin rises over them
     let lv = levelAt(wp.xz, t, jit);
     let C = colAt(wp.xz, lv);
@@ -319,10 +321,12 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     let small = gSmall;
     let slope = gSlope;
     // the billowy tops of the sea and everything piled on it have crisp outlines, about a pixel of
-    // the trace wide (no wider: it would alias); the deep troughs of the sea are soft far away (near
+    // the canvas wide, a third of the trace's (as wide as one of those, a cloud was three of the canvas's pixels
+    // smaller all round and its edge as soft; the history's many rays a pixel keep the thin one
+    // from aliasing); the deep troughs of the sea are soft far away (near
     // the camera within metres too: any wider looks out of focus)
     let crisp = smoothstep(-150.0, 250.0, h - C.w);
-    let edgeW = mix(max(mix(4.0, EDGE_W, smoothstep(300.0, 6000.0, t)), 2.0 * pix), max(2.0, 1.25 * pix), crisp);
+    let edgeW = mix(max(mix(4.0, EDGE_W, smoothstep(300.0, 6000.0, t)), 2.0 * pix), max(2.0, 0.3 * pix), crisp);
     let dtMin = 3.0 + t * 0.002;
     // Entering a cloud: locate the boundary within the last stride (Illinois regula falsi), then
     // start integrating a quarter of a rim step past it. Starting anywhere within a far
@@ -395,7 +399,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           let wC = (1.0 - wF) * sunMapCW(wp.xz);
           c = vec3f(exp(-f.x - f.y * (1.0 - wF - wC) - sunMapAt(wp.xz, h, 0.0).x * wF - sunMapCAt(wp.xz, h, 0.0) * wC));
         }
-        return Out(vec4f(c * 0.12, 0.0), vec2f(t * 0.001, tOwn));
+        return Out(vec4f(c * 0.12, 0.0), vec4f(t * 0.001, tOwn, t * 0.001, t * 0.001));
       }
       let dens = saturate(g / edgeW) * profile(x) * fr;
       // stride: aim for a fixed optical depth per step (larger once little light gets through),
@@ -472,8 +476,11 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let w = T - Tn;
       L += w * ((Sp.rgb * Sp.a + Sn.rgb * Sn.a) / max(Sp.a + Sn.a, 1e-6) * th + skyHaze * (1.0 - luma(th)));
       L += (deepT(T) - deepT(Tn)) * (Dp * Sp.a + Dn * Sn.a) / max(Sp.a + Sn.a, 1e-6) * th;
-      zSum += w * tm;
-      zW += w;
+      if (zB <= 0.0) {
+        if (zN <= 0.0 && Tn < 0.9 * tOwn) { zN = tm; }
+        if (zF <= 0.0 && Tn < 0.5 * tOwn) { zF = tm; }
+        if (Tn < 0.03 * tOwn) { zB = tm; }
+      }
       T = Tn;
     }
     if (air) { tS = -1.0; tPrev = t; dPrev = d; rPrev = 0.95 * d; t += max(0.75 * d, floorT); continue; }
@@ -498,16 +505,17 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     // ran out of steps while grazing the far cloud sea: let it melt into the haze
     let th = airT(t, h0, dir.y, u.hazeK);
     L += T * skyHaze * (1.0 - luma(th) * 0.35);
-    zSum += T * t;
-    zW += T;
+    if (zF <= 0.0) { zF = t; }
     T = 0.0;
   }
-  if (DBG && u.dbgMode == 4) { return Out(vec4f(vec3f(nIter / 200.0, nSdf / 100.0, nIn / 40.0) * 0.12, 0.0), vec2f(1.0, tOwn)); }
+  if (DBG && u.dbgMode == 4) { return Out(vec4f(vec3f(nIter / 200.0, nSdf / 100.0, nIn / 40.0) * 0.12, 0.0), vec4f(1.0, tOwn, 1.0, 1.0)); }
   // (the depth the history is reprojected by: of what shows through the camera's own cloud, else the
   // sky's; the fog's own only where nothing shows through it. The fog is smooth, what shows through
   // it is not: by the fog's tens of metres the far towers' silhouettes were reprojected as if near,
   // with dark fringes in flight)
-  var z = select(9000.0, (zSum / zW) * 0.001, zW > 1e-4);
-  if (zW <= 1e-4 && tOwn < 0.02) { z = zOwn; }
-  return Out(vec4f(L, T), vec2f(z, tOwn));
+  // (thin cloud with nothing but sky behind it: its own; the sky comes after the history)
+  if (zF <= 0.0) { zF = zN; }
+  var z = select(9000.0, zF * 0.001, zF > 0.0);
+  if (zF <= 0.0 && tOwn < 0.02) { z = zOwn; }
+  return Out(vec4f(L, T), vec4f(z, tOwn, select(z, zN * 0.001, zN > 0.0), select(z, zB * 0.001, zB > 0.0)));
 }

@@ -23,6 +23,8 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **Light.** All light but the sun's first scattering comes from a light grid solved around the camera, in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
   formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches.
+- **Sharpness.** The clouds get few rays a frame (about 100,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
+  frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
   it: [prototype/README.md](prototype/README.md).
 
@@ -37,13 +39,12 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 ## Next
 
 **What is open in the grown clouds:**
-- **In cloud** the frame is an even card (6. below), and the grown sea stands higher than the old one: flying low, the bird is in cloud more often.
-- **The start** waits for the towers and the sea in sight: 19 s to the first picture on the laptop (3 loading, 11 growing, 4 baking and
+- **The start** is a wordless gradient until the towers and the sea in sight are grown: 19 s to the first picture on the laptop (3 loading, 11 growing, 4 baking and
   lighting; no more than 11 s of growing on any GPU, then the rest in flight). The close towers' fine ends, 2 s each, are the largest part.
   Towers behind the bird follow over the first minute or two; the old shape is swapped at once, seen if one looks there.
-- **Past 41 to 44 km** (the 2 km level) towers and sea are still the old ones.
 - **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
-- **Memory**: about 370 MB for the simulation's grids, 230 for the near level, 290 for the light, about 70 for the sea's tiles: nothing measured on integrated graphics.
+- **Memory**: about 370 MB for the simulation's grids, 230 for the near level, 290 for the light, about 70 for the sea's tiles,
+  290 for the screen's own at 4K: nothing measured on integrated graphics.
 - **The flight** knows the old shapes: the rising air is felt round their ellipsoids, whose place, height and girth are about the grown tower's.
 
 The rest, in an order that made sense when written; change it freely.
@@ -51,21 +52,19 @@ The rest, in an order that made sense when written; change it freely.
 1. **Before a push to `main`**: `npm run verify` on the laptop's GPU. CI draws only `start`, without the light
    grid (the author, 2026-12-22): the light grid takes SwiftShader tens of minutes a page.
 2. **Weaker computers.** Integrated graphics is the target and has never been measured: ask the author for
-   `?bench` on one. At stake: about 1 GB of GPU memory (above), 11 s of growing on the NVIDIA laptop before the first picture, and all
-   four light levels baked before it (1.8 s there).
-3. **A blind review of the new light** against the one before it (captures `e3-after`). Not done yet.
-4. **Broad shade is flat and dull** (`belly`, the tower in `start`, the near sea in `giant` and `far`): grey
+   `?bench` on one. At stake: over 1 GB of GPU memory and 19 s to the first picture on the NVIDIA laptop (above).
+3. **Broad shade is flat and dull** (`belly`, the tower in `start`, the near sea in `giant` and `far`): grey
    where the vision wants luminous blue. The grid's formula knows the cloud toward the sun, but nothing
    finer than its cells for the sky's light.
-5. **The shape** of the farthest towers, still the old ones: smooth, or like stacks of equal balls.
-6. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card. The fog should
+4. **The shape** of what lies past 41 to 44 km (the 2 km level), still the old towers and sea: smooth, or like stacks of equal balls.
+5. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
+   bird is in cloud more often. The fog should
    thin and thicken, brighter toward the light, and show the way out. Going in changes the screen too
    abruptly, even at an edge: much is switched by the density at the camera (`inCloud`), not by how much
    fog lies ahead.
-7. **Air and sky**: haze that knows shadow (shafts, layered distance) and keeps the towers' bases visible
+6. **Air and sky**: haze that knows shadow (shafts, layered distance) and keeps the towers' bases visible
    toward the sun; deeper blue overhead, rose opposite the sun; cirrus whose streaks don't all run one way.
-8. **Ice**: no tower has an anvil. It wants a thin, smooth, fibrous sheet, not more lobes.
-9. **Loading** is a wordless gradient, now for 19 s on the laptop.
+7. **Ice**: no tower has an anvil. It wants a thin, smooth, fibrous sheet, not more lobes.
 
 ## The author's rulings
 
@@ -117,29 +116,34 @@ On cost:
   shader (finding the surface belongs in a pass of its own). A finer near level costs it nothing.
 - Combs of horizontal teeth at outlines are strides that hop over billows: check that the clear spheres at a stride's ends meet.
 
+On sharpness (a second of flight against the same moment held still at a high scale tells in seconds what a variant loses):
+- Frames laid over each other as wholes stay as soft as a pixel of the trace, however many. An outline as wide as one made clouds smaller.
+- What trails or dots in motion is a pixel's history gone with the wrong depth: one depth a pixel must be a surface's, not a mean, and a
+  veil needs to be known as one. Look at `close` (veils), `start` (near rims), a hard turn, and three times the speed (`dt=0.05`).
+
 On judging:
 - A session's eye for its own variants has lost to blind reviewers nearly every time. Get a blind verdict
   before investing in a direction: neutral letters, one change a set, the last best as an anchor, the
   photographs first. Don't hand the reviewer a list of faults or call any image the real cloud. One review
   is an opinion, not a measurement.
-- Judge at the author's screen size (`?w=2183&h=1054&scale=0.3`), beside a photograph: at 960×540 the blur and
-  the missing small billows don't show.
-- Judge the world by an unpicked sample (`tools/survey.js`); the presets flatter it. Look at cloud work at
-  `--scale 0.22` and at 1920×1080 too.
+- Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), beside a photograph: at 960×540
+  the blur, the missing small billows and what trails in flight don't show.
+- Judge the world by an unpicked sample (`tools/survey.js`); the presets flatter it.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit
   code, so a failure can be read without running it again (the author, 2026-12-04).
 
 ## Known issues
 
-- **Handovers between levels** show as a lattice at 15 km and at 41–44 km, where the outermost level's old clouds begin: pixels dither
-  between two levels. Blending them cost the trace 12–18% under the old shader compiler: worth measuring again.
+- **Handovers between levels** (at 15 km and at 41–44 km, where the old clouds begin): pixels dither between two levels, a lattice or crumbs at
+  outlines. Blending them cost the trace 12–18% under the old shader compiler: worth measuring again.
 - **Shadows**: near the camera the sun map is a texel (64 m) coarse. A cloud 1.0–1.4 km toward the sun shades
   harder than a nearer one (`LIGHT_NEAR`). Past about 8 km its fine level ends, and a tower's lobes
   cast no sharp shadows on each other.
 - **Light in the wrong places**: small bright slivers in a tower's shade (`belly`), ragged lit patches on the
   shaded sea (`tower`), the tower's brightest parts a little too bright.
 - **Creases** between domes can show as thin dark rings, on the sea at a grazing angle most.
-- **Grain and shimmer**: near clouds' thin outlines in flight, far sunlit rims at rest (`climb`, `high2`).
+- **Grain**: rims flicker less at rest than they did, but in flight the sharp picture has more fine grain at outlines than the soft one had (twice to
+  three times the pixels, few by much); the edges of towers past 15 km look crumbly close up. Near clouds' rims are soft in motion.
 - **Views to re-pose** (press P in flight): `under`, `entry`, `exit`, `backlit` (now in or at the edge of a cloud); those by the towers' presets chose them
   by their old shapes.
 - **Bubbles are dropped silently** past 8,192 in a block of the world. The fullest seen has about 6,100, and
@@ -150,6 +154,6 @@ On judging:
 - **For the author's eyes, in motion**: the held climb (`vClimb`), the rising air (`LIFT`), the exposure in
   turns and at cloud edges, the camera's lag and the bird's size and place (`CAM_DIST`, `BIRD_LOW`,
   `CAM_SIDE`).
-- **Devices measured**: the NVIDIA laptop (at 1280×720 and top speed no frame over 25 ms, the clouds at 0.4 to
-  0.57 of the canvas's resolution). In November, before the new clouds: a desktop in Firefox
-  (60 fps at 2173×1058) and a mid-range Mali phone (45–60 fps, clouds at their floor). Never Safari.
+- **Devices measured**: the NVIDIA laptop at the author's 4K window (60 fps, 0.14 to 0.16 of a canvas of 3053×1474, the GPU at 12 of 12.5 ms and
+  2.5 for growing: little to spare). In November, before the new clouds: a desktop in Firefox (60 fps at 2173×1058) and a mid-range Mali phone.
+  Never Safari.

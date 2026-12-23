@@ -59,7 +59,8 @@ export function render(time, dtFrame) {
   const camDelta = sub(cam.pos, cam.prevPos);
   const tanY = Math.tan(cam.fov / 2), tanX = tanY * aspect;
   const jf = frame + JIT;
-  const jitter = [halton((jf % 16) + 1, 2) - 0.5, halton((jf % 16) + 1, 3) - 0.5];
+  // (128 places: at a trace of 0.22 a pixel of it spans 21 of the canvas's, and every one of them wants rays of its own)
+  const jitter = [halton((jf % 128) + 1, 2) - 0.5, halton((jf % 128) + 1, 3) - 0.5];
   // the detail volume is looked up turned (DETAIL_ROT): the render origin is turned too and wraps in
   // the turned frame (unturned, an origin snap would make it jump). (Nothing in the clouds drifts:
   // the sun map holds their billows, baked once where it lies, render/sunmap.js.)
@@ -130,8 +131,8 @@ export function render(time, dtFrame) {
   const curVP = viewProjRot(cam.right, cam.up, cam.fwd, cam.fov, aspect);
   const readA = frame % 2 === 0;
   const sunDisk = scl(sunColorAt(cam.pos[1]), 1 / (PI * 0.0052 * 0.0052) * 0.9);
-  pass(P.taau, [readA ? T.histB : T.histA, T.scene, readA ? T.fogB : T.fogA], {
-    tCur: T.cloudCol, tCurDepth: T.cloudDepth, tHist: readA ? T.histA : T.histB, tHistFog: readA ? T.fogA : T.fogB, tSky: T.sky, tCirrus: T.cirrus,
+  pass(P.taau, [readA ? T.histB : T.histA, T.scene, readA ? T.keptB : T.keptA], {
+    tCur: T.cloudCol, tCurDepth: T.cloudDepth, tHist: readA ? T.histA : T.histB, tHistKept: readA ? T.keptA : T.keptB, tSky: T.sky, tCirrus: T.cirrus,
     lowRes: [R.lowW, R.lowH], lowTex: [R.lowMaxW, R.lowMaxH], res: [w, h], jitter,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
     prevVP: prevVP || curVP, camDelta, histFrames: RAW ? 0 : R.histFrames, sunDir: SUN_DIR, camPos: camR, hazeK: HAZE_K,

@@ -116,6 +116,6 @@ function formatBenchmark() {
     'GPU ms: its passes\' times summed (median, p95), and the median span from the first pass\'s start',
     'to the last\'s end (on GPUs whose passes overlap, the sum counts the overlap again).',
     'Frame times can\'t drop below the display\'s refresh interval; GPU ms shows the headroom,',
-    'and the clouds\' scale (0.22 to 0.75 of the canvas) where dynamic resolution settled.',
+    'and the clouds\' scale (0.2 to 0.75 of a canvas of 2.3 megapixels, as many rays on a larger one) where dynamic resolution settled.',
   ].join('\n');
 }

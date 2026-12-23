@@ -57,8 +57,8 @@ export const P = {
   billowsOut: pipeline('billows out', { fs: FS_BILLOWS_OUT, uniforms: U_BILLOWS, targets: [...Array(NOUT).fill('r16float'), ...Array(NOUT).fill('rg8unorm')] }),
   findTiles: compute('find tiles', { cs: CS_FIND_TILES, uniforms: U_TRACE, writes: ['bTile'] }),
   find: compute('find', { cs: CS_FIND, uniforms: U_TRACE, writes: ['bHit'] }),
-  trace: pipeline('trace', { fs: FS_TRACE, constants: { DBG: params.dbg ? 1 : 0 }, uniforms: U_TRACE, targets: [F16, 'rg16float'] }),
-  taau: pipeline('taau', { fs: FS_TAAU, uniforms: U_TAAU, targets: [F16, F16, 'r8unorm'] }),
+  trace: pipeline('trace', { fs: FS_TRACE, constants: { DBG: params.dbg ? 1 : 0 }, uniforms: U_TRACE, targets: [F16, F16] }),
+  taau: pipeline('taau', { fs: FS_TAAU, uniforms: U_TAAU, targets: [F16, F16, F16] }),
   probe: compute('probe', { cs: CS_PROBE, uniforms: U_PROBE, writes: ['bProbe'] }),
   bird: pipeline('bird', {
     vs: VS_BIRD, fs: FS_BIRD, uniforms: U_BIRD, targets: [F16], buffers: BIRD_BUFFERS, samples: 4,

@@ -49,7 +49,7 @@ fn firstCloud(frag: vec2f, start: f32) -> f32 {
     let pix = t * 2.0 * u.tanHalf.y / u.res.y;
     // (a stride's floor: half a pixel, more far off and the longer the ray has been skimming a surface: a few such rays kept every
     // ray a GPU takes with them waiting)
-    let floorT = pix * (mix(0.5, 2.5, smoothstep(12000.0, 30000.0, t)) + 0.2 * f32(max(i - 12, 0)));
+    let floorT = pix * (mix(0.3, 0.5, smoothstep(12000.0, 30000.0, t)) + 0.2 * f32(max(i - 12, 0)));
     let lod = DETAIL_PIX * pix * (1.0 / 52.0);
     let lv = levelAt(wp.xz, t, jit);
     let C = colAt(wp.xz, lv);

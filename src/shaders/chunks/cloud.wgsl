@@ -259,7 +259,7 @@ fn sceneSDF(wp: vec3f, h: f32, l: i32, lod: f32) -> f32 {
 // backlit rim shines over metres, not a hair. Every depth the light takes (the light march near
 // the surface, the skin the trace lights a cloud at) is a depth of full density (profileDepth), so a flat face looks as it would in a uniform
 // medium: only shapes the size of the profile change. The trace's outline ramps the step up over
-// edgeW (a few metres, or about a pixel of the trace), and at a surface the detail noise frays it
+// edgeW (a few metres, or a third of a pixel of the trace), and at a surface the detail noise frays it
 // by up to ERODE m (detailW fades it out far away; finer near the camera, nearW). That is only the
 // edge: the light doesn't see it, so anything deeper reads as blur, not form (the domes of
 // cloudSDF carry the form). Inside a cloud near the camera: variations of density, mist streaming
