@@ -68,7 +68,7 @@ fn firstCloud(frag: vec2f, start: f32) -> f32 {
       }
     }
     gAir = nRef == 0;
-    let d = cloudAt(wp, h, vec4f(dl, billowAt(wp, lv)), colAt(wp.xz, lv), lod, w);
+    let d = cloudAt(wp, vec3f(dl, liveAt(wp, lv), f32(lv)), lod, w);
     if (nRef > 0) {
       if (d > 0.0) { tPrev = t; dPrev = d; if (side == 1) { dIn *= 0.5; } side = 1; }
       else { tIn = t; dIn = d; if (side == 2) { dPrev *= 0.5; } side = 2; }

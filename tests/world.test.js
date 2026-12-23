@@ -1,6 +1,6 @@
 // The world generator (src/world/), run as the page runs it: the recorded fingerprint, independence
 // from the order places are asked for, sound data for the GPU over seeds 1 to 20 (the far
-// levels' heaps those of the middle one), each seed's first tower ahead of the start (the
+// ground's heaps those of the sea's tiles), each seed's first tower ahead of the start (the
 // spawn draw), and towers that stand on their feet (none a mushroom, none hanging off its foot). A module graph holds one world (it reads ?seed as it loads), so each seed runs in a
 // worker thread of its own: this file is also the worker (the end of the file).
 
@@ -18,38 +18,37 @@ const CHUNK = 32;   // (render/stream.js's blocks)
 
 // What a worker measures of its seed's world.
 const JOBS = {
-  // the column data the GPU gets, of a few blocks of the two finer clipmap levels: R the sea surface with
-  // its heaps, G the billow strength, B the fine billows, A the sea level without heaps
+  // the sea's height map, of a few blocks as a tile of the sea and the far ground take it: its surface with its heaps, its level
   columns(W) {
-    const lo = [Infinity, Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity, -Infinity];
+    const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity];
     let notFinite = 0, sunk = 0;
-    for (const L of W.CLIP_LEVELS.filter((q) => !q.far)) for (const [gi, gj] of [[-32, -32], [0, -64], [64, 32], [-128, 96]]) {
-      const n = CHUNK, out = new Float32Array(n * n * 4);
-      W.fillColumns(L.cell, L.lod, gi, gj, n, n, out);
+    for (const [cell, lod] of [[W.SEA_CELL, 0], [1280, 2]]) for (const [gi, gj] of [[-32, -32], [0, -64], [64, 32], [-128, 96]]) {
+      const n = CHUNK, out = new Float32Array(n * n * 2);
+      W.fillColumns(cell, lod, gi, gj, n, n, out);
       for (let p = 0; p < n * n; p++) {
-        for (let c = 0; c < 4; c++) {
-          const v = out[p * 4 + c];
+        for (let c = 0; c < 2; c++) {
+          const v = out[p * 2 + c];
           if (!Number.isFinite(v)) notFinite++;
           lo[c] = Math.min(lo[c], v);
           hi[c] = Math.max(hi[c], v);
         }
-        if (out[p * 4] < out[p * 4 + 3] - 0.01) sunk++;
+        if (out[p * 2] < out[p * 2 + 1] - 0.01) sunk++;
       }
     }
     return { lo, hi, notFinite, sunk };
   },
-  // how high the heaps stand over the sea level, on average, as the far levels' ground has them (world/far.js: from cells
-  // grown coarse) and as the middle level does, over the same four blocks of 32 km
+  // how high the heaps stand over the sea level, on average, as the far ground has them (world/far.js: from cells
+  // grown coarse) and as a tile of the sea does (world/sea.js), over the same four blocks of 32 km
   heaps(W) {
     const mean = (cell, lod, gi, gj, n) => {
-      const out = new Float32Array(n * n * 4);
+      const out = new Float32Array(n * n * 2);
       W.fillColumns(cell, lod, gi, gj, n, n, out);
       let s = 0;
-      for (let p = 0; p < n * n; p++) s += out[p * 4] - out[p * 4 + 3];
+      for (let p = 0; p < n * n; p++) s += out[p * 2] - out[p * 2 + 1];
       return s / (n * n);
     };
     let coarse = 0, finer = 0;
-    for (const [x, z] of [[-1, -1], [0, -1], [-1, 0], [1, -2]]) { coarse += mean(1280, 2, 25 * x, 25 * z, 25); finer += mean(256, 1, 125 * x, 125 * z, 125); }
+    for (const [x, z] of [[-1, -1], [0, -1], [-1, 0], [1, -2]]) { coarse += mean(1280, 2, 25 * x, 25 * z, 25); finer += mean(256, 0, 125 * x, 125 * z, 125); }
     return { coarse, finer };
   },
   // the towers within 120 km; the spawn draw's verdict, and the living towers over 8.5 km within
@@ -87,11 +86,7 @@ const JOBS = {
   // the same, after asking for other places first: far before near, coarse before fine
   fingerprintAfterOthers(W) {
     W.towersNear(150000, -90000, 60000);
-    const out = new Float32Array(16 * 16 * 4), bub = new Float32Array(4096 * 12);
-    for (const [gi, gj] of [[40, -60], [-16, -16], [0, 0]]) {
-      W.fillColumns(2048, 2, gi, gj, 16, 16, out);
-      W.gatherBubbles(gi * 2048, gj * 2048, (gi + 16) * 2048, (gj + 16) * 2048, 12300, 900, gi * 2048, gj * 2048, bub, 4096);
-    }
+    for (const [i, j] of [[4, -6], [-2, -2], [0, 0]]) W.farBlock(i * 25600, j * 25600, 25600, 1280, 12000);
     W.seaSurfaceAt(-40000, 25000);
     W.towerDistAt(30000, 5000, -20000);
     return fingerprint(W);
@@ -135,14 +130,11 @@ if (isMainThread) {
 
   test('every seed, 1 to 20, gives the GPU sound column data and towers the trace can reach, standing on their feet', async () => {
     const results = await measure(SEEDS, [['columns', 'towers', 'heaps', 'shape']]);
-    // (the columns are float32, as the GPU gets them)
-    const within = (lo, hi, min, max) => lo >= Math.fround(min) && hi <= Math.fround(max);
     for (const seed of SEEDS) {
       const c = results.find((r) => r.seed === seed && r.job === 'columns').result;
       assert.equal(c.notFinite, 0, `seed ${seed}: column values that are not finite`);
       assert.equal(c.sunk, 0, `seed ${seed}: heaps lower the sea instead of raising it`);
-      assert.ok(within(c.lo[1], c.hi[1], 0.65, 1.45), `seed ${seed}: billow strength ${c.lo[1]} .. ${c.hi[1]}, outside 0.65 .. 1.45`);
-      assert.ok(within(c.lo[2], c.hi[2], 0.4, 1.3), `seed ${seed}: fine billows ${c.lo[2]} .. ${c.hi[2]}, outside 0.4 .. 1.3`);
+      assert.ok(c.lo[0] > 600 && c.hi[0] < 8000, `seed ${seed}: the sea from ${c.lo[0]} to ${c.hi[0]} m`);
       const t = results.find((r) => r.seed === seed && r.job === 'towers').result;
       assert.ok(t.count > 0, `seed ${seed}: no towers within 120 km`);
       assert.ok(t.drawn && t.first > 0, `seed ${seed}: no first tower ahead of the start (the spawn draw ${t.drawn ? 'held' : 'failed'}; living towers over 8.5 km near: ${t.first})`);

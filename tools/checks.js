@@ -24,11 +24,12 @@ const LIVE = { test: '', live: '', log: '', w: '64', h: '36', scale: '0.3', dt: 
 export const CHECKS = [
   { name: 'streaming', what: 'flying 8 km streams in the same world volumes a fresh start at that place bakes', run: checkStreaming },
   { name: 'top-speed', what: 'flying level at top speed, the domes around the bird come before it reaches their edge: the page never grows the world itself', run: checkTopSpeed },
+  { name: 'turn-around', what: 'turning around right after the start: every cloud has a grown shape, and goes over to its own slowly, to just what a bake of it gives', run: checkTurnAround },
   { name: 'flight', what: 'scripted flights: dives gain speed, climbs trade it for height, turns bank, the bird is kept from sinking deep into the sea', run: checkFlight },
   { name: 'steering', what: 'mouse, keys and touch bank, climb and dive the bird, and letting go levels it out', run: checkSteering },
   { name: 'reproducible', what: 'a capture renders the same, byte for byte, every time, and handing over more frames changes it not at all', run: checkReproducible },
   { name: 'out-of-memory', what: 'GPU memory running out for what never changes, at start, on a resize and for good: the page says so, retries smaller, keeps running, or says so', run: checkOutOfMemory },
-  { name: 'volumes', what: 'the baked world volumes: no NaNs, no cloud cut off at a volume\'s ceiling, sound column maps, the sun map baked, within 0..1 and its second channel the root of its first', run: checkVolumes },
+  { name: 'volumes', what: 'the baked world volumes: no NaNs, no cloud cut off at a volume\'s ceiling, the sun map baked, within 0..1 and its second channel the root of its first', run: checkVolumes },
   { name: 'light', what: 'the light grid: every level baked, its light finite and in bounds, the levels alike where they hold the same clouds', run: checkLight },
   { name: 'pointer-and-keys', what: 'the pointer leaving levels out; Cmd/Ctrl shortcuts don\'t steer; Meta clears held keys; P logs the moment\'s pose as a view', run: checkPointerAndKeys },
   { name: 'errors', what: 'the tools hear what nothing on screen shows: a WebGPU validation error, a lost device', run: checkErrors },
@@ -475,7 +476,7 @@ async function checkOutOfMemory(browser, { fail, note, problems }) {
 // ---------------------------------------------------------------- the world
 
 // Per clipmap level (and the shadow volume): its window, whether it has settled, and per texel
-// column (all slices) the column map's hash and the volume's mean, for comparing two pages.
+// column (all slices) the volume's mean, for comparing two pages.
 const readLevels = async () => {
   const D = window.__debug;
   const base64 = (array) => {
@@ -486,23 +487,16 @@ const readLevels = async () => {
   };
   const out = {};
   const levels = [...D.LEVELS.map((L, k) => [`L${k}`, L]), ['shadow', D.TSVL]];
-  // (a clipmap's billows, their scale and liveliness, are a volume of their own)
-  for (const [name, L] of [...levels]) if (L.bs) levels.push([name + ' billows', { ...L, vol: L.bs, col: null, second: ' lively' }]);
+  // (how lively a near level's clouds are is a volume of its own)
+  for (const [name, L] of [...levels]) if (L.live) levels.push([name + ' lively', { ...L, vol: L.live }]);
   for (const [name, L] of levels) {
     const N = L.n;
     const vol = await D.readTexture(L.vol, L.z0 ?? 0, L.nz); // slice after slice, rows packed, the channels of a texel together
-    // (a channel each: the shadow volume's through the cloud a texel is in, and through those beyond;
-    // the billows' scale and liveliness)
+    // (a channel each: the shadow volume's through the cloud a texel is in, and through those beyond)
     const comps = vol.length / (N * N * L.nz), means = Array.from({ length: comps }, () => new Float64Array(N * N));
     for (let k = 0; k < vol.length; k++) means[k % comps][Math.floor(k / comps) % (N * N)] += vol[k] / L.nz;
-    let col = null;
-    if (L.col) {
-      const bits = new Uint32Array((await D.readTexture(L.col)).buffer);
-      col = new Uint32Array(N * N).fill(2166136261);
-      for (let k = 0; k < bits.length; k++) col[k >> 2] = Math.imul(col[k >> 2] ^ bits[k], 16777619);
-    }
     means.forEach((mean, c) => {
-      out[name + (c ? L.second ?? ' beyond' : '')] = { n: N, gi: L.gi, gj: L.gj, step: L.step, edge: L.edge, pending: L.pending, valid: L.valid, mean: base64(mean), col: col && base64(col) };
+      out[name + (c ? ' beyond' : '')] = { n: N, gi: L.gi, gj: L.gj, step: L.step, pending: L.pending, valid: L.valid, mean: base64(mean) };
     });
   }
   // (the sun map's levels: each one's window, and per texel column along the sun's way and across
@@ -525,18 +519,16 @@ const readLevels = async () => {
 };
 
 // Most a level's volume may differ between the flown and the fresh page, as the mean over a texel
-// column: the clipmap levels hold the same (half-float rounding aside; their billow scales, as
-// shares of the largest, and their liveliness, 0..1); the shadow volume is
+// column: the clipmap levels hold the same (half-float rounding aside; how lively their clouds are, 0..1); the shadow volume is
 // marched through them as they were when it was baked (its channels: through the cloud a texel is
 // in, up to 30, and through the clouds beyond, up to 14). The first flips where the edge of L1's
 // window crosses a texel's march (L1 and L2 disagree there whether the march is still in its cloud):
 // up to ~11 at texels by that edge, 49 km out.
-const VOLUME_TOLERANCE = { L0: 0.5, L1: 0.5, L2: 0.5, L3: 0.5, 'L0 billows': 0.01, 'L1 billows': 0.01, 'L0 billows lively': 0.01, 'L1 billows lively': 0.01, shadow: 15, 'shadow beyond': 10 };
+const VOLUME_TOLERANCE = { L0: 0.5, L1: 0.5, L2: 0.5, L3: 0.5, 'L0 lively': 0.01, 'L1 lively': 0.01, shadow: 15, 'shadow beyond': 10 };
 
 async function checkStreaming(browser, { fail, note, problems, outDir }) {
   // 2 minutes of flight from the start (about 8 km, every level shifting at least once), then a
-  // fresh start at the exact pose the flight ended at. Where both windows overlap (but for their
-  // edges, never sampled) the column maps must be the same bit for bit and the volumes the same,
+  // fresh start at the exact pose the flight ended at. Where both windows overlap the volumes must be the same,
   // the sun map too: what entered was generated and baked where it belongs, and nothing stale
   // stayed behind.
   // (half the towers, every one in reach grown: whether one is depends on where the bird has been)
@@ -561,7 +553,6 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
       fail(`${name}: its window stayed at cell ${a.gi}, ${a.gj}; a fresh start there centres it at ${b.gi}, ${b.gj}`);
       continue;
     }
-    if (r.columnsDiffer) fail(`${name}: ${r.columnsDiffer} of ${r.compared} texel columns of the column map differ from a fresh start's`);
     if (!(r.volumeMax <= VOLUME_TOLERANCE[name])) fail(`${name}: the volume differs from a fresh start's by up to ${r.volumeMax.toFixed(2)} (mean over a texel column) at cell ${r.worst.join(', ')}`);
     lines.push(`${name} ${r.volumeMax.toFixed(2)}`);
   }
@@ -642,27 +633,21 @@ export function compareLight(a, b) {
   return { median: all[all.length >> 1], p99: all[Math.floor(0.99 * (all.length - 1))] };
 }
 
-// Two pages' readLevels() of one level, over where both windows overlap but for their edges (the
-// level's `edge` columns, baked from the far side's: render/stream.js): { compared, columnsDiffer,
-// volumeMax, worst }. Texel (i & 255, j & 255) holds world cell (i, j).
+// Two pages' readLevels() of one level, over where both windows overlap: { compared, volumeMax, worst }. Texel (i & 255, j & 255) holds world cell (i, j).
 export function compareLevels(a, b) {
-  const decode = (s, Type) => (s ? new Type(Uint8Array.from(Buffer.from(s, 'base64')).buffer) : null);
-  const [ca, cb] = [a.col, b.col].map((s) => decode(s, Uint32Array));
-  const [ma, mb] = [a.mean, b.mean].map((s) => decode(s, Float64Array));
-  const N = a.n ?? 256, e = a.edge ?? 1, wrap = (i) => ((i % N) + N) % N;
-  const i0 = Math.max(a.gi, b.gi) + e, i1 = Math.min(a.gi, b.gi) + N - e;
-  const j0 = Math.max(a.gj, b.gj) + e, j1 = Math.min(a.gj, b.gj) + N - e;
-  let compared = 0, columnsDiffer = 0, volumeMax = 0, worst = null;
+  const [ma, mb] = [a.mean, b.mean].map((s) => new Float64Array(Uint8Array.from(Buffer.from(s, 'base64')).buffer));
+  const N = a.n ?? 256, wrap = (i) => ((i % N) + N) % N;
+  const i0 = Math.max(a.gi, b.gi), i1 = Math.min(a.gi, b.gi) + N;
+  const j0 = Math.max(a.gj, b.gj), j1 = Math.min(a.gj, b.gj) + N;
+  let compared = 0, volumeMax = 0, worst = null;
   for (let j = j0; j < j1; j++) {
     for (let i = i0; i < i1; i++) {
-      const p = wrap(j) * N + wrap(i);
+      const p = wrap(j) * N + wrap(i), d = Math.abs(ma[p] - mb[p]);
       compared++;
-      if (ca && ca[p] !== cb[p]) columnsDiffer++;
-      const d = Math.abs(ma[p] - mb[p]);
       if (d > volumeMax) [volumeMax, worst] = [d, [i, j]];
     }
   }
-  return { compared, columnsDiffer, volumeMax, worst };
+  return { compared, volumeMax, worst };
 }
 
 // Mean channel difference (0..255) of two images, and the share of pixels off by more than 16.
@@ -734,6 +719,49 @@ async function checkTopSpeed(browser, { fail, note, problems }) {
   }
 }
 
+// A cloud behind the bird has one of the stock's shapes until its own is grown (render/stock.js), and where the bird sees it, it goes over slowly
+// (render/morph.js). Here, as a visitor's page, the bird turns around at once: no tower or tile a level holds may be without a shape, clouds must go over
+// within TURN_S, and what the level holds as they have must be what baking them for good then gives.
+const TURN_S = 100;
+async function checkTurnAround(browser, { fail, note, problems }) {
+  const { page, done } = await openPage(browser, problems, { viewport: { width: 480, height: 270 } });
+  try {
+    await page.goto(pageUrl({}));
+    await until(page, () => window.__frame > 2 || window.__error);
+    const start = await page.evaluate(() => {
+      const D = window.__debug, { bird, input, morph } = D, L = morph.L, from = bird.yaw, o = window.__turn = { over: null, differ: null, blocks: 0, slow: 0, frames: 0 };
+      input.script = () => [bird.yaw < from + 3 ? 1 : 0, 0];
+      const texel = (v, b, k) => { const w = (i) => ((i % L.n) + L.n) % L.n, out = []; for (let j = 0; j < b.nj; j++) for (let i = 0; i < b.ni; i++) out.push(v[(k * L.n + w(b.gj + j)) * L.n + w(b.gi + i)]); return out; };
+      let last = 0;
+      const watch = async (now) => {
+        if (last && !o.over) { o.frames++; if (now - last > 50) o.slow++; } last = now;
+        if (morph.at >= 1 && morph.blocks.length && !o.over) {
+          const blocks = morph.blocks.map((b) => ({ ...b })), n = morph.L.nz; o.over = true; o.blocks = blocks.length;
+          const before = await D.readTexture(L.vol, 0, n);
+          await new Promise((ok) => { const wait = () => (morph.blocks.length && morph.at >= 1) || L.pending ? requestAnimationFrame(wait) : ok(); requestAnimationFrame(wait); });
+          const after = await D.readTexture(L.vol, 0, n); let most = 0, off = 0, all = 0;
+          for (const b of blocks) for (let k = 0; k < n; k += 3) { const p = texel(before, b, k), q = texel(after, b, k); for (let i = 0; i < p.length; i++) { const d = Math.abs(p[i] - q[i]); most = Math.max(most, d); all++; if (d > 1) off++; } }
+          o.differ = { most, share: off / all }; return;
+        }
+        requestAnimationFrame(watch);
+      };
+      requestAnimationFrame(watch);
+      const bare = D.LEVELS.slice(0, 2).flatMap((l) => [...l.towers.values()]).filter((s) => !s).length;
+      return { stock: { ...D.stockStats }, held: D.LEVELS[1].towers.size, lent: [...L.towers.values()].filter((s) => s?.box).length, bare };
+    });
+    if (start.bare || start.stock.tiles < 9 || start.stock.towers < 6) fail(`${start.bare} towers without a shape, a stock of ${start.stock.towers} towers and ${start.stock.tiles} tiles`);
+    const t0 = await page.evaluate(() => performance.now());
+    await until(page, (s) => window.__turn.differ || performance.now() > s || window.__error, t0 + TURN_S * 1000, { pollMs: 500 });
+    const s = await page.evaluate(() => ({ error: window.__error ?? null, ...window.__turn }));
+    if (s.error) return fail(`the page's note says: ${s.error}`);
+    if (!s.differ) return fail(`no cloud had gone over to its own shape ${TURN_S} s after the bird turned around`);
+    if (s.differ.share > 0.001) fail(`what the level holds as the clouds have gone over is not what baking them gives: ${(100 * s.differ.share).toFixed(2)}% of the distances are off, by up to ${s.differ.most.toFixed(0)} m`);
+    note(`${start.lent} of ${start.held} towers with a shape of the stock's at the start; ${s.blocks} blocks went over, ${(100 * s.differ.share).toFixed(3)}% of their distances then off by over 1 m; frames over 50 ms ${s.slow} of ${s.frames}`);
+  } finally {
+    await done();
+  }
+}
+
 async function checkVolumes(browser, { fail, note, problems }) {
   const { page, done } = await openPage(browser, problems, { viewport: { width: 200, height: 120 } });
   try {
@@ -762,29 +790,17 @@ async function checkVolumes(browser, { fail, note, problems }) {
         }
         out[name] = { nan: sm.filter((x) => !Number.isFinite(x)).length, outside: sm.filter((x) => x < 0 || x > 1).length, baked: !!W.valid, unlike, shade };
       }
-      for (const [name, L] of [['L0', D.LEVELS[0]], ['L1', D.LEVELS[1]]]) {
-        const c = await D.readTexture(L.col);
-        let bad = 0, sunk = 0, lowest = Infinity;
-        for (let p = 0; p < L.n * L.n; p++) {
-          for (let k = 0; k < 4; k++) if (!Number.isFinite(c[p * 4 + k])) bad++;
-          if (c[p * 4] < c[p * 4 + 3] - 1) sunk++; // (half floats)
-          lowest = Math.min(lowest, c[p * 4]);
-        }
-        out[name].columns = { bad, sunk, lowest };
-      }
       return out;
     }, SM_ROOT);
     for (const [name, r] of Object.entries(res)) {
       if (r.nan) fail(`${name}: ${r.nan} texels that are not finite`);
       if (r.topNeg) fail(`${name}: cloud in ${r.topNeg} texels of the volume's top slice (cut off at its ceiling)`);
-      if (r.columns?.bad) fail(`${name}: ${r.columns.bad} column values that are not finite`);
       if (r.outside) fail(`${name}: ${r.outside} texels outside 0..1`);
       if (r.baked === false) fail(`${name}: not baked after the first frame`);
       if (r.unlike) fail(`${name}: in ${r.unlike} texels the second channel is not the root of the first`);
       if (r.shade === 0) fail(`${name}: no texel in shadow`);
-      if (r.columns?.sunk) fail(`${name}: in ${r.columns.sunk} columns the heaps lower the sea instead of raising it`);
     }
-    note(`sea surface from ${Math.min(res.L0.columns.lowest, res.L1.columns.lowest).toFixed(0)} m; no NaNs, nothing at a ceiling`);
+    note('no NaNs, nothing at a ceiling');
   } finally {
     await done();
   }

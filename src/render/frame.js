@@ -30,6 +30,7 @@ import { steadied } from './pixels.js';
 import { settling } from './resolution.js';
 import { inCloud, mapProbe, readProbeAsync } from './probe.js';
 import { bird_ } from '../flight/flight.js';
+import { skimTopAt } from '../world/queries.js';
 import { cam } from '../flight/camera.js';
 import { gpuTimer, tBegin, tEnd } from './timing.js';
 import { renderBird } from './bird.js';
@@ -56,7 +57,7 @@ export function render(time, dtFrame) {
   const O = originOf(cam.pos);
   const camR = [cam.pos[0] - O[0], cam.pos[1], cam.pos[2] - O[2]];
   tBegin('world');
-  const baked = streamWorld(O, TEST || frame === 0);
+  const baked = streamWorld(O, TEST || frame === 0, dtFrame);
   // (what the bakes took here scales their estimate; the tests' frames repeat: not by a clock)
   tEnd(baked && !TEST ? ms => BAKES.add(baked, ms) : undefined);
   const camDelta = sub(cam.pos, cam.prevPos);
@@ -108,7 +109,7 @@ export function render(time, dtFrame) {
   tBegin('probe');
   const birdRel = sub(bird_.pos, cam.pos);
   dispatch(P.probe, Object.assign({}, common, {
-    bAmb: T.amb, bProbe: T.probe, camPos: camR, birdRel, origin: [O[0], O[2]],
+    bAmb: T.amb, bProbe: T.probe, camPos: camR, birdRel, skimTop: skimTopAt(bird_.pos[0], bird_.pos[2]),
   }), [PROBE_FIELDS]);
   tEnd();
   readProbeAsync();

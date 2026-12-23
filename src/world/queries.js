@@ -2,7 +2,7 @@
 //
 // seaSurfaceAt(x, z): hb, the sea's level; hs, with its domes (cloudTopAt); and the floor the bird
 // skims, min(hs, hb + 330) (seaTopAt): heaps piled higher may be flown into. towerDistAt: a rough
-// distance to the bubbles, united as the bake unites them (where presets may go); towersNear: the towers' summaries (world/cells.js);
+// distance to the bubbles, united smoothly (where presets may go); towersNear: the towers' summaries (world/cells.js);
 // liftAt: the air rising around living towers.
 // The domes come from the world's cells, grown as needed; the page, whose world grows in a worker,
 // hands over the domes it has around the bird instead (setDomeSource, core/world.js): the same ones
@@ -21,11 +21,14 @@ export function seaSurfaceAt(x, z) {
   const hb = seaLevelAt(x, z);
   let hs = hb;
   domesAt(x, z, d => { const v = domeHeightAt(d, x, z); if (v > -1e8) hs = smaxJS(hs, v, domeBlend(d.h)); });
-  return { hb, hs, floor: Math.min(hs, hb + 330) };
+  return { hb, hs, floor: Math.min(hs, hb + FREE) };
 }
+// (m over the sea's level: how high the clouds are that keep the bird up; what stands higher may be flown into)
+const FREE = 330;
+export const skimTopAt = (x, z) => seaLevelAt(x, z) + FREE;
 export const seaTopAt = (x, z) => seaSurfaceAt(x, z).floor;
 export const cloudTopAt = (x, z) => seaSurfaceAt(x, z).hs;
-// a rough distance to the bubbles near a point (not the sea), united as the bake unites them (the
+// a rough distance to the bubbles near a point (not the sea), united smoothly (the
 // fillets between them fill the corners a turret makes with its tower): where presets may go
 const sminJS = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 export function towerDistAt(x, y, z, reach = 3000) {

@@ -26,7 +26,7 @@ export function spring(x, v, target, omega, dt) {
   return [(f * x + dt * v + hhoo * target) * inv, (v + hoo * (target - x)) * inv];
 }
 // float32 -> float16 bits, rounded to nearest even (half-float textures take their data as bits:
-// the column maps, render/stream.js)
+// a sea tile's map, render/seatiles.js)
 const f32b = new Float32Array(1), u32b = new Uint32Array(f32b.buffer);
 function half(x) {
   f32b[0] = x;

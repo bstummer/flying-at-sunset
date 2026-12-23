@@ -2,7 +2,7 @@
 //
 // The world's worker makes a tile's map (world/sea.js: its ground, the heaps that stand on it); world/plans.js its plan. A tile is
 // grown coarse (far) before the middle clipmap level takes it in, some 50 km off, and again with a finer end (near) before the near
-// level shows it. The bake (render/stream.js) takes the tiles over a block in place of the sea of domes, once all of them are grown.
+// level shows it. The bake (render/stream.js) takes the tiles over a block, those not grown yet in one of the stock's shapes (render/stock.js).
 
 import { params } from '../core/params.js';
 import { request } from '../core/world.js';
@@ -91,12 +91,16 @@ export function seaLacks() {
 // the tiles whose cloud reaches a box
 export function tilesOver(x0, z0, x1, z1) {
   const out = [], c = seaIndex;
-  for (let j = c(z0 - OVER); j <= c(z1 + OVER); j++) for (let i = c(x0 - OVER); i <= c(x1 + OVER); i++) out.push(tiles.get(`${i},${j}`) ?? { id: `${i},${j}` });
+  for (let j = c(z0 - OVER); j <= c(z1 + OVER); j++) for (let i = c(x0 - OVER); i <= c(x1 + OVER); i++) out.push(tiles.get(`${i},${j}`) ?? tileAt(i, j));
   return out;
 }
-// the tiles over a block ([{ t, s: its shape }]) for the bake (shaders/sea-in.wgsl), which binds four: the first again where there are fewer
+// the tiles over a block ([{ t, s: its shape, null: one of the stock's }]) for the bake (shaders/sea-in.wgsl), which binds four: the first again where there are fewer
+const NONE = { tex: texture(1, 1, 'rg8unorm', { dim: '3d', usage: GPUTextureUsage.TEXTURE_BINDING }), map: texture(1, 1, 'rgba16float', { usage: GPUTextureUsage.TEXTURE_BINDING }) };
 export function seaPlaces(over) {
-  const out = { tiles: over.length, seaS: [...over[0].s.size, SEA_TILE] };
-  'ABCD'.split('').forEach((c, i) => { const { t, s } = over[i] ?? over[0]; out['tSea' + c] = s.tex; out['tMap' + c] = t.map; out['sea' + c] = [t.x - SEA_W / 2, t.y0 + s.y0 - s.deck, t.z - SEA_W / 2, s.R]; });
+  const size = over.find((q) => q.s)?.s.size, out = { tiles: over.length, seaS: [SEA_W, size?.[1] ?? 1, SEA_W, SEA_TILE] };
+  'ABCD'.split('').forEach((c, i) => {
+    const { t, s } = over[i] ?? over[0]; out['tSea' + c] = s?.tex ?? NONE.tex; out['tMap' + c] = s ? t.map : NONE.map;
+    out['sea' + c] = [t.x - SEA_W / 2, s ? t.y0 + s.y0 - s.deck : 0, t.z - SEA_W / 2, s?.R ?? 0]; out['tile' + c] = [t.i, t.j];
+  });
   return out;
 }

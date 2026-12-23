@@ -1,9 +1,10 @@
-// The stock: the shapes the far clouds take (render/far.js), all of them grown by the simulation (render/grow.js)
+// The stock: the shapes clouds take that have none of their own, all of them grown by the simulation (render/grow.js)
 //
 // Out to the horizon stand some 2,200 towers and 2,000 tiles of the sea: grown one by one, minutes of a GPU for clouds a few dozen pixels high
 // that the bird rarely comes near. So past 41 km they take the shapes of the TOWERS towers and TILES tiles nearest the world's middle, which
 // are grown as the piece starts (render/towers.js, render/seatiles.js), a tower that of one about as high; each is turned, mirrored and stretched its
-// own way (by its seed), and stands where the weather has it, as high as it says. Before the bird comes near, a cloud has its own.
+// own way (by its seed), and stands where the weather has it, as high as it says. So do those nearer by that aren't grown yet, behind the bird in the first minutes
+// (render/stream.js). Before the bird comes near, a cloud has its own.
 //
 // Which shapes are in it depends on the world's seed alone (and on a slow GPU on how many are grown by the first picture). They are kept half as fine as they were grown, the distance to the surface in metres,
 // one layer after another in a texture for the towers and one for the tiles (shaders/stock-in.wgsl): 5 MB.
@@ -23,11 +24,7 @@ const KINDS = {
 };
 for (const K of Object.values(KINDS)) { K.left = new Set(K.ids); T[K.tex] = texture(K.n[0], K.n[1], 'r16float', { depth: K.n[2] * K.room, dim: '3d', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT }); }
 export const STOCK_TILES = KINDS.sea.ids;
-// how many shapes it has, how many levels were baked before it had them all (tools/checks.js)
-export const stockStats = { towers: 0, tiles: 0, late: 0 };
-let onFull = () => {}, used = false;
-// fn(): called as the last of it is grown, if far clouds were baked before
-export function setOnStock(fn) { onFull = fn; }
+export const stockStats = { towers: 0, tiles: 0 };   // (how many shapes it has)
 // the towers' orders round the world's middle -> those of them it takes
 export function stockFrom(orders) {
   const near = [...orders].sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, TOWERS), K = KINDS.towers;
@@ -36,9 +33,12 @@ export function stockFrom(orders) {
 }
 // whether it still waits for this one's shape
 export const stockWants = (kind, id) => KINDS[kind].left.has(id);
-// As the far clouds are first baked: with ENOUGH towers it is complete as it is (on a GPU too slow for all of them before the first
-// picture: one more later would change every far tower at once)
-export function stockSettled() { if (used) return; used = true; const { left, have } = KINDS.towers; for (const id of [...left].slice(Math.max(0, ENOUGH - have.length))) left.delete(id); }
+// whether there is enough of it for every cloud to take a shape from: the start waits for that (main.js)
+export const stockReady = () => KINDS.towers.ids.length > 0 && !KINDS.sea.left.size && KINDS.towers.have.length >= Math.min(ENOUGH, KINDS.towers.ids.length);
+// As the first block is baked it is complete as it is (on a GPU too slow for all of its towers before the first
+// picture: one more later would change every tower that took a shape at once)
+let used = false;
+export function stockUsed() { if (!used) { used = true; KINDS.towers.left.clear(); } }
 // a shape grown: into its layer (o: a tower's order)
 export function stock(kind, id, s, o) {
   if (!stockWants(kind, id)) return;
@@ -47,21 +47,21 @@ export function stock(kind, id, s, o) {
   K.left.delete(id);
   K.have.push({ layer, seed: o?.seed, turn: o?.turn, f: s.f, top: s.top, taper: s.taper, size: s.size, floor: s.y0 - (s.deck ?? SEA) }); K.have.sort((a, b) => a.layer - b.layer);
   stockStats.towers = KINDS.towers.have.length; stockStats.tiles = KINDS.sea.have.length;
-  if (used && Object.values(KINDS).every((q) => !q.left.size)) onFull();
 }
-// the tiles, for the far bake: how many there are, room for them and for towers, their box, their floor over the ground
-export const deckOf = () => { const q = KINDS.sea.have; return { size: q[0]?.size ?? [1, 1, 1], floor: q[0]?.floor ?? 0, shapes: [q.length === TILES ? TILES : 0, TILES, 0, TOWERS] }; };
-// The shape a far tower takes, as the far bake reads it (16 floats: shaders/far.wgsl), or null: x and z from the block's corner, its sea's height y0, H
-// its own over it, its seed
+// the tiles, for the bakes: how many there are, room for them and for towers, their box, their floor over the ground (shaders/chunks/deck.wgsl)
+export function deckUniforms(apart) { const q = KINDS.sea.have; return { tDeck: T.deck, deck: [...(q[0]?.size ?? [1, 1, 1]), apart], shapes: [q.length === TILES ? TILES : 0, TILES, 0, TOWERS], deckFloor: q[0]?.floor ?? 0 }; }
+// The shape a tower H m high takes until it has its own (null: there is none, ?nogrid): one of the stock's, by its seed; turned (cos, sin), its box (m; under 0 along x: mirrored),
+// its floor's height over its sea, its top's (m), how much nearer a surface is than the shape has it
 const LIKE = 5;     // (one of so many nearest it in height)
-export function towerShape(x, z, y0, H, seed, out, at) {
-  const { have } = KINDS.towers; if (!have.length) return false;
-  const put = (s, up, wide, turn, side) => out.set([x, y0, z, s.layer, Math.cos(turn), Math.sin(turn), Math.min(up, wide), s.taper, side * s.size[0] * wide, s.size[1] * up, s.size[2] * wide, s.floor * up, s.top * up, 0, 0, 0], at);
-  // (one of the stock's own towers: itself)
-  const own = have.find((q) => q.seed === seed); if (own) { put(own, own.f, own.f, own.turn, 1); return true; }
+export function shapeOf(H, seed) {
+  const { have } = KINDS.towers; if (!have.length) return null;
+  const put = (s, up, wide, turn, side) => ({ layer: s.layer, turned: [Math.cos(turn), Math.sin(turn)], near: Math.min(up, wide), taper: s.taper, box: [side * s.size[0] * wide, s.size[1] * up, s.size[2] * wide], floor: s.floor * up, top: s.top * up });
+  // (one of the stock's own towers, far off: itself)
+  const own = have.find((q) => q.seed === seed); if (own) return put(own, own.f, own.f, own.turn, 1);
   const r = mulberry32((seed ^ 0x2c1b3c6d) >>> 0), off = (q) => Math.abs(Math.log(H / q.top));
   const like = [...have].sort((a, b) => off(a) - off(b) || a.layer - b.layer), s = like[Math.floor(r() * Math.min(LIKE, like.length))];
   const up = clamp(H / s.top, 0.6, 1.7);
-  put(s, up, up ** 0.7 * (0.88 + 0.27 * r()), 2 * Math.PI * r(), r() < 0.5 ? -1 : 1);
-  return true;
+  return put(s, up, up ** 0.7 * (0.88 + 0.27 * r()), 2 * Math.PI * r(), r() < 0.5 ? -1 : 1);
 }
+// where a layer of the towers' lies along their texture's depth: from, over how much
+export const layerAt = (layer) => [layer / TOWERS, 1 / TOWERS];

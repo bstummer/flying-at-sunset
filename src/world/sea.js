@@ -24,15 +24,15 @@ export const seaMiddle = (i, j) => [i * SEA_TILE, j * SEA_TILE], seaCorner = (i,
 export const seaIndex = (v) => Math.floor(v / SEA_TILE + 0.5);
 
 export function seaTile(i, j) {
-  const [x0, z0] = seaCorner(i, j), n = SEA_N, m = n + 2 * A, gi = x0 / SEA_CELL - 1, gj = z0 / SEA_CELL - 1, col = new Float32Array(m * m * 4);
+  const [x0, z0] = seaCorner(i, j), n = SEA_N, m = n + 2 * A, gi = x0 / SEA_CELL - 1, gj = z0 / SEA_CELL - 1, col = new Float32Array(m * m * 2);
   fillColumns(SEA_CELL, 0, gi - A, gj - A, m, m, col);
   const heap = new Float32Array(m * m), once = new Float32Array(n * m), map = new Float32Array(n * n * 3);
-  for (let k = 0; k < m * m; k++) heap[k] = col[4 * k] - col[4 * k + 3];
+  for (let k = 0; k < m * m; k++) heap[k] = col[2 * k] - col[2 * k + 1];
   for (let b = 0; b < m; b++) for (let a = 0; a < n; a++) { let s = 0; for (let k = 0; k <= 2 * A; k++) s += W[k] * heap[b * m + a + k]; once[b * n + a] = s; }
   for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) {
     let s = 0; for (let k = 0; k <= 2 * A; k++) s += W[k] * once[(b + k) * n + a];
     const c = (b + A) * m + a + A, q = 3 * (b * n + a);
-    map[q] = col[4 * c + 3] + KEPT * s; map[q + 1] = heap[c] - KEPT * s; map[q + 2] = restAt((gi + a + 0.5) * SEA_CELL, (gj + b + 0.5) * SEA_CELL);
+    map[q] = col[2 * c + 1] + KEPT * s; map[q + 1] = heap[c] - KEPT * s; map[q + 2] = restAt((gi + a + 0.5) * SEA_CELL, (gj + b + 0.5) * SEA_CELL);
   }
   return map;
 }

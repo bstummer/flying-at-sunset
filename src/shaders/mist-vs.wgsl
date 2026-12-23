@@ -13,16 +13,15 @@ const CELL = 180.0;
   let dist = length(rel);
   let wp = u.camPos + rel;
   let h = wp.y;
-  let C = colAt(wp.xz, 0);
-  let sh = shapeAt(vec3f(wp.x, h, wp.z), 0);
+  let sh = shapeAt(wp, 0);
   var d = sh.x - shellOf(0.0) - lvMargin(0);
   var dens = 0.0;
-  let R = edgeReach(wp, sh.z);
-  if (d <= 0.0) { d = cloudSDF(wp, h, sh, C, 0.0); dens = densityFromSDF(d, wp, 1.0, 32.0, 1.0, R, 1.0); }
+  let R = edgeReach(wp, sh.y);
+  if (d <= 0.0) { d = cloudSDF(wp, sh, 0.0); dens = densityFromSDF(d, wp, 1.0, 32.0, 1.0, R, 1.0); }
   let alpha = saturate(dens * 1.6) * (1.0 - smoothstep(52.0, 84.0, dist)) * smoothstep(4.0, 12.0, dist) * u.strength;
   var col = vec3f(0.0);
   if (alpha > 0.002) {
-    let lp = lightPath(wp, h, d, 0, C, sh.yzw, 0.0, R, 1.0);
+    let lp = lightPath(wp, d, 0, sh.y, 0.0, R, 1.0);
     let sc = sunColorAt(h);
     let tau = sunTau(lp, tsvTau(wp, h));
     let cosT = dot(rel / max(dist, 1e-3), u.sunDir);

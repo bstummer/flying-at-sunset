@@ -11,7 +11,7 @@ import { FOR_SHADERS } from '../src/constants.js';
 
 const SHADERS = join(import.meta.dirname, '..', 'src', 'shaders');
 // (the shader modules import .wgsl files, which only Vite resolves: read, not imported)
-const NOUT = Number(/export const NOUT = (\d+);/.exec(readFileSync(join(SHADERS, 'volumes.js'), 'utf8'))[1]);
+const [NOUT, FAR_OUT] = ['NOUT', 'FAR_OUT'].map((k) => Number(new RegExp(`export const ${k} = (\\d+);`).exec(readFileSync(join(SHADERS, 'volumes.js'), 'utf8'))[1]));
 // the .wgsl files the shader modules export, by name: { FS_TRACE: 'trace.wgsl', ... }
 const ENTRIES = Object.fromEntries(readdirSync(SHADERS).filter((f) => f.endsWith('.js')).flatMap((f) =>
   [...readFileSync(join(SHADERS, f), 'utf8').matchAll(/export \{ default as (\w+) \} from '\.\/([\w-]+\.wgsl)';/g)].map((m) => [m[1], m[2]])));
@@ -52,21 +52,10 @@ test('the constants JS and WGSL share are declared once, by the pipeline (render
   for (const [k, v] of Object.entries(FOR_SHADERS)) assert.ok([v].flat().every(Number.isFinite) && [1, 3, 9].includes([v].flat().length), `${k}: a number, a 3-vector or a 3x3`);
 });
 
-test('the volume bake writes NOUT slices a pass, as render/stream.js hands them over', () => {
-  // (a block's field, then the large billows' first pass, into the scratch volumes: a vec4f a slice)
-  for (const name of ['FS_BAKE', 'FS_BILLOWS']) {
-    const code = resolveWgsl(join(SHADERS, ENTRIES[name]));
-    assert.match(code, new RegExp(`const NOUT = ${NOUT};`), `${name}: its NOUT`);
-    const outputs = [...code.matchAll(/@location\((\d+)\) o\d+: vec4f/g)].map((m) => Number(m[1]));
-    assert.deepEqual(outputs, Array.from({ length: NOUT }, (_, k) => k), `${name}: its outputs`);
-  }
-  // (then into the level: the distances, then the billows' scales)
-  for (const name of ['FS_BILLOWS_OUT']) {
-    const code = resolveWgsl(join(SHADERS, ENTRIES[name]));
-    assert.match(code, new RegExp(`const NOUT = ${NOUT};`), `${name}: its NOUT`);
-    const outputs = [...code.matchAll(/@location\((\d+)\) o\d+: f32/g)].map((m) => Number(m[1]));
-    assert.deepEqual(outputs, Array.from({ length: NOUT }, (_, k) => k), `${name}: its distance outputs`);
-    const scales = [...code.matchAll(/@location\((\d+)\) b\d+: vec2f/g)].map((m) => Number(m[1]));
-    assert.deepEqual(scales, Array.from({ length: NOUT }, (_, k) => NOUT + k), `${name}: its billow-scale outputs`);
+test('a bake writes as many slices a pass as render/stream.js and render/far.js hand it', () => {
+  // (into the scratch: a vec2f a slice; into the near levels the distances, then how lively; into the far ones the distances)
+  for (const [name, n, type] of [['FS_SEA_IN', NOUT, 'vec2f'], ['FS_TOWER_IN', NOUT, 'vec2f'], ['FS_BAKE_OUT', 2 * NOUT, 'f32'], ['FS_MORPH_IN', NOUT, 'f32'], ['FS_MORPH', NOUT, 'f32'], ['FS_FAR', FAR_OUT, 'f32']]) {
+    const outputs = [...resolveWgsl(join(SHADERS, ENTRIES[name])).split('@fragment')[0].matchAll(new RegExp(`@location\\((\\d+)\\) [ol]\\d+: ${type}\\b`, 'g'))].map((m) => Number(m[1]));
+    assert.deepEqual(outputs, Array.from({ length: n }, (_, k) => k), `${name}: its outputs`);
   }
 });

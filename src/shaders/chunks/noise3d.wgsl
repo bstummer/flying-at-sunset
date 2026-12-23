@@ -1,28 +1,5 @@
-// Tileable 3D noise for the detail volume (shaders/textures.js): alligator, Worley, Perlin
+// Tileable 3D noise for the detail volume (shaders/textures.js): Worley, Perlin
 
-// alligator noise on a tileable lattice (chunks/billows.wgsl's, cells a side): in each cell a bump of
-// its own height round a point of its own, falling to nothing a cell away; the highest at p less the
-// second, so bumps stand apart with creases between
-fn alligatorT(p: vec3f, cells: f32, seed: u32) -> f32 {
-  let pc = p * cells;
-  let id = floor(pc);
-  let f = pc - id;
-  var m1 = 0.0;
-  var m2 = 0.0;
-  for (var z = -1; z <= 1; z++) {
-    for (var y = -1; y <= 1; y++) {
-      for (var x = -1; x <= 1; x++) {
-        let o3 = vec3f(f32(x), f32(y), f32(z));
-        let ci = vec3u(mod3(id + o3, vec3f(cells)));
-        let h = hash33(ci + vec3u(seed * 101u, seed * 211u, seed * 307u));
-        let h2 = hash33(ci * 3u + vec3u(seed * 13u + 7u, seed * 5u + 1u, 11u));
-        let w = (0.45 + 0.55 * h2.x) * (1.0 - smoothstep(0.0, 1.0, length(o3 + h - f)));
-        if (w > m1) { m2 = m1; m1 = w; } else if (w > m2) { m2 = w; }
-      }
-    }
-  }
-  return m1 - m2;
-}
 fn worley(p: vec3f, cells: f32, seed: u32) -> f32 {
   let pc = p * cells;
   let id = floor(pc);

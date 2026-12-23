@@ -103,7 +103,7 @@ const SAMPLER_NAMES = Object.keys(SAMPLERS);
 // pipeline binds those its shaders mention.
 const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d',
-  tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tFar: '3d', tStock: '3d', tDeck: '3d', tBs0: '3d', tBs1: '3d', tCol0: '2d', tCol1: '2d', tCol: '2d', tBake: '3d',
+  tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tFar: '3d', tStock: '3d', tDeck: '3d', tLive0: '3d', tLive1: '3d', tMorphA: '3d', tMorphB: '3d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistKept: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
   tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d',
   tGrV: '3d', tGrS: '3d', tGrH: '3d', tGrMap: '2d', oGrow: 'rgba16float', oGrow2: 'rgba16float',
@@ -121,7 +121,7 @@ const texKind = kind => TEX_KINDS[kind] ? ['texture', ...TEX_KINDS[kind]]
 // every storage buffer, by its WGSL name: its WGSL type (structs are declared by the shaders that
 // use them); `uniform`: a shader that only reads it binds it as a uniform buffer (the trace reads
 // the ambient light in its hottest loop)
-const BUFFERS = { bAmb: { type: 'Ambient', uniform: true }, bExpo: { type: 'Exposure', uniform: true }, bProbe: { type: 'Probe' }, bBub: { type: 'array<vec4f>' }, bTsv: { type: 'array<u32>' }, bSunMap: { type: 'array<u32>' },
+const BUFFERS = { bAmb: { type: 'Ambient', uniform: true }, bExpo: { type: 'Exposure', uniform: true }, bProbe: { type: 'Probe' }, bBlock: { type: 'array<vec4f>' }, bMorph: { type: 'array<vec4f>' }, bTsv: { type: 'array<u32>' }, bSunMap: { type: 'array<u32>' },
   bSmTail: { type: 'array<vec2f>' }, bSmSeg: { type: 'array<vec2f>' },
   bLgSig: { type: 'array<f32>' }, bLgBeam: { type: 'array<vec2f>' }, bLgPhi: { type: 'array<vec4f>' }, bLgSrc: { type: 'array<u32>' },
   bGrP: { type: 'array<f32>' }, bGrD: { type: 'array<f32>' }, bGrOut: { type: 'array<u32>' }, bGrAt: { type: 'array<vec4f>' }, bGrTop: { type: 'array<atomic<u32>>' },
@@ -358,7 +358,7 @@ export async function readBuffer(b, n = b.size / 4) {
   return out;
 }
 // the texels of slices [z, z + nz) of a texture as numbers, rows packed
-const TEXEL = { rgba16float: [8, 4, true], r16float: [2, 1, true], rg16float: [4, 2, true], rgba32float: [16, 4, false], r32float: [4, 1, false], rgba8unorm: [4, 4, false], rg8unorm: [2, 2, false] };
+const TEXEL = { rgba16float: [8, 4, true], r16float: [2, 1, true], rg16float: [4, 2, true], rgba32float: [16, 4, false], r32float: [4, 1, false], rgba8unorm: [4, 4, false], rg8unorm: [2, 2, false], r8unorm: [1, 1, false] };
 export async function readTexture(t, z = 0, nz = 1) {
   const [bytes, comps, isHalf] = TEXEL[t.format];
   const row = Math.ceil(t.w * bytes / 256) * 256;

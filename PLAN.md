@@ -16,12 +16,12 @@ it would save a later session real work, in a line or two. Longer accounts go in
 
 - **Shape.** Clouds are a distance field in four nested levels (cells of 64, 256, 320 and 800 m). The towers are grown by a simulation of
   moist air on the GPU, in the background as the bird flies, each its own (`src/world/plans.js`: what feeds one; `src/render/grow.js`: the
-  simulation; `src/render/towers.js`: which, when): coarse within 55 km, its last minutes again on cells of 45 to 70 m within 27 km. One not
-  grown yet is the older group of ellipsoids (`src/world/group.js`). The sea is grown the same way, in tiles 10 km apart
+  simulation; `src/render/towers.js`: which, when): coarse within 55 km, its last minutes again on cells of 45 to 70 m within 27 km. The sea is grown the same way, in tiles 10 km apart
   (`src/world/sea.js`: its ground, which keeps the big relief, and the heaps that rise from it; `src/render/seatiles.js`), out to 44 km. Past
   41 to 43.5 km, out to the horizon, stand some 2,200 towers and 2,000 tiles, too many to grow: each stands where the weather has it, as high as it says, in the
   shape of one of the 12 towers and 9 tiles grown first, turned, mirrored and stretched its own way (`src/render/stock.js`, `src/render/far.js`,
-  `src/world/far.js`). Packed domes in five sizes are added at render time (`cloudSkin`).
+  `src/world/far.js`). So does a cloud nearer by until its own shape is grown (behind the bird, in the first minutes); out of sight it then takes that at once, in
+  sight it goes over in 8 s (`src/render/morph.js`). Nothing is drawn from the old ellipsoids and domes any more. Packed domes in five sizes are added at render time (`cloudSkin`).
 - **Light.** All light but the sun's first scattering comes from a light grid solved around the camera, in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
   formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches.
@@ -43,11 +43,12 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 **What is open in the grown clouds:**
 - **The start** is a wordless gradient until the towers and the sea in sight are grown: 21 s to the first picture on the laptop (3 loading, 13 growing, 4 baking and
   lighting; no more than 13 s of growing on any GPU, then the rest in flight). The close towers' fine ends, 2 s each and grown last, are the largest part.
-  Towers behind the bird follow over the first minute or two; the old shape is swapped at once, seen if one looks there.
+  The clouds behind the bird follow over the first minute or two, in the stock's shapes till then.
 - **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
-- **Memory**: about 370 MB for the simulation's grids, 230 for the near level, 70 for the far ones, 290 for the light, about 70 for the sea's tiles,
+- **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 290 for the light, about 70 for the sea's tiles,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
-- **The flight** knows the old shapes: the rising air is felt round their ellipsoids, whose place, height and girth are about the grown tower's.
+- **The flight** doesn't know the grown shapes: the rising air is felt round the ellipsoids a tower's height is worked out from (`src/world/group.js`; never drawn), whose place, height and
+  girth are about the grown tower's.
 
 The rest, in an order that made sense when written; change it freely.
 
@@ -111,7 +112,7 @@ On light:
 
 On cost:
 - Values carried through the trace's main loop cost every pixel, even in clear air; test with `tools/cost.js`.
-- The trace has 14 of core WebGPU's 16 sampled textures.
+- The trace has 12 of core WebGPU's 16 sampled textures. What no cloud needs any more must go from the shaders: the old shapes' branches and maps cost a fifth of the clouds' time.
 - What the trace costs is mostly memory: reads scattered over a tile larger than the GPU's cache (the domes' tile in one channel in
   place of four, a mip coarser: a third off), a few long rays that hold up all those a GPU takes with them, and the size of its one
   shader (finding the surface belongs in a pass of its own). A finer near level costs it nothing, finer far ones 7% (every far ray reads elsewhere).
@@ -143,13 +144,12 @@ On judging:
 - **Creases** between domes can show as thin dark rings, on the sea at a grazing angle most.
 - **Grain** in a hard turn, where the picture has only just come into the frame (3 to 5% of the pixels at far edges, 1 to 2 in level flight). Near
   clouds' rims are soft in motion. Far clouds, without their crumbly edges, look smooth.
-- **Views to re-pose** (press P in flight): `under`, `entry`, `exit`, `backlit` (now in or at the edge of a cloud); those by the towers' presets chose them
-  by their old shapes.
-- **Bubbles are dropped silently** past 8,192 in a block of the world. The fullest seen has about 6,100, and no test watches it.
+- **Views to re-pose** (press P in flight): `under`, `entry`, `exit`, `backlit` (now in or at the edge of a cloud); those by the towers' presets choose them
+  by the ellipsoids, not by what is grown.
 - **The CPU doesn't know the grown clouds**: the flight's floor comes from the GPU's probe, over the grown sea from it alone; what the CPU
-  answers (`seaTopAt`, `cloudTopAt`: the presets' places, the hard floor) is the old sea of domes.
+  answers (`seaTopAt`, `cloudTopAt`: the presets' places, the hard floor) is the sea's height map with its domes, not what grew from it.
 - **The bird's** edges are crisp polygons that look computer-made when zoomed.
 - **For the author's eyes, in motion**: the held climb (`vClimb`), the rising air (`LIFT`), the exposure in turns and at cloud edges, the camera's lag and the bird's size and place (`CAM_DIST`, `BIRD_LOW`, `CAM_SIDE`).
-- **Devices measured**: the NVIDIA laptop at the author's 4K window (60 fps, 0.13 to 0.14 of a canvas of 3053×1474, at the start the
-  least it may be; the GPU at 12 of 12.5 ms and 2.5 for growing: nothing to spare). In November, before the new clouds: a desktop in Firefox (60 fps at 2173×1058) and a mid-range Mali phone.
+- **Devices measured**: the NVIDIA laptop at the author's 4K window (60 fps, 0.16 of a canvas of 3053×1474 in the median of
+  the first minute; the GPU at 12 of 12.5 ms and 2.5 for growing). In November, before the new clouds: a desktop in Firefox (60 fps at 2173×1058) and a mid-range Mali phone.
   Never Safari.

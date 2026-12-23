@@ -1,21 +1,16 @@
-// The world for the GPU: the column data and the bubbles of a block of a clipmap level
-// (render/stream.js asks for them through the world's worker)
+// The sea of clouds as a height map: its level, and its surface with the heaps small convection piles on it, which the simulation grows
+// the sea from (world/sea.js) and the far clouds stand on (world/far.js)
 //
-// fillColumns: RGBA per column: R the sea's surface with its domes (a smooth max; every dome, those
+// fillColumns: two numbers a column: the sea's surface with its domes (a smooth max; every dome, those
 // small for the cells widened and lowered so their volume stays; then slope-limited to 2.2 cells
-// of rise per cell, which the volumes can hold), G the billow strength (raised under and around
-// big bubbles, where air rises vigorously), B the small billows' strength, A the sea's level
-// without heaps.
-// gatherBubbles: a block's bubbles as the bake reads them, 12 floats each (none smaller than minBR).
+// of rise per cell), and the sea's level without them.
 
-import { smoothstep } from '../math.js';
 import { columnFields } from './air.js';
 import { domeBlend, domeProfile, smaxJS } from './shapes.js';
-import { forEachDome, forEachSys } from './cells.js';
-import { towerId } from './queries.js';
+import { forEachDome } from './cells.js';
 
-// Column data of a block of one clipmap level (cells of size `cell`, global cell indices gi0.., gj0..):
-// RGBA = sea surface with heaps, billow strength, fine billows, sea level without heaps.
+// a block of columns (cells of size `cell`, global cell indices gi0.., gj0..); lod 0..2: the coarser, the fewer of the sea's small
+// mounds, and at 2 the domes come from the cells grown coarse
 const APRON = 4;
 const _fc = {};
 export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
@@ -27,7 +22,7 @@ export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
     columnFields((g0i + i + 0.5) * cell, (g0j + j + 0.5) * cell, lod, _fc);
     hs[j * mi + i] = _fc.hb;
     const ci = i - A, cj = j - A;
-    if (ci >= 0 && cj >= 0 && ci < ni && cj < nj) { const p = (cj * ni + ci) * 4; out[p + 1] = _fc.amp; out[p + 2] = _fc.fine; out[p + 3] = _fc.hb; }
+    if (ci >= 0 && cj >= 0 && ci < ni && cj < nj) out[(cj * ni + ci) * 2 + 1] = _fc.hb;
   }
   const x0 = g0i * cell, z0 = g0j * cell, x1 = (g0i + mi) * cell, z1 = (g0j + mj) * cell;
   // heaps: on coarse cells small domes are widened and lowered (their volume stays; at lod 2, the
@@ -65,41 +60,5 @@ export function fillColumns(cell, lod, gi0, gj0, ni, nj, out) {
       hs[p] = Math.max(hs[p], Math.max(hs[p + 1], hs[p + mi]) - st, Math.max(hs[p + mi + 1], hs[p + mi - 1]) - sd);
     }
   }
-  // where air rises vigorously (under and around the big bubbles) the billows boil up stronger
-  const bx0 = gi0 * cell, bz0 = gj0 * cell, bx1 = (gi0 + ni) * cell, bz1 = (gj0 + nj) * cell;
-  forEachSys(bx0, bz0, bx1, bz1, c => {
-    for (const b of c.bub) {
-      if (b.br < 500) continue;
-      const R = 1.8 * b.rh;
-      if (b.x + R < bx0 || b.x - R > bx1 || b.z + R < bz0 || b.z - R > bz1) continue;
-      const i0 = Math.max(0, Math.floor((b.x - R - bx0) / cell)), i1 = Math.min(ni - 1, Math.floor((b.x + R - bx0) / cell));
-      const j0 = Math.max(0, Math.floor((b.z - R - bz0) / cell)), j1 = Math.min(nj - 1, Math.floor((b.z + R - bz0) / cell));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const d = Math.hypot((gi0 + i + 0.5) * cell - b.x, (gj0 + j + 0.5) * cell - b.z);
-        if (d < R) { const p = (j * ni + i) * 4 + 1; out[p] = Math.max(out[p], 1.45 * (1 - smoothstep(0.9 * b.rh, R, d))); }
-      }
-    }
-  }, coarse);
-  for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) out[(j * ni + i) * 4] = Math.max(hs[(j + A) * mi + i + A], 650);
-}
-// all bubbles near a box, positions relative to (ox, oz), written as the bake shader reads them (12
-// floats each: centre & horizontal radius; radii up / down, stretch, angle; union smoothness,
-// bounding radius, billow scale, billow liveliness). Bubbles smaller than minBR
-// are left out (own: takes whose they are, runs of { id: their tower's, n }).
-export function gatherBubbles(x0, z0, x1, z1, pad, minBR, ox, oz, out, max, own = null) {
-  let n = 0;
-  forEachSys(x0 - pad, z0 - pad, x1 + pad, z1 + pad, c => {
-    for (const b of c.bub) {
-      if (n >= max || b.br < minBR) continue;
-      const e = b.br + pad;
-      if (b.x + e < x0 || b.x - e > x1 || b.z + e < z0 || b.z - e > z1) continue;
-      const q = n * 12;
-      out[q] = b.x - ox; out[q + 1] = b.y; out[q + 2] = b.z - oz; out[q + 3] = b.rh;
-      out[q + 4] = b.ryU; out[q + 5] = b.ryD; out[q + 6] = b.an; out[q + 7] = b.ang;
-      if (own) { const id = towerId(b.cell); if (own.at(-1)?.id === id) own.at(-1).n++; else own.push({ id, n: 1 }); }
-      out[q + 8] = b.k; out[q + 9] = b.br; out[q + 10] = b.bs; out[q + 11] = b.act;
-      n++;
-    }
-  });
-  return n;
+  for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) out[(j * ni + i) * 2] = Math.max(hs[(j + A) * mi + i + A], 650);
 }

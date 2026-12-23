@@ -20,7 +20,7 @@ fn sdfAt(p: vec3f) -> f32 {
   if (dm < -520.0) { return dm; }
   let top = shellOf(smLod()) + lvMargin(l);
   if (dm > top + 80.0) { return dm - top; }
-  return cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), colAt(p.xz, l), smLod());
+  return cloudSDF(p, vec3f(dm, liveAt(p, l), f32(l)), smLod());
 }
 // ray j of column i at k texels along it (render space)
 fn rayAt(i: i32, j: i32, k: f32) -> vec3f {

@@ -9,7 +9,7 @@ import { buffer, CANVAS_FORMAT, compute, dispatch, flush, mipLevel, pass, pipeli
 import { sunColorAt } from './sun.js';
 import { CS_AMBIENT, FS_MULTISCAT, FS_SKYVIEW, FS_TRANSMITTANCE, U_AMBIENT, U_SKYVIEW } from '../shaders/sky.js';
 import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
-import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FS_BAKE, FS_BILLOWS, FAR_OUT, FS_BILLOWS_OUT, FS_FAR, FS_SEA_IN, FS_STOCK, FS_TOWER_IN, NOUT, U_BAKE, U_BILLOWS, U_FAR, U_SEA_IN, U_STOCK, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV } from '../shaders/volumes.js';
+import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FAR_OUT, FS_BAKE_OUT, FS_FAR, FS_MORPH, FS_MORPH_IN, FS_SEA_IN, FS_STOCK, FS_TOWER_IN, NOUT, U_BAKE_OUT, U_FAR, U_MORPH, U_SEA_IN, U_STOCK, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV, VS_MORPH } from '../shaders/volumes.js';
 import { CS_FIND, CS_FIND_TILES, FS_TRACE, U_TRACE } from '../shaders/trace.js';
 import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
 import { FS_TAAU, U_TAAU } from '../shaders/taau.js';
@@ -49,14 +49,13 @@ export const P = {
   lgDeck: compute('light deck', { cs: CS_LGDECK, uniforms: U_LIGHTSOLVE, writes: ['bLgSky'] }),
   lgSource: compute('light source', { cs: CS_LGSOURCE, uniforms: U_LIGHTSOLVE, writes: ['bLgSrc'] }),
   lgGather: compute('light gather', { cs: CS_LGGATHER, uniforms: U_LIGHTSOLVE, writes: ['bLgGat'] }),
-  bake: pipeline('bake', { fs: FS_BAKE, uniforms: U_BAKE, targets: Array(NOUT).fill(F16) }),
-  billows: pipeline('billows', { fs: FS_BILLOWS, uniforms: U_BILLOWS, targets: Array(NOUT).fill(F16) }),
-  billows2: pipeline('billows, second', { fs: FS_BILLOWS, uniforms: U_BILLOWS, targets: Array(NOUT).fill(F16), constants: { SECOND: 1 } }),
-  towerIn: pipeline('tower in', { fs: FS_TOWER_IN, uniforms: U_TOWER_IN, targets: Array(NOUT).fill(F16) }),
-  seaIn: pipeline('sea in', { fs: FS_SEA_IN, uniforms: U_SEA_IN, targets: Array(NOUT).fill(F16) }),
+  seaIn: pipeline('sea in', { fs: FS_SEA_IN, uniforms: U_SEA_IN, targets: Array(NOUT).fill('rg16float') }),
+  towerIn: pipeline('tower in', { fs: FS_TOWER_IN, uniforms: U_TOWER_IN, targets: Array(NOUT).fill('rg16float') }),
+  bakeOut: pipeline('bake out', { fs: FS_BAKE_OUT, uniforms: U_BAKE_OUT, targets: [...Array(NOUT).fill('r16float'), ...Array(NOUT).fill('r8unorm')] }),
+  morphIn: pipeline('morph in', { fs: FS_MORPH_IN, uniforms: U_BAKE_OUT, targets: Array(NOUT).fill('r16float') }),
+  morph: pipeline('morph', { vs: VS_MORPH, fs: FS_MORPH, uniforms: U_MORPH, targets: Array(NOUT).fill('r16float'), topology: 'triangle-strip' }),
   far: pipeline('far bake', { fs: FS_FAR, uniforms: U_FAR, targets: Array(FAR_OUT).fill('r16float') }),
   stockIn: pipeline('stock in', { fs: FS_STOCK, uniforms: U_STOCK, targets: Array(4).fill('r16float') }),
-  billowsOut: pipeline('billows out', { fs: FS_BILLOWS_OUT, uniforms: U_BILLOWS, targets: [...Array(NOUT).fill('r16float'), ...Array(NOUT).fill('rg8unorm')] }),
   findTiles: compute('find tiles', { cs: CS_FIND_TILES, uniforms: U_TRACE, writes: ['bTile'] }),
   find: compute('find', { cs: CS_FIND, uniforms: U_TRACE, writes: ['bHit'] }),
   trace: pipeline('trace', { fs: FS_TRACE, constants: { DBG: params.dbg ? 1 : 0 }, uniforms: U_TRACE, targets: [F16, F16] }),

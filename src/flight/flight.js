@@ -8,8 +8,8 @@
 // cloud tops to the start's height in half a minute). Near a living tower the air rises
 // (world/queries.js, liftAt): along its flank the bird is carried up past its head in a few
 // minutes. It can't crash: a soft lift as it sinks into the sea of clouds (by the probe's distance
-// to the real billows, or while they are not grown by the sea's top, world/queries.js, if that says it is deeper) and a hard
-// floor under the sea's top; heaps piled high and the towers can be flown through. Ceiling
+// to it; until the first reading by the sea's height map, world/queries.js) and a hard
+// floor under the map's top; heaps piled high and the towers can be flown through. Ceiling
 // 11.5 km.
 //
 // updateFlight(b, dt, time, steer, probe) moves bird b on by dt seconds: steer { sx, sy } in -1..1
@@ -41,12 +41,9 @@ export function updateFlight(b, dt, time, steer, probe) {
   if (climbAuth < 1) gammaT = Math.min(gammaT, lerp(-0.16, gammaT, climbAuth));
   // keep the bird skimming the cloud tops: a gentle lift as it sinks into the sea of clouds.
   // The GPU probe reports the distance to the real billowy surface (heaps piled high excluded,
-  // those you may fly through); the floor height map is the fallback and the hard limit.
-  const seaTop = seaTopAt(b.pos[0], b.pos[2]);
-  // (over the grown sea the probe alone: the map knows the old heaps, not where the grown ones stand)
-  const grown = Boolean(probe && probe[5]);
-  let depth = seaTop - 60 - b.pos[1];
-  if (probe && isFinite(probe[4])) depth = grown ? 40 - probe[4] : Math.max(depth, 40 - probe[4]);
+  // those you may fly through); the height map, which knows about where its heaps stand, is the fallback and the hard limit.
+  const seaTop = seaTopAt(b.pos[0], b.pos[2]), seen = Boolean(probe && isFinite(probe[3]));
+  const depth = seen ? 40 - probe[3] : seaTop - 60 - b.pos[1];
   if (depth > -140) {
     const k = smoothstep(-140, 140, depth);
     gammaT = Math.max(gammaT, lerp(-0.32, 0.3, k));
@@ -82,7 +79,7 @@ export function updateFlight(b, dt, time, steer, probe) {
   b.lift = liftAt(b.pos[0], b.pos[1], b.pos[2]);
   b.pos[1] += b.lift * dt;
   // hard floor, never deep into the sea
-  const hardFloor = seaTop - (grown ? 330 : 170);
+  const hardFloor = seaTop - (seen ? 330 : 170);
   if (b.pos[1] < hardFloor) { b.pos[1] = lerp(b.pos[1], hardFloor, 1 - Math.exp(-6 * dt)); b.gamma = Math.max(b.gamma, 0); }
   // orientation
   const pitch = b.gamma + b.aoa;

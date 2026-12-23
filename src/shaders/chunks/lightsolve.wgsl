@@ -17,8 +17,8 @@
 const LG_THR = 1e-3;        // the least extinction of a cell solved as cloud (1/m)
 // the skin's detail a cell's extinction is taken at (a footprint of 16 m, cloudSDF's lod: the domes from 36 m on)
 const LG_LOD = 0.3;
-// how far in from the large shapes' surface the skin's surface lies at most (m: the domes drawn in by their mean, the
-// fine billows), the medium's ramp to its full density and the field's error past it: deeper, a cell is all cloud
+// how far in from the large shapes' surface the skin's surface lies at most (m: the domes drawn in by their mean),
+// the medium's ramp to its full density and the field's error past it: deeper, a cell is all cloud
 const LG_IN = 470.0;
 const PI4 = 12.566371;
 

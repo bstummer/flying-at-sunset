@@ -1,6 +1,5 @@
 // Static textures, generated once (render/setup.js): the noise volumes (the skin's packed domes, four
-// seeds, their rows bent; the detail: Worley and Perlin noise, and the fine billows' alligator
-// noise), the cirrus and the two high layers (tileable value-noise fbm, chunks/vnoise.wgsl), the
+// seeds, their rows bent; the detail: Worley and Perlin noise), the cirrus and the two high layers (tileable value-noise fbm, chunks/vnoise.wgsl), the
 // layers with mip levels
 
 // the noise volumes, each written whole by one compute dispatch (cells: lattice cells per tile of

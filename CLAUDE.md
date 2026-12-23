@@ -105,10 +105,10 @@ What the author keeps coming back to (what the result should be; how to get ther
 | `npm run build` | `dist/index.html`. Fails on any other output, or a module from outside `src/`. |
 | `npm run check` | `tools/check-build.js`: one self-contained file within the size budget, and the `src/` lint. |
 | `npm run shot -- [args]` | Builds, then `tools/screenshot.js`: a PNG per view of `tools/views.js`, `contact-sheet.png` and `info.json` in `screenshots/<label>/`, and per view its measurements in `<label>/<view>/` (`tools/measure.js`): `banding.png` and the share of the frame in visible bands, zoomed `crop-*.png`, `shimmer.png` and the share that flickers while nothing moves, `grain.png` and the share where the flight (the motion strip's frames) differs from itself rendered with other jitter (the grain the history can't average in motion, over the frame and each crop), `motion.png` (the flight on from the still, a strip of frames) and the share of pixels that change along it; the still's tone (the share under luma 96 and over 200, the colour of its darkest third and its brightest tenth) and each crop's texture (its contrast octave by octave). Measurements past their limits warn (the tone, the texture and the motion have none yet: they guard, from rows the author has approved). Fails on any console, page or WebGPU error, network request or timeout. |
-| `npm run verify` | test + build + check + shot with `--checks` (`tools/checks.js`: streaming, the domes kept ahead of the bird at top speed, flight, steering, captures that repeat byte for byte, running out of GPU memory, the baked volumes, the light grid, pointer and keys, errors the tools must hear, what a visitor sees, the benchmark). Args after `--` go to the capture (`npm run verify -- --size 640x360`). On the NVIDIA laptop the views take ~13 min, the checks some minutes more. **The definition-of-done command.** |
+| `npm run verify` | test + build + check + shot with `--checks` (`tools/checks.js`: streaming, the domes kept ahead of the bird at top speed, turning around while the clouds behind it are still growing, flight, steering, captures that repeat byte for byte, running out of GPU memory, the baked volumes, the light grid, pointer and keys, errors the tools must hear, what a visitor sees, the benchmark). Args after `--` go to the capture (`npm run verify -- --size 640x360`). On the NVIDIA laptop the views take ~13 min, the checks some minutes more. **The definition-of-done command.** |
 | `npm run verify:ci` | What CI runs, without a GPU: test + build + check, then the `start` view alone on SwiftShader (320×180, 8 frames, no measurements) without the light grid (`?nogrid`, §7): the page starts, every shader compiles, a frame is drawn, no error or network request. Not the light, the other views or the checks: those are `npm run verify`'s. ~4 min on 4 threads (`node tools/linux.js npm run verify:ci` on Windows and macOS). |
 | `node tools/screenshot.js --compare A B [--views a,b]` | Before/after sheet `screenshots/compare/A_vs_B.png` with a diff column, per view how many pixels differ and how the measurements changed, and for each view that changed `compare/A_vs_B/<view>.png`: A, B and the diff at full size, then the view's crops zoomed. |
-| `node tools/checks.js [names]` | The behaviour checks alone (`streaming top-speed flight steering reproducible out-of-memory volumes light pointer-and-keys errors player benchmark`), writing into `screenshots/checks/`. |
+| `node tools/checks.js [names]` | The behaviour checks alone (`streaming top-speed turn-around flight steering reproducible out-of-memory volumes light pointer-and-keys errors player benchmark`), writing into `screenshots/checks/`. |
 | `node tools/cost.js [--against HEAD] [--views a,b] [--frames 200] [--rounds 3]` | What a change costs the GPU: the working tree's build against another commit's (built in a temporary git worktree), interleaved A B B A A B, a view at a time, with `?cpuprof`; per view and pass the totals, the change and each side's spread (a change within it is noise), every run in `screenshots/cost/<label>.json`. After committing a change, `--against HEAD~1`. About 6 minutes for the six default views on a desktop GPU. The same build against itself reads the trace within 0–2%: a change past ~3% is real (`world` and `sunmap` swing far more: the first frame's bakes). |
 | `node tools/flights.js [--label L]`, `--compare A B` | The scripted flights' logs (15 s each, from the start and diving into the cloud tops; and `reach`, 6 minutes from the start up the first tower in its rising air: when the air is felt, how high it carries the bird) into `screenshots/flights/<label>.json`; compare says per flight "identical" or where they part and by how much. About 1.5 min. |
 | `node tools/survey.js [--label L] [--towers 8] [--seed 3]`, `--poses A`, `--query Q` | An unpicked sample of the world's towers, rendered: the towers nearest the start, each from two sides (sun behind, and against the light), into `screenshots/survey/<label>/` (`NN-k.png`, `sheet-K.png`, `poses.json`); `--poses A` renders survey A's cameras and weather again (another build, or a changed world: view for view); `--query` adds URL parameters to every view (§7). The tower presets choose sunlit towers in clear sight and flatter the generator: a change to the world's shapes is judged here. About 20 s a tower. |
@@ -145,11 +145,9 @@ press P there and paste it.
 The world in Node (`tools/world/`, no browser; `QS="seed=3"` for another world, `WSRC=dir` for another
 checkout's `src/world`): `stats.js` (the sea, towers by size and how flat their tops, how top-heavy
 (a tower's widest section up top against its narrowest in the middle: a mushroom) and how far
-leaning (`shape.js`, which the tests share), the bubble load), `map.js`, `preview.js`
+leaning (`shape.js`, which the tests share)), `map.js`, `preview.js`
 (a CPU sphere-traced view of the large shapes in seconds), `catalog.js` (side views of the biggest
-towers, for silhouettes), `pose.js` (a camera pose looking at a point, for `?pose=`), `levels.js` (how far
-the two finer clipmap levels' shapes disagree over boxes until they are grown: the top surface, the heaps, the towers' peaks; each
-level baked on the CPU as the GPU bakes it). Images go to `screenshots/world/`.
+towers, for silhouettes), `pose.js` (a camera pose looking at a point, for `?pose=`), Images go to `screenshots/world/`.
 
 **Cloud sessions** run in Linux with no GPU and no display: run `npm ci`, then once per machine
 `npx playwright install-deps chromium` (needs root). Captures fall back to SwiftShader, where the light
@@ -216,7 +214,7 @@ For every change that can affect pixels:
 - The world generator runs in Node exactly as in the page (`tools/world/load.js` imports `src/world/`
   and what it imports), and `tests/world.test.js` holds it to: the recorded fingerprint (a change to
   the world must be deliberate), independence from the order places are asked for (what streaming
-  relies on), and invariants of properties over seeds 1–20 (sound column data for the GPU, towers
+  relies on), and invariants of properties over seeds 1–20 (a sound height map of the sea, towers
   under the trace's ceiling, a first tower ahead of the start: the spawn draw, and towers that
   stand on their feet: none top-heavy, none leaning off its foot, `tools/world/shape.js`).
 - Invariants are properties, not specific numbers, and each seed's world runs in a worker thread of its
@@ -257,8 +255,8 @@ PLAN.md               where the piece stands, what comes next, the lessons worth
 archive/              the plan's full log until 2026-12-22 (what was tried, with numbers): to search, not to read first
 src/
   main.js             the start, the main loop (frameStep), the steering hint, a lost device, window.__debug
-  worker.js           the world's worker: src/world/ off the page's thread (the spawn draw, column data, bubbles, the
-                      domes and rising air around the bird, ?preset's place), bundled into the page as a string
+  worker.js           the world's worker: src/world/ off the page's thread (the spawn draw, what stands under a block of the
+                      volumes, where towers stand, the domes and rising air around the bird, ?preset's place), bundled into the page as a string
                       and started from a blob: URL
   math.js constants.js  the small math kit; the sun (7° up, toward −Z) and its light's colour, the wind, the noise tiles and the detail volume's turn, the render origin, the ceiling, the clouds' medium, the clipmap levels' grids, the atmosphere
   core/               the page around the piece: every URL parameter (params.js, §7), its elements, the note,
@@ -268,11 +266,12 @@ src/
   flight/             the glider (flight.js, needs only the world), the chase camera (camera.js; the start's heading
                       and the bird's place in the frame by the screen's shape), where the bird starts (presets.js: the test views, ?preset, ?pose)
   world/              the CPU world generator: the air, thermals, cells (and the spawn draw: where the weather lies
-                      against the start), what the simulation grows a tower and a tile of the sea from (plans.js, sea.js), what stands past 41 km (far.js), the towers' turrets
-                      where none is grown yet (group.js), shapes, what the GPU and the flight get. No DOM, no GPU
+                      against the start), what the simulation grows a tower and a tile of the sea from (plans.js, sea.js), the ground under a block and what stands past 41 km (far.js), how high a tower
+                      stands and where its air rises (group.js), shapes, what the GPU and the flight get. No DOM, no GPU
   render/             WebGPU: the device and pipelines (gpu.js), static resources (setup.js), streamed volumes (stream.js),
                       the towers and the sea's tiles: which are grown, when (towers.js, seatiles.js), and the simulation of moist air
-                      that grows them (grow.js), the clouds past 41 km (far.js) and the stock of grown shapes they take (stock.js),
+                      that grows them (grow.js), the clouds past 41 km (far.js), the stock of grown shapes that those take, and any other until its own is
+                      grown (stock.js), and its going over to that in the bird's sight (morph.js),
                       the sun map (sunmap.js; its grid, sungrid.js), the light grid (lightgrid.js: the clouds' light, solved
                       on cells around the camera), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
                       (frame.js), dynamic resolution
@@ -311,7 +310,7 @@ The tools rely on these; keep them, or change the tools with them.
   never reloads). `&live`: input is read as normally (the steering checks).
   `&log`: a per-frame flight log in `window.__log` (t, x, alt, z, speed, bank, flight-path angle γ, yaw
   (angles in degrees), sea top, the probe's distance to the cloud at the bird, camera roll, fov, the
-  rising air, the probe's distance to the sea's billows the floor keeps). `&script=dive|climb|turn|weave|divedeep|holddive|reach`: scripted input
+  rising air, the probe's distance to the sea of clouds the floor keeps). `&script=dive|climb|turn|weave|divedeep|holddive|reach`: scripted input
   (`src/core/capture.js`). The start's heading follows the canvas's shape (`flight/camera.js`). `&freeze`: no
   flight. `&preset=...` (the table below), `&pose=x,y,z,yaw,pitch,bank[,speed]`: where the bird is (metres, the
   height absolute; radians, yaw 0 toward the sun (−Z), pitch the flight-path angle; m/s); the chase camera
@@ -325,7 +324,7 @@ The tools rely on these; keep them, or change the tools with them.
   and 2). `window.__BENCH__` = `{ done, summary, legs }` once it ends; `#bench` holds the summary.
 - Globals: `window.__done`, `__error` (also shown in `#note`), `__frame`, `__png`, `__frames`, `__gpu` (with
   `?cpuprof`: per-pass GPU times summed over the run), `__log`, `__debug` (`bird`, `cam`, `R`,
-  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `LIGHT_BAKES` and `lightJob()` (the bake in flight), `worldStats`, `patchStats` (the domes around the bird: core/world.js), `towerStats`, `seaStats`, `stockStats` (the shapes the far clouds take), `seaLacks()` (the sea's tiles in sight not grown yet), `device`, `T`,
+  `seaTopAt`, `cloudTopAt`, `towersNear`, `input`, `DR`, `LEVELS`, `TSVL`, `SUNMAPS`, `LIGHT`, `LIGHT_BAKES` and `lightJob()` (the bake in flight), `worldStats`, `patchStats` (the domes around the bird: core/world.js), `towerStats`, `seaStats`, `stockStats` (the shapes lent to clouds without their own), `morph` and `morphStats` (those going over), `seaLacks()` (the sea's tiles in sight not grown yet), `device`, `T`,
   `readTexture(texture, z, nz)`, `probe()`), `__BENCH__`. Elements: `#view` (the canvas, class `on`
   once shown), `#hint` (class `on`), `#touch`, `#note`, `#stats`, `#bench`.
 - Out-of-memory error scopes open in two places only (the out-of-memory check counts on it): `render/gpu.js`,

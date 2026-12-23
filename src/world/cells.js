@@ -161,7 +161,7 @@ function boxGrid(list) {
   return (b, fn) => { call++; span(b, k => { for (const j of cells.get(k) ?? []) if (stamp[j] !== call) { stamp[j] = call; fn(j); } }); };
 }
 // drop the bubbles (of out[from..]) that lie wholly inside the others (a turret on the side
-// another body covers): nothing of them shows, and the bakes loop over every one
+// another body covers): they tell nothing, and all that asks for a tower's loops over every one
 const DIRS = [];
 for (let i = 0; i < 20; i++) { const y = 1 - (i + 0.5) / 10, r = Math.sqrt(1 - y * y), a = i * 2.39996; DIRS.push([Math.cos(a) * r, y, Math.sin(a) * r]); }
 function dropBuried(out, from) {

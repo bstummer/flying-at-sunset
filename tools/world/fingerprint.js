@@ -45,29 +45,25 @@ export function fingerprint(W) {
       air.push(A.I, A.zs, A.ceil, A.moist, A.ux, A.uz, A.cap, A.dry, A.bmax, A.el);
       for (const lod of [0, 1, 2]) {
         W.columnFields(x, z, lod, o);
-        col.push(o.hb, o.amp, o.fine, o.rest);
+        col.push(o.hb, o.rest);
       }
     }
     parts.air = summary(air);
     parts.columnFields = summary(col);
   }
-  // column blocks and bubble blocks, near the start and in the restless air off to the right of
-  // the sun where the towers stand
-  for (const L of W.CLIP_LEVELS.filter((q) => !q.far)) {
-    const chunk = CHUNK;
-    const cols = [], bubs = [];
-    const blocks = L.lod === 0 ? [[-32, -32], [0, -64], [112, -192], [176, -224]] : [[-64, -64], [0, -64], [64, -128], [128, -64]];
-    for (const [gi, gj] of blocks) {
-      const out = new Float32Array(chunk * chunk * 4);
-      W.fillColumns(L.cell, L.lod, gi, gj, chunk, chunk, out);
-      cols.push(...out);
-      const bub = new Float32Array(4096 * 12), ox = gi * L.cell, oz = gj * L.cell;
-      const n = W.gatherBubbles(ox, oz, ox + chunk * L.cell, oz + chunk * L.cell, L.maxD + 300, L.minBR, ox, oz, bub, 4096);
-      bubs.push(n);
-      for (let k = 0; k < n * 12; k++) bubs.push(bub[k]);
+  // the sea's height map, what the simulation grows its tiles from, and what the towers' heights come from (world/group.js), near the start and in the restless air off to the
+  // right of the sun where the towers stand
+  {
+    const cols = [], tiles = [], bubs = [];
+    for (const [i, j] of [[-1, -1], [0, -2], [2, -4], [4, -2]]) {
+      const out = new Float32Array(CHUNK * CHUNK * 2);
+      W.fillColumns(W.SEA_CELL, 0, 32 * i, 32 * j, CHUNK, CHUNK, out);
+      cols.push(...out); tiles.push(...W.seaTile(i, j));
+      W.forEachSys(i * 8192, j * 8192, (i + 1) * 8192, (j + 1) * 8192, (c) => { for (const b of c.bub) bubs.push(b.x, b.y, b.z, b.rh, b.ryU, b.ryD, b.an, b.ang, b.k); });
     }
-    parts[`columns L${L.lod}`] = summary(cols);
-    parts[`bubbles L${L.lod}`] = summary(bubs);
+    parts.columns = summary(cols);
+    parts.sea = summary(tiles);
+    parts.bubbles = summary(bubs);
   }
   // the far levels' blocks
   for (const [k, L] of W.CLIP_LEVELS.filter((q) => q.far).entries()) {

@@ -16,11 +16,12 @@ import { busy as worldBusy, keepPatch, patchAt, patchStats, started } from './co
 import { device, gpuBytes, gpuState, keptFailed, pipelinesReady, flush, readBuffer, readTexture } from './render/gpu.js';
 import { cloudTopAt, seaTopAt, towersNear } from './world/queries.js';
 import { generateStatic, T } from './render/setup.js';
-import { LEVELS, shiftWorld, TSVL, worldStats } from './render/stream.js';
+import { LEVELS, morph, shiftWorld, TSVL, worldStats } from './render/stream.js';
 import { growTowers, keepTowers, towersOut, towerStats } from './render/towers.js';
 import { growReady, growStats } from './render/grow.js';
 import { seaLacks, seaStats } from './render/seatiles.js';
-import { stockStats } from './render/stock.js';
+import { stockReady, stockStats } from './render/stock.js';
+import { morphStats } from './render/morph.js';
 import { SUNMAPS } from './render/sunmap.js';
 import { LIGHT, LIGHT_BAKES, lightJob } from './render/lightgrid.js';
 import { R, resize, screenAspect } from './render/targets.js';
@@ -56,12 +57,12 @@ function loop(now) {
 }
 let held = false, dtMs = 0, dtStep = 0;   // held: a frame that waits for its world; dtStep: the last step (s)
 // The towers in sight, grown (render/towers.js) as fast as the GPU goes: before the first frame, on a slow one for START_MOST
-// at most (the rest while the bird flies), and before each of the tests', as on a GPU that keeps up
+// at most, or until there is a stock for the others to take their shapes from (render/stock.js; the rest while the bird flies), and before each of the tests', as on a GPU that keeps up
 const START_MOST = 13000;   // ms
 const sleep = ms => new Promise(done => { setTimeout(done, ms); });
 async function growAll() {
   const t0 = performance.now();
-  while (towersOut() && (TEST || performance.now() - t0 < START_MOST)) {
+  while (towersOut() && (TEST || !stockReady() || performance.now() - t0 < START_MOST)) {
     keepTowers(bird_.pos[0], bird_.pos[2], bird_.yaw);
     growTowers(30, true);
     flush();
@@ -138,7 +139,7 @@ device.lost.then(async info => {
 });
 document.addEventListener('visibilitychange', () => { last = -1; });
 window.__debug = {
-  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, towerStats, seaStats, stockStats, seaLacks, growStats, device, T, readTexture,
+  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, towerStats, seaStats, stockStats, morph, morphStats, seaLacks, growStats, device, T, readTexture,
   // (struct Probe, each field its vec4f; struct Ambient and struct Exposure, chunks/ambient.wgsl and exposure.wgsl)
   probe: async () => {
     const b = Array.from(await readBuffer(T.probe)), a = Array.from(await readBuffer(T.amb));

@@ -26,7 +26,7 @@
     let dm = mixedIn(dl, wp, lv, w);
     let shell = shellMixed(lv, lod, w);
     var rad = dm - 0.45 * shell;
-    if (dm <= 1.5 * shell) { gAir = true; rad = 0.9 * cloudAt(wp, h, vec4f(dl, billowAt(wp, lv)), colAt(wp.xz, lv), lod, w); }
+    if (dm <= 1.5 * shell) { gAir = true; rad = 0.9 * cloudAt(wp, vec3f(dl, liveAt(wp, lv), f32(lv)), lod, w); }
     let free = rad - cone * t;
     if (free < 0.25 * cone * t + 4.0) { break; }
     clear = t;

@@ -12,24 +12,23 @@
 // turrets of different heights over a broad low body, as a cumulus is built.
 // air.js the air and the sea of clouds · thermals.js rising bubbles and what becomes of them ·
 // cells.js convective cells · group.js a tower's turrets · shapes.js domes and bubbles · noise.js
-// the seed and the noise · queries.js what the flight and the test views ask · columns.js what
-// the GPU gets
+// the seed and the noise · queries.js what the flight and the test views ask · columns.js the
+// sea as a height map · plans.js, sea.js, far.js what the simulation and the bakes on the GPU get
 //
 // This module: the slow fields of the air (fbm, some domain-warped by warpOf).
 // - restAt: restlessness I, calm (0) .. ready to boil up into storms (1): broad patches and long
 //   winding bands; REST_O shifts the field (the spawn draw, cells.js).
 // - columnFields: the sea of clouds without its heaps: its level hb (swells, hills, narrow deep
-//   valleys and rolling billow mounds, higher and rougher where the air is restless), and for the
-//   shaders the billow strength amp (about 1: the sea always overturns) and the small billows' fine.
+//   valleys and rolling billow mounds, higher and rougher where the air is restless).
 // - airAt: what a bubble rising from the sea meets above a place: the inversion capping the sea
 //   (weaker where the air is restless), buoyancy above it up to the level where it ends (higher where
 //   restless, and how high varies on its own too), the ceiling (11.6–13.4 km), the wind's shear,
 //   and the chill of mixed-in dry air (by moisture). buoyAt(A, y): the buoyancy at height y.
 
-import { clamp, lerp, smoothstep } from '../math.js';
+import { lerp, smoothstep } from '../math.js';
 import { WIND_ANG } from '../constants.js';
 import {
-  F_AMP, F_BAND, F_CAP, F_CEIL, F_DEEP, F_FINE, F_HILL, F_MOIST, F_MOUND, F_REST, F_ROUGH, F_SHEAR,
+  F_BAND, F_CAP, F_CEIL, F_DEEP, F_HILL, F_MOIST, F_MOUND, F_REST, F_ROUGH, F_SHEAR,
   F_SWELL, F_TURN, F_VAL, F_WARP, fbm,
 } from './noise.js';
 
@@ -56,8 +55,7 @@ export const restAt = (x, z) => { warpOf(x, z, _aw); return restOf(_aw.wx, _aw.w
 export const warpAt = (x, z) => { warpOf(x, z, _aw); return [_aw.wx, _aw.wz]; };
 // The sea of clouds: the top of the moist layer under the inversion. It rolls in broad swells,
 // hills and narrow deep valleys, and lies higher and rougher where the air is restless. lod 0..2
-// drops the finest rolling mounds (coarse clipmap levels). hb: the sea level without heaps; amp:
-// billow strength; fine: strength of the small cauliflower billows
+// drops the finest rolling mounds. hb: the sea's level without heaps; rest: how restless the air is
 export function columnFields(x, z, lod, o) {
   warpOf(x, z, o);
   const wx = o.wx, wz = o.wz;
@@ -72,8 +70,6 @@ export function columnFields(x, z, lod, o) {
   o.rest = rest;
   const hb = 1650 + swell + hills + valley + 250 * rest + (billow - 0.38) * (220 + 700 * rest * (0.4 + rough));
   o.hb = hb > 1000 ? hb : 700 + 300 * Math.exp((hb - 1000) / 300);   // deep valleys level out softly
-  o.amp = clamp(0.92 + 0.3 * rest + 0.6 * (fbm(x * 4.7e-5, z * 4.7e-5, 2, F_AMP) - 0.5), 0.65, 1.4);
-  o.fine = lerp(0.4, 1.3, smoothstep(0.34, 0.66, 0.7 * fbm(x * 1.56e-4, z * 1.56e-4, 3, F_FINE, 0.55) + 0.3 * fbm(x * 5.5e-5, z * 5.5e-5, 2, F_FINE + 4)));
   return o;
 }
 const _cf = {};

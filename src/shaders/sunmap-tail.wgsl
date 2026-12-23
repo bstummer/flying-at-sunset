@@ -37,11 +37,10 @@
     if (p.y > CLOUD_TOP) { break; }
     let l = levelIn(p.xz, 1);
     let dm = macroAt(p, l);
-    let C = colAt(p.xz, l);
     let m = dm - shellOf(smLod()) - lvMargin(l);
     if (m > 0.0) { s += max(m, 320.0); continue; }
     var d = dm;
-    if (dm > -520.0) { d = cloudSDF(p, p.y, vec4f(dm, billowAt(p, l)), C, smLod()); }
+    if (dm > -520.0) { d = cloudSDF(p, vec3f(dm, liveAt(p, l), f32(l)), smLod()); }
     let occ = saturate(0.5 - d / SM_EDGE);
     tau.x += SIGMA * 200.0 * occ;
     if (s > sx) { tau.y += SIGMA * 200.0 * occ; }

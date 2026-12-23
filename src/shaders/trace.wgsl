@@ -113,9 +113,8 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var dCam = 1.0;     // the distance at the camera
   {
     let lv0 = levelAt(u.camPos.xz, 0.0);
-    let C0 = colAt(u.camPos.xz, lv0);
     let dm0 = macroAt(u.camPos, lv0);
-    if (dm0 - shellOf(0.0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, h0, vec4f(dm0, billowAt(u.camPos, lv0)), C0, 0.0); own = dCam < 0.0; }
+    if (dm0 - shellOf(0.0) - lvMargin(lv0) <= 0.0) { dCam = cloudSDF(u.camPos, vec3f(dm0, liveAt(u.camPos, lv0), f32(lv0)), 0.0); own = dCam < 0.0; }
   }
   if (own) {
     t = 0.0;
@@ -147,9 +146,8 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let pix = t * u.pix;
       let lod = DETAIL_PIX * pix * (1.0 / 52.0);
       let lv = levelAt(wp.xz, t);
-      let C = colAt(wp.xz, lv);
-      let bs = billowAt(wp, lv);
-      let d = cloudSDF(wp, h, vec4f(macroAt(wp, lv), bs), C, lod);
+      let live = liveAt(wp, lv);
+      let d = cloudSDF(wp, vec3f(macroAt(wp, lv), live, f32(lv)), lod);
       if (d > 0.0) {
         // out in the air: the last step's part past the surface taken back, and on, by the distance,
         // until clear of every cloud by OWN_CLEAR. A ray skimming a top from just under it dips in and
@@ -174,8 +172,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       // camera, so no seam shows where the ray goes back into one): shreds and holes that let the lit
       // tops and the sky through; deeper in, variations of density, mist streaming past as the bird
       // flies
-      let crisp = smoothstep(-150.0, 250.0, h - C.w);
-      let edgeW = mix(max(4.0, 2.0 * pix), max(2.0, 1.25 * pix), crisp);
+      let edgeW = max(2.0, 1.25 * pix);
       // (back in after the air: lit as a surface seen from outside, at the main loop's skin, as far as
       // the ray got clear of cloud in the gap: from a hair's breadth back into the same top, none of
       // it; from across open air, all of it, as the main loop lights it past OWN_CLEAR)
@@ -186,7 +183,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         dA = -1.0;
         tauLit = 1e9;
       }
-      let R = edgeReach(wp, bs.y);
+      let R = edgeReach(wp, live);
       let wFr = 1.0 - smoothstep(FRAY_NEAR.x, FRAY_NEAR.y, t);
       let dens = densityFromSDF(d, wp, 1.0, edgeW, 1.0 - smoothstep(150.0, 900.0, t), R, wFr);
       let sigma = dens * SIGMA;
@@ -212,7 +209,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         }
         if (tauLit >= 0.4) {
           tauLit = 0.0;
-          lp = lightPath(wpL, wpL.y, -depth, lv, C, bs, lod, R, wFr);
+          lp = lightPath(wpL, -depth, lv, live, lod, R, wFr);
         }
         // (lit as the main loop lights a cloud)
         let sc = sunColorAt(h);
@@ -297,11 +294,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       tPrev = t; dPrev = rad; rPrev = rad; t += max(rad * select(1.6, 0.9, back), floorT); back = false; continue;
     }
     nSdf += 1.0;
-    let bs = billowAt(vec3f(wp.x, h, wp.z), lv);
-    let C = colAt(wp.xz, lv);
+    let live = liveAt(wp, lv);
     gAir = nRef == 0 && !startIn && tS < 0.0;
     var d = dm - liftS;
-    if (tS < 0.0 || T > 0.15) { d = cloudAt(wp, h, vec4f(dl, bs), C, lod, wLv); liftS = dm - d; }
+    if (tS < 0.0 || T > 0.15) { d = cloudAt(wp, vec3f(dl, live, f32(lv)), lod, wLv); liftS = dm - d; }
     let looking = gAir;
     gAir = false;
     // (how far the skin's domes stand out of their mean here (their own light), and how far the sizes
@@ -312,10 +308,8 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     // the billowy tops of the sea and everything piled on it have crisp outlines, about a pixel of
     // the canvas wide, a third of the trace's (as wide as one of those, a cloud was three of the canvas's pixels
     // smaller all round and its edge as soft; the history's many rays a pixel keep the thin one
-    // from aliasing); the deep troughs of the sea are soft far away (near
-    // the camera within metres too: any wider looks out of focus)
-    let crisp = smoothstep(-150.0, 250.0, h - C.w);
-    let edgeW = mix(max(mix(4.0, EDGE_W, smoothstep(300.0, 6000.0, t)), 2.0 * pix), max(2.0, 0.3 * pix), crisp);
+    // from aliasing)
+    let edgeW = max(2.0, 0.3 * pix);
     let dtMin = 3.0 + t * 0.002;
     // Entering a cloud: locate the boundary within the last stride (Illinois regula falsi), then
     // start integrating a quarter of a rim step past it. Starting anywhere within a far
@@ -363,7 +357,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     if (!air) {
       dPrev = -1.0;
       g = erodedDepth(x, wp, detailW, edgeW);
-      if (x < REACH.y) { R = min(edgeReach(wp, bs.y), select(REACH.y, 25.0, bs.x < 145.0)); }
+      if (x < REACH.y) { R = min(edgeReach(wp, live), 25.0); }
       fr = fray(wp, x, R, wFr);
       if (entered || tS < 0.0) { litN = 0; tS = select(t, tEntry, entered); xS = select(x, 0.0, entered); gS = select(g, g - x, entered); fS = fr; Sp = vec4f(0.0); }
     }
@@ -375,13 +369,12 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     if (!air) {
       if (DBG && u.dbgMode > 0 && u.dbgMode < 4) {
         let e = 4.0 + t * 0.002;
-        var nrm = vec3f(sceneSDF(wp + vec3f(e, 0.0, 0.0), h, lv, lod) - sceneSDF(wp - vec3f(e, 0.0, 0.0), h, lv, lod),
-                        sceneSDF(wp + vec3f(0.0, e, 0.0), h + e, lv, lod) - sceneSDF(wp - vec3f(0.0, e, 0.0), h - e, lv, lod),
-                        sceneSDF(wp + vec3f(0.0, 0.0, e), h, lv, lod) - sceneSDF(wp - vec3f(0.0, 0.0, e), h, lv, lod));
+        let ex = vec3f(e, 0.0, 0.0);
+        var nrm = vec3f(sceneSDF(wp + ex, lv, lod) - sceneSDF(wp - ex, lv, lod), sceneSDF(wp + ex.yxy, lv, lod) - sceneSDF(wp - ex.yxy, lv, lod), sceneSDF(wp + ex.yyx, lv, lod) - sceneSDF(wp - ex.yyx, lv, lod));
         nrm = normalize(nrm);
         var c: vec3f;
         if (u.dbgMode == 1) { c = vec3f(0.08) + vec3f(1.0, 0.85, 0.6) * max(dot(nrm, u.sunDir), 0.0) + vec3f(0.1, 0.15, 0.3) * (nrm.y * 0.5 + 0.5); }
-        else if (u.dbgMode == 2) { c = vec3f(exp(-lightTau(wp, h, d, lv, C, bs, lod + 0.5))); }
+        else if (u.dbgMode == 2) { c = vec3f(exp(-lightTau(wp, d, lv, live, lod + 0.5))); }
         else {
           let f = tsvTau(wp, h);
           let wF = sunMapW(wp.xz);
@@ -408,7 +401,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let wl = select(smoothstep(LIT_T.x, LIT_T.y, deepT(Tn)), 1.0, Sp.a <= 0.0);
       if (dens > 0.003 && wl > 0.0) {
         nIn += 1.0;
-        gFine = select(0, select(i32(round(3.0 * (1.0 - smoothstep(6000.0, 10000.0, t)))), 4, bs.x > 145.0), litN < 2); litN += 1;
+        gFine = select(0, i32(round(3.0 * (1.0 - smoothstep(6000.0, 10000.0, t)))), litN < 2); litN += 1;
         let depthIn = max(x, 1e-3);
         let depthL = lightDepth(depthIn, edgeW);
         // the light where the ray, as far in as the light's depth, would be
@@ -421,7 +414,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let dL = small - depthL;
         // (where two levels mix, through the one that has more of it: where the other has open air the cloud was bright all through)
         let lvL = select(lv, lv + 1, wLv > 0.5);
-        let lp = lightPath(wpL, wpL.y, dL, lvL, C, bs, lod, R, wFr);
+        let lp = lightPath(wpL, dL, lvL, live, lod, R, wFr);
         // the sun's first scattering here, its shadow through every cloud the march, the sun map and the shadow
         // volume see, as far in as the medium shows; all the rest of the light the deep light, from farther in along
         // the ray, more on the domes' crowns, less in the creases between them (chunks/lightgrid.wgsl). With a colour
@@ -435,19 +428,16 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // (how the cloud faces the light here: the grid's is one for a whole cell, so a bulge had as much of it on its shaded side
         // as toward the sun. Up and toward the sun: by the one or the other as the sunlight fades, the faces tore along where it does)
         if (litN <= 1) {
-          faces = 1.0;
-          if (bs.x < 145.0) {
-            let toward = normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z));
-            let reach = max(26.0, 1.5 * pix);
-            let q = wp + toward * reach;
-            let small1 = clamp((cloudAt(q, q.y, vec4f(macroAt(q, lv), bs), C, lod, wLv) - d) / reach, -1.0, 1.0);
-            let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
-            let l1 = max(lvL, 1);
-            let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
-            // (in shade, where the light comes from all round, softer)
-            let soak = smoothstep(0.0, 0.5, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA));
-            faces = min(exp(0.45 * big1 + mix(0.5, 1.0, soak) * (0.4 * (mid1 - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid1))), 1.5);
-          }
+          let toward = normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z));
+          let reach = max(26.0, 1.5 * pix);
+          let q = wp + toward * reach;
+          let small1 = clamp((cloudAt(q, vec3f(macroAt(q, lv), live, f32(lv)), lod, wLv) - d) / reach, -1.0, 1.0);
+          let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
+          let l1 = max(lvL, 1);
+          let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
+          // (in shade, where the light comes from all round, softer)
+          let soak = smoothstep(0.0, 0.5, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA));
+          faces = min(exp(0.45 * big1 + mix(0.5, 1.0, soak) * (0.4 * (mid1 - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid1))), 1.5);
         }
         var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lvL), cosT) * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA)) * lumps);
         dl *= faces;

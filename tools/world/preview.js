@@ -1,6 +1,6 @@
-// CPU preview of the large shapes (no billows, no volumetric light): sphere-traces the sea's column
-// heights united with the 3D bubbles, blended as the GPU bake blends them (with a fixed slope
-// factor here), with a simple sun and sky shading. Seconds instead of minutes, and no GPU needed:
+// CPU preview of what the world hands the simulation (not the clouds grown from it): sphere-traces the sea's height
+// map united with the towers' bubbles (world/group.js), blended (with a fixed slope
+// factor), with a simple sun and sky shading. Seconds instead of minutes, and no GPU needed:
 // for judging shapes, sizes and arrangement while tuning the generator.
 //
 //   node tools/world/preview.js out.png x,y,z,yawDeg,pitchDeg        camera pose (metres, degrees)
@@ -19,10 +19,10 @@ function build(cx, cz, half, cell) {
   // the sea height field via the real column fill, block by block
   const n = Math.ceil(2 * half / cell / 32) * 32, gi0 = Math.floor((cx - half) / cell), gj0 = Math.floor((cz - half) / cell);
   const lod = cell >= 2048 ? 2 : cell >= 512 ? 1 : 0;
-  const hs = new Float32Array(n * n), blk = new Float32Array(32 * 32 * 4);
+  const hs = new Float32Array(n * n), blk = new Float32Array(32 * 32 * 2);
   for (let bj = 0; bj < n; bj += 32) for (let bi = 0; bi < n; bi += 32) {
     W.fillColumns(cell, lod, gi0 + bi, gj0 + bj, 32, 32, blk);
-    for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) hs[(bj + j) * n + bi + i] = blk[(j * 32 + i) * 4];
+    for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) hs[(bj + j) * n + bi + i] = blk[(j * 32 + i) * 2];
   }
   const seaAt = (x, z) => {
     const u = (x / cell - gi0) - 0.5, v = (z / cell - gj0) - 0.5;
@@ -49,7 +49,7 @@ function build(cx, cz, half, cell) {
       const L = bins[(yy * nb + j) * nb + i];
       if (L) for (const b of L) acc = smin(acc, W.ellDist(b, x, y, z), b.k);
     }
-    return smin(above * 0.9, acc, 700 + (60 - 700) * ss(0, 1800, above));   // as the bake shader
+    return smin(above * 0.9, acc, 700 + (60 - 700) * ss(0, 1800, above));
   };
   return { sdf, seaAt, nbub: bub.length };
 }

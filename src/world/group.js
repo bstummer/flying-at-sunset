@@ -1,5 +1,6 @@
-// The builder: a convective cell's tower as turrets of different heights over a broad low body, as
-// cumulus is built (the author's photographs; the prototype's builder, prototype/cloud/mass.mjs,
+// The builder: a convective cell's tower as turrets of different heights over a broad low body of ellipsoids. No cloud is drawn from it any more: it says how high a tower stands,
+// which the simulation then grows (world/plans.js), and where the air rises around it (world/queries.js, liftAt). Built as
+// cumulus is (the author's photographs; the prototype's builder, prototype/cloud/mass.mjs,
 // whose groups won the mass test against heap's towers: prototype/README.md, step 5c, d)
 //
 // The weather decides where a tower stands (the cell's middle), how high it reaches (what heap
@@ -20,11 +21,9 @@
 //     is open;
 //   - under each group a broad, low, old body with swellings on its open rim: the plateau the
 //     turrets rise out of.
-// The smaller sizes are not bubbles: the bake's passes of billows and the trace's domes add them.
 // In a cell grown coarse (world/cells.js) the lobes and the rim are left out (cells of 2 km couldn't hold them,
 // and they are most of the time a tower takes to grow), and each main turret is a body or two round
-// its stack and its head, half a cell at least (its billows themselves, eroded by the cells, left
-// its towers a quarter lower than the level before's; grown, a block gathered thousands).
+// its stack and its head, half a cell at least (world/far.js takes off what that makes them higher).
 //
 // group(c, zs, top, seed, coarse, out): pushes the tower's bubbles ({ x, y, z, rh, ryU, ryD, an,
 // ang, k, age, bs }: an ellipsoid as world/shapes.js's, k how softly it joins the others (m), age

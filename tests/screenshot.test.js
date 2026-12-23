@@ -144,25 +144,21 @@ test('flight logs: identical, or where they part and how far', () => {
   assert.throws(() => flightArgs(['--bogus']), /unexpected argument/);
 });
 
-test('streamed levels are compared where both windows overlap, by world cell, without their edges', () => {
+test('streamed levels are compared where both windows overlap, by world cell', () => {
   // two windows 8 cells apart; texel (i & 255, j & 255) holds world cell (i, j)
   const level = (gi, gj, value) => {
-    const mean = new Float64Array(256 * 256), col = new Uint32Array(256 * 256);
-    for (let j = gj; j < gj + 256; j++) for (let i = gi; i < gi + 256; i++) {
-      mean[(j & 255) * 256 + (i & 255)] = value(i, j);
-      col[(j & 255) * 256 + (i & 255)] = (i * 7919 + j) >>> 0;
-    }
-    const b64 = (array) => Buffer.from(array.buffer).toString('base64');
-    return { gi, gj, mean: b64(mean), col: b64(col) };
+    const mean = new Float64Array(256 * 256);
+    for (let j = gj; j < gj + 256; j++) for (let i = gi; i < gi + 256; i++) mean[(j & 255) * 256 + (i & 255)] = value(i, j);
+    return { gi, gj, mean: Buffer.from(mean.buffer).toString('base64') };
   };
   const world = (i, j) => Math.sin(i) + j;
   const same = compareLevels(level(-128, -128, world), level(-120, -128, world));
-  assert.deepEqual([same.compared, same.columnsDiffer, same.volumeMax], [246 * 254, 0, 0]);
-  // a stale line inside the overlap is found; one on a window's edge is never sampled, so not compared
+  assert.deepEqual([same.compared, same.volumeMax], [248 * 256, 0]);
+  // a stale line inside the overlap is found; one in one window alone isn't compared
   const stale = compareLevels(level(-128, -128, (i, j) => world(i, j) + (i === 0 ? 50 : 0)), level(-120, -128, world));
   assert.deepEqual([stale.volumeMax, stale.worst[0]], [50, 0]);
-  const edge = compareLevels(level(-128, -128, (i, j) => world(i, j) + (i === -120 ? 50 : 0)), level(-120, -128, world));
-  assert.equal(edge.volumeMax, 0);
+  const apart = compareLevels(level(-128, -128, (i, j) => world(i, j) + (i === -121 ? 50 : 0)), level(-120, -128, world));
+  assert.equal(apart.volumeMax, 0);
 });
 
 
