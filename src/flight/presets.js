@@ -50,16 +50,27 @@ export function presetPose(pre) {
     }
     return null;
   };
-  // seen from the sun's side (the sun behind the viewer, a little to one side); prefer towers whose
-  // sunward face no other tower shades
+  // seen from the sun's side: the sun behind the viewer, a little to one side
   const sideDir = -PI / 2 + 1.1;
-  const sunlit = t => {
-    const H = t.top - t.y0;
-    for (const f of [0.35, 0.6]) {
-      const x0 = t.x, y0 = t.y0 + H * f, z0 = t.z - t.P * 1.4;
-      for (let s = 2000; s < 90000; s += 1500) if (towerDistAt(x0 + SUN_DIR[0] * s, y0 + SUN_DIR[1] * s, z0 + SUN_DIR[2] * s, 2500) < 0) return false;
+  // how much of the cloud in view from a place the low sun reaches (0..1): a few rays of its picture, by the towers' columns and
+  // the sea's height map
+  const cloudAt = (x, y, z) => y < cloudTopAt(x, z) || towerDistAt(x, y, z, 1) < 0;
+  const sunlit = v => {
+    let hits = 0, lit = 0;
+    for (let i = -4; i <= 4; i++) for (let j = -2; j <= 3; j++) {
+      const a = v.yaw + 0.14 * i, up = 0.11 * j, dx = Math.sin(a), dz = -Math.cos(a);
+      for (let d = 1500; d < 40000; d *= 1.05) {
+        const x = v.x + dx * d, y = v.y + up * d, z = v.z + dz * d;
+        if (y > 13000) break;
+        if (!cloudAt(x, y, z)) continue;
+        hits++;
+        let free = true;
+        for (let q = 700; q < 60000 && free; q *= 1.25) { const h = y + 300 + SUN_DIR[1] * q; free = h > 13000 || !cloudAt(x - dx * 400 + SUN_DIR[0] * q, h, z - dz * 400 + SUN_DIR[2] * q); }
+        if (free) lit++;
+        break;
+      }
     }
-    return true;
+    return lit / Math.max(hits, 1);
   };
   const big = ts.filter(t => t.top > 8000 && Math.hypot(t.x, t.z) < 70000);
   // the nearest place around a tower's sunward side with such a view (the sun behind the viewer,
@@ -72,11 +83,13 @@ export function presetPose(pre) {
     }
     return best;
   };
-  // (the nearest with such a view, sunlit ones first; from 9 km or its own height away, whichever is more)
-  let bt = null;
-  for (const t of [...big.filter(sunlit), ...big]) {
-    const v = sideOf(t, t.y0 + 1500, 2500, Math.max(9000, 1.1 * (t.top - t.y0)));
-    if (v) { presets.tower = Object.assign(v, { gamma: 0.1 }); bt = t; break; }
+  // (of the dozen nearest with such a view the first whose picture is mostly sunlit, else the most; from 9 km or its own height
+  // away, whichever is more)
+  let bt = null, most = 0;
+  for (const t of big.slice(0, 12)) {
+    const v = sideOf(t, t.y0 + 1500, 2500, Math.max(9000, 1.1 * t.H)), l = v ? sunlit(v) : 0;
+    if (l > most) { most = l; presets.tower = Object.assign(v, { gamma: 0.1 }); bt = t; }
+    if (most > 0.6) break;
   }
   bt ??= big[0] || ts[0];
   // (the tallest, from a little over twice its height away and a quarter of the way up it, over

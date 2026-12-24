@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadWorld } from '../tools/world/load.js';
 
-const W = await loadWorld(), { farBlock, groundSide, FAR_ROW, FAR_MOST, towersNear, CLIP_LEVELS } = W;
+const W = await loadWorld(), { farBlock, groundSide, reachOf, FAR_ROW, FAR_MOST, towersNear, CLIP_LEVELS } = W;
 const FAR = CLIP_LEVELS.filter((L) => L.far), CHUNK = 32;   // (render/stream.js's blocks)
 const rows = (b, x0 = 0, z0 = 0) => Array.from({ length: b.towers.length / FAR_ROW }, (_, k) => [b.towers[k * FAR_ROW] + x0, b.towers[k * FAR_ROW + 1] + z0, ...b.towers.slice(k * FAR_ROW + 2, (k + 1) * FAR_ROW)]);
 
@@ -48,4 +48,14 @@ test('its towers are those the bird meets there, just as high', () => {
 
 test('no block of the levels has more towers than its bake takes', () => {
   for (const L of FAR) for (const [i, j] of [[0, 0], [2, -3], [-4, 1], [3, 3]]) { const w = CHUNK * L.cell, n = farBlock(i * w, j * w, w, L.ground, L.maxD).towers.length / FAR_ROW; assert.ok(n < FAR_MOST, `${n} at ${i},${j}`); }
+});
+
+test('a block misses no tower whose cloud may reach into it, wherever its borders lie', () => {
+  let n = 0;
+  for (const [x0, z0, w, pad] of [[-102400, -10240, 10240, 8000], [-94720, -7680, 2560, 8000], [51200, -61440, 10240, 4000], [-30720, 40960, 5120, 0], [76800, 25600, 25600, 12000], [-20480, -71680, 1280, 500]]) {
+    const c = w / 2 + pad, all = towersNear(x0 + w / 2, z0 + w / 2, 1.5 * c + 20000).filter((t) => { const r = reachOf(t.H) + pad; return t.x + r > x0 && t.x - r < x0 + w && t.z + r > z0 && t.z - r < z0 + w; });
+    assert.deepEqual(rows(farBlock(x0, z0, w, 1280, pad)).map((t) => t[4]).sort(), all.map((t) => t.cell.seed).sort(), `at ${x0}, ${z0}`);
+    n += all.length;
+  }
+  assert.ok(n > 30);
 });

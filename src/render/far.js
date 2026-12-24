@@ -5,6 +5,7 @@
 // tiles of the stock's, and a shape of the stock's for each tower (render/stock.js). No block reads another, and none is baked again.
 
 import { CLIP_LEVELS } from '../constants.js';
+import { reachOf } from '../world/body.js';
 import { FAR_MOST, FAR_ROW, groundSide } from '../world/far.js';
 import { SEA_TILE } from '../world/sea.js';
 import { FAR_OUT } from '../shaders/volumes.js';
@@ -40,7 +41,7 @@ export function bakeFar(job, tex0) {
   let n = 0;
   for (let k = 0; k < towers.length; k += FAR_ROW) {
     const [x, z, y0, H, seed] = towers.subarray(k, k + FAR_ROW), s = shapeOf(H, seed); if (!s) break;
-    rows.set([x, y0, z, s.layer, ...s.turned, s.near, s.taper, ...s.box, s.floor, s.top, 0, 0, 0], 16 * n++);
+    rows.set([x, y0, z, s.layer, ...s.turned, s.near, s.taper, ...s.box, s.floor, s.top, reachOf(H), 0, 0], 16 * n++);
   }
   const { vals, at } = blockData(job, rows, 4 * n), tile0 = vals.org.map((v) => Math.floor(v / SEA_TILE)), deck = deckUniforms(SEA_TILE);
   Object.assign(vals, deck, { tStock: T.stock, tex0, t0: at, towers: n, tile0, tileAt: [vals.org[0] - tile0[0] * SEA_TILE, vals.org[1] - tile0[1] * SEA_TILE, deck.deckFloor] });

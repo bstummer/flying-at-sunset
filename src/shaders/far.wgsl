@@ -7,7 +7,7 @@
 // stock's, and to the towers around, each a shape of the stock's
 // turned, mirrored and stretched its own way. bBlock from t0 on, 4 vec4f
 // a tower: its middle (x, z from the block's corner; y its sea's height), its layer in the stock; how it is turned (cos, sin), how much nearer a surface is than its shape has it, its taper;
-// its box (m; under 0 along x: mirrored), its floor's height over its sea; its top's.
+// its box (m; under 0 along x: mirrored), its floor's height over its sea; its top's, how far its cloud goes from its middle at most (world/body.js, reachOf).
 const NOUT = 8;
 struct Slices {
   @location(0) o0: f32, @location(1) o1: f32, @location(2) o2: f32, @location(3) o3: f32,
@@ -32,8 +32,9 @@ struct Slices {
   }
   // the towers
   for (var k = 0; k < u.towers; k++) {
-    let A = bBlock[u.t0 + 4 * k]; let B = bBlock[u.t0 + 4 * k + 1]; let S = bBlock[u.t0 + 4 * k + 2]; let top = bBlock[u.t0 + 4 * k + 3].x; let r0 = p - A.xz;
-    if (length(r0) > u.maxD + 0.71 * S.z) { continue; }
+    let A = bBlock[u.t0 + 4 * k]; let B = bBlock[u.t0 + 4 * k + 1]; let S = bBlock[u.t0 + 4 * k + 2]; let E = bBlock[u.t0 + 4 * k + 3]; let top = E.x; let r0 = p - A.xz;
+    // (as far off as the block's list goes, world/far.js: by any other limit, neighbours with other lists took other towers in)
+    if (length(r0) > u.maxD + E.y) { continue; }
     let r1 = vec2f(r0.x * B.x + r0.y * B.y, -r0.x * B.y + r0.y * B.x); let sea = clamp(g.x - A.y, -1200.0, 1200.0);
     for (var n = 0; n < NOUT; n++) {
       var y = y0 + f32(n) * u.cellV - A.y; y -= sea * (1.0 - smoothstep(0.0, 3000.0, y)); let r = r1 / (1.0 + B.w * (0.5 - clamp(y / top, 0.0, 1.0)));
