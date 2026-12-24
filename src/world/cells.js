@@ -157,7 +157,7 @@ function subsidenceAt(x, z, P) {
 // living tower into whose rising air the bird flies if it just flies on (FIRST: 2-3 minutes at
 // cruise, on the heading of a wide screen: flight/camera.js, startYaw), with nothing nearer the
 // start, what of it stands in the sky beside the sun but not across it (in frame on wide and tall
-// screens), the air toward the sun calm (the sunset open), and strong cells stand near and far in
+// screens), the air toward the sun calm and no tower before it (the sunset open: sunFree), and strong cells stand near and far in
 // each quarter but the sun's (a guess from the sites, not grown); and the picture has depth: no wall of
 // towers across it, and the sea of clouds open below (openView). The first try that holds all,
 // else the best: of those that hold, by the cells around and the view; else the one that came nearest.
@@ -213,6 +213,17 @@ function quarters() {
   }
   return bins.size;
 }
+// whether no tower within 55 km stands before the sun (it is 7 degrees up)
+function sunFree() {
+  let free = true;
+  forEachTower(-5000, -55000, 5000, 0, t => {
+    for (let y = START_Y; y < t.top && free; y += 300) {
+      const s = sectionAt(t, y), x = t.x + s.x, z = t.z + s.z, d = Math.hypot(x, z);
+      if (y - START_Y > 0.09 * d && Math.abs(Math.atan2(x, -z)) < 0.05 + Math.asin(Math.min(s.r / d, 1))) free = false;
+    }
+  });
+  return free;
+}
 // how open the first picture is: over the bearings a wide screen shows, how high on average the towers stand in it, and how high the
 // near sea's heaps do (degrees over the bird's height; the sea lies some 8 below)
 const OPEN = { towers: 14, sea: -4, a0: -0.2, a1: 1.1, n: 14 };
@@ -246,7 +257,7 @@ export function spawnDraw() {
   setWeather([0, 0, 0, 0]);
   const cands = [];
   for (const T of TIERS.slice(1)) {
-    const n = Math.ceil(160000 / T.S);
+    const n = Math.ceil(260000 / T.S);
     for (let j = -n; j < n; j++) for (let i = -n; i < n; i++) for (const o of tierSites(T, i, j)) if (o.P > FIRST.pa && o.P < FIRST.pb && o.I > 0.55) cands.push({ T, i, j, o, w: warpAt(o.x, o.z) });
   }
   cands.sort((p, q) => Math.hypot(p.o.x, p.o.z) - Math.hypot(q.o.x, q.o.z));
@@ -263,7 +274,7 @@ export function spawnDraw() {
       const g = tierCell(c.T, c.i, c.j), t = g.towers.find(t => t.gen === 0 && t.x === o.x && t.z === o.z);
       if (!t || t.top < FIRST.top || t.lift < FIRST.lift) continue;
       const near = Math.min(...g.towers.map(q => bodyDist(q, 0, START_Y, 0))), { a0, a1 } = outline(t, START_Y + 800), met = meets(t);
-      const ok = near > FIRST.clear && met > FIRST.m0 && met < FIRST.m1 && a0 > FIRST.a0 && a0 < FIRST.a1;
+      const ok = near > FIRST.clear && met > FIRST.m0 && met < FIRST.m1 && a0 > FIRST.a0 && a0 < FIRST.a1 && sunFree();
       // (how far off a try that does not hold is: km along the flight, a tenth of a radian, km of clear air)
       const miss = Math.min(Math.max(0, FIRST.m0 - met, met - FIRST.m1), 1e4) / 1000 + 10 * Math.max(0, FIRST.a0 - a0, a0 - FIRST.a1) + Math.max(0, FIRST.clear - near) / 1000;
       const q = ok ? quarters() : 0, view = q >= 3 ? openView() : { towers: 90, sea: 0 };

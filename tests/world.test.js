@@ -63,6 +63,8 @@ const JOBS = {
       highest: Math.max(...all.map((t) => t.top)),
       cloudTop: W.CLOUD_TOP,
       drawn: W.SPAWN.ok === true,
+      // (the towers within 55 km that stand before the sun, 7 degrees up)
+      hiding: all.filter((t) => t.z < 0 && Math.hypot(t.x, t.z) < 55000 && Math.hypot(t.x, t.z) * 0.12 < 0.6 * t.H && W.bodyDist(t, 0, W.START_Y - 0.12 * t.z, t.z) < 0).length,
       first: first.length,
     };
   },
@@ -130,6 +132,7 @@ if (isMainThread) {
       const t = results.find((r) => r.seed === seed && r.job === 'towers').result;
       assert.ok(t.count > 0, `seed ${seed}: no towers within 120 km`);
       assert.ok(t.drawn && t.first > 0, `seed ${seed}: no first tower ahead of the start (the spawn draw ${t.drawn ? 'held' : 'failed'}; living towers over 8.5 km near: ${t.first})`);
+      assert.equal(t.hiding, 0, `seed ${seed}: a tower stands before the sun at the start`);
       assert.ok(t.highest < t.cloudTop, `seed ${seed}: a tower tops out at ${t.highest} m, above where the trace stops (${t.cloudTop} m)`);
       const s = results.find((r) => r.seed === seed && r.job === 'same').result;
       assert.deepEqual(s.far, s.near, `seed ${seed}: the far towers are not the near ones`);
