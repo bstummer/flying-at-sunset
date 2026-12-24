@@ -51,7 +51,8 @@ fn skyColor(dir: vec3f) -> vec3f {
     let cosT = dot(dir, u.sunDir);
     let ph = HG(cosT, 0.6);
     let cc = u.cirrusCol * (0.25 + 4.0 * ph) * (0.75 + 0.5 * cs.g);
-    let fade = exp(-t / 60000.0);
+    // (gone by the time the bird is up there with it: seen from near by it is one spot of its texture over all the sky, and from above it is below)
+    let fade = exp(-t / 60000.0) * smoothstep(60.0, 900.0, hc);
     c = mix(c, cc + c * 0.6, a * 0.32 * fade);
   }
   // sun disk with limb darkening

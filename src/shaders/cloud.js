@@ -52,6 +52,7 @@ export const U_CLOUD = {
   smCV: 'vec4f',
   domeOff: `vec4f[${DOME_CELLS.length}]`,   // the skin's dome tile at each of DOME_CELLS: where the render origin, turned, falls in it (cells), and the cell (m)
   detailOff: 'vec3f',   // the detail volume's lookup: the render origin, turned and wrapped
+  slowOff: 'vec3f',     // the skin's slow fields' (SLOW_TILES): the same, wrapped at SLOW_WRAP
   sunDir: 'vec3f',
   sunCol: `vec3f[${SUN_COL_N}]`,
 };

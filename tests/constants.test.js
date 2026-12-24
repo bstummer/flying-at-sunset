@@ -3,8 +3,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DETAIL_ROT, DETAIL_TILE } from '../src/constants.js';
-import { mat3Apply } from '../src/math.js';
+import { DETAIL_ROT, DETAIL_TILE, ORIGIN_Q, REACH_TILE, SLOW_TILES, SLOW_WRAP } from '../src/constants.js';
+import { fmod, mat3Apply } from '../src/math.js';
 
 test('the detail volume\'s turn is a rotation', () => {
   const R = DETAIL_ROT, row = i => R.slice(i * 3, i * 3 + 3);
@@ -27,5 +27,20 @@ test('a level stretch meets no copy of the detail nearby', () => {
       if (Math.hypot(w[0], w[2]) <= reach) worst = Math.min(worst, Math.abs(w[1]));
     }
     assert.ok(worst >= miss, `within ${reach} m a copy lies ${worst.toFixed(1)} m off the level (at least ${miss} m)`);
+  }
+});
+
+// The render origin moves with the bird; what a cloud looks like must not. Its noise is looked up at the turned render-space point and the
+// turned origin, wrapped (src/render/frame.js, chunks/cloud.wgsl): in the tile the same place from either side of a snap.
+test('a snap of the render origin moves none of the clouds\' noise', () => {
+  const lookup = (p, O, tile, wrap) => { const a = mat3Apply(DETAIL_ROT, p.map((v, k) => v - O[k])), o = mat3Apply(DETAIL_ROT, O).map((c) => fmod(c, wrap)); return a.map((v, k) => fmod((v + o[k]) / tile, 1)); };
+  // (every tile looked up through each offset: the detail volume's from an eighth of its size to four times it)
+  const all = [...SLOW_TILES.map((t) => [t, SLOW_WRAP]), ...[1 / 8, 1 / 4, 1 / 2, 1, 4].map((k) => [k * DETAIL_TILE, REACH_TILE])];
+  for (const [tile, wrap] of all) {
+    assert.ok(Number.isInteger(wrap / tile), `${tile} m goes into ${wrap}`);
+    for (const p of [[40961, 1500, -8000], [-122000, 3000, 409000], [1.2e6, 900, -3.3e6]]) {
+      const O = [Math.round(p[0] / ORIGIN_Q) * ORIGIN_Q, 0, Math.round(p[2] / ORIGIN_Q) * ORIGIN_Q], here = lookup(p, O, tile, wrap);
+      for (const other of [[O[0] - ORIGIN_Q, 0, O[2]], [O[0], 0, O[2] + ORIGIN_Q]]) lookup(p, other, tile, wrap).forEach((v, k) => { const d = Math.abs(v - here[k]); assert.ok(Math.min(d, 1 - d) < 1e-5, `${tile} m at ${p}: ${v} and ${here[k]}`); });
+    }
   }
 });

@@ -33,7 +33,12 @@ export const DETAIL_ROT = rotation(norm([0.5248, 0.8512, -0.0102]), 0.4684);
 // renderer's five, down to 16 m)
 export const DOME_N = 128, DOME_MIPS = 5, DOME_SIZES = 5;
 export const DOME_CELLS = Array.from({ length: DOME_SIZES }, (_, k) => 440 / 2.3 ** k);
-export const ORIGIN_Q = 81920;        // m: the render origin snaps to multiples of this (every noise tile divides it)
+// What the skin's slow fields are looked up at (m a tile of the detail volume: how strong each size of domes stands, how far they
+// are pulled aside), and the edge's reach, REACH_TILE. The render origin, turned, is added to each lookup (render/frame.js), wrapped at
+// a length all of its tiles go into: a snap of the origin changes no cloud (tests/constants.test.js)
+export const SLOW_TILES = [11000, 5200, 9000], SLOW_WRAP = 2574000;
+export const REACH_TILE = 4 * DETAIL_TILE;
+export const ORIGIN_Q = 81920;        // m: the render origin snaps to multiples of this
 // The atmosphere (km, 1/km; Hillaire 2020's, the aerosols ×2.2: a hazier evening than his clear day):
 // the planet's and the atmosphere's radii, Rayleigh scattering and its scale height, aerosol
 // scattering and absorption (Bruneton's single-scattering albedo 0.9) and their scale height,
@@ -82,6 +87,6 @@ export const SM_GRIDS = [
 ];
 // what the shaders get from here: render/gpu.js declares these in front of each
 export const FOR_SHADERS = {
-  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, DETAIL_ROT, DOME_MIPS, DOME_SIZES, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
+  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, REACH_TILE, SLOW_TILES, DETAIL_ROT, DOME_MIPS, DOME_SIZES, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
   SM_NA, SM_NW, SM_PIECES, SM_ROOT, SUN_COL_N, SUN_COL_DH, CIRRUS_H, CIRRUS_TILE, LAYER_H0, LAYER_H1, LAYER_TILE,
 };

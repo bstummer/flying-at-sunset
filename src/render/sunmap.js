@@ -32,7 +32,7 @@ import { buffer, dispatch, enc, texture } from './gpu.js';
 import { SM_ROW } from '../shaders/volumes.js';
 import { P, T } from './setup.js';
 import { lately, LEVELS } from './stream.js';
-import { HS, lookupUniforms, newWindow, PERP, place, rays, slabUniforms } from './sungrid.js';
+import { glide, HS, kept, lookupUniforms, newWindow, next, PERP, place, rays, slabUniforms } from './sungrid.js';
 
 const TU = GPUTextureUsage;
 // the levels' windows, fine and coarse, and their maps
@@ -58,12 +58,15 @@ function bakeSlab(k, O, common) {
   if (W.cursor >= SM_NA) { W.cursor = 0; W.valid = [W.K0, W.K0 + SM_NW, W.A0, W.A0 + SM_NA]; W.cycles++; }
 }
 // Once a frame (render/frame.js), once the clipmaps it reads have settled, for each level: a slab
-// while its window is being baked; between bakes, whether the camera wandered off. common: the
-// frame's cloud uniforms.
-export function refreshSunMap(camPos, O, common) {
+// while its window is being baked; between bakes, whether the camera wandered off. What the lookups
+// trust of a window goes over to what is baked, and before it moves to what it keeps, in seconds (sungrid.js, glide).
+// common: the frame's cloud uniforms; dt: its step (s).
+export function refreshSunMap(camPos, O, common, dt) {
+  const there = SUNMAPS.map((W) => { const to = W.cursor === 0 && W.valid && next(W, camPos); return glide(W, to ? kept(W, to) : W.valid, dt); });
   if (LEVELS.some(L => L.pending || !L.valid)) return;
   if (lately.sun) { for (const W of SUNMAPS) W.stale = true; lately.sun = false; }
   SUNMAPS.forEach((W, k) => {
+    if (W.cursor === 0 && !there[k] && next(W, camPos)) return;
     if (W.cursor === 0) { if (!place(W, camPos) && W.valid && !W.stale) return; W.stale = false; }
     const n = W.valid ? 1 : (SM_NA - W.cursor) / W.slab;
     for (let s = 0; s < n; s++) bakeSlab(k, O, common);

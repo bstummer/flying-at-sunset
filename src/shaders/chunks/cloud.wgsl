@@ -141,9 +141,10 @@ fn cloudSkin(p: vec3f, sh: vec3f, lod: f32, g: vec3f) -> f32 {
   let rn = DETAIL_ROT * n;
   let crown = smoothstep(0.5, 0.85, sh.y) * mix(0.5, 1.0, smoothstep(-0.4, 0.3, n.y));
   var prev = 1.0;
-  let slow0 = textureSampleLevel(tDetail, sRep, rp / 11000.0 + 0.37, 0.0).g;
-  let slow1 = textureSampleLevel(tDetail, sRep, rp / 5200.0, 0.0).g;
-  let pull = 250.0 * (vec3f(textureSampleLevel(tDetail, sRep, rp.zxy / 9000.0 + 0.61, 0.0).g, slow0, slow1) - 0.46);
+  let rs = rp + u.slowOff;
+  let slow0 = textureSampleLevel(tDetail, sRep, rs / SLOW_TILES.x + 0.37, 0.0).g;
+  let slow1 = textureSampleLevel(tDetail, sRep, rs / SLOW_TILES.y, 0.0).g;
+  let pull = 250.0 * (vec3f(textureSampleLevel(tDetail, sRep, rs.zxy / SLOW_TILES.z + 0.61, 0.0).g, slow0, slow1) - 0.46);
   // (some places barer than others: less so farther off, where the level's cells don't hold the cloud's own billows)
   let near = sh.z < 0.5;
   let boil0 = smoothstep(0.40, 0.53, slow0);
@@ -295,7 +296,7 @@ fn fray(p: vec3f, x: f32, R: f32, w: f32) -> f32 {
 // 512 m and finer: its median 0.46, quartiles 0.42 and 0.51), so no two flanks of a cloud are alike
 const REACH = vec2f(6.0, 100.0);
 fn edgeReach(p: vec3f, live: f32) -> f32 {
-  let n = textureSampleLevel(tDetail, sRep, detailAt(p) * (0.25 / DETAIL_TILE) + 0.5, 0.0).g;
+  let n = textureSampleLevel(tDetail, sRep, detailAt(p) / REACH_TILE + 0.5, 0.0).g;
   return mix(REACH.y, REACH.x, saturate(0.5 * live + 7.0 * (n - 0.46)));
 }
 
@@ -410,10 +411,11 @@ fn lightPath(p0: vec3f, dView: f32, l: i32, live: f32, lod0: f32, R: f32, fw: f3
     // the first steps keep the detail of the view sample, of the skin the largest domes (gSizes):
     // bulges down to tens of metres shade themselves (all with the start's liveliness:
     // each step's own cost the trace 10-13%)
-    let dm = macroAt(p, l);
+    let lm = levelIn(p.xz, l);
+    let dm = macroAt(p, lm);
     gSizes = select(DOME_LITE, 4, i < 2);
     if (i == 0) { lift = macroAt(p0, l) - dView; dm0 = dm; }
-    var d = dm - lift * exp(-sm / 250.0); if (i < gFine) { d = cloudSDF(p, vec3f(dm, live, f32(l)), lod0 + f32(max(i - 2, 0)) * 0.6); }
+    var d = dm - lift * exp(-sm / 250.0); if (i < gFine) { d = cloudSDF(p, vec3f(dm, live, f32(lm)), lod0 + f32(max(i - 2, 0)) * 0.6); }
     // the step's length inside (a grazed top is inside for a whole long step though its middle is
     // metres deep; the air just above it is outside)
     let g = (d - dPrev) / (sm - sPrev);

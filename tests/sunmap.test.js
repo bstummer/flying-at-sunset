@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SM_GRIDS, SM_H0, SM_NA, SM_NW } from '../src/constants.js';
-import { HS, newWindow, PERP, place, rays, slabUniforms, lookupUniforms, TAN_E } from '../src/render/sungrid.js';
+import { glide, HS, kept, newWindow, next, PERP, place, rays, slabUniforms, lookupUniforms, TAN_E } from '../src/render/sungrid.js';
 
 const mod = (x, n) => ((x % n) + n) % n;
 const frac = x => x - Math.floor(x);
@@ -94,4 +94,24 @@ test('the coarse level lies around the fine one, as large as it each way times t
   // (the fine window inside the coarse one, along the sun's way and across it)
   assert.ok(WC.K0 * C.dw <= WF.K0 * F.dw && (WF.K0 + SM_NW) * F.dw <= (WC.K0 + SM_NW) * C.dw);
   assert.ok(WC.A0 * C.da <= WF.A0 * F.da && (WF.A0 + SM_NA) * F.da <= (WC.A0 + SM_NA) * C.da);
+});
+
+test('what the lookups trust of a window goes over in seconds, never past what is baked', () => {
+  for (const G of SM_GRIDS) {
+    const W = newWindow(G), dt = 1 / 60, cam = (s) => [120 * s, 2000, -140 * s];   // (185 m/s, askew)
+    let cursor = 0, moves = 0, most = 0, was = null;
+    for (let f = 0; f < 60 * 180; f++) {
+      const at = cam(f * dt), to = cursor === 0 && W.valid && next(W, at), there = glide(W, to ? kept(W, to) : W.valid, dt);
+      if (cursor > 0 || !to || there) {
+        if (cursor === 0 && place(W, at)) moves++, cursor = 1;
+        if (cursor > 0 && ++cursor > (W.valid ? SM_NA / G.slab : 1)) { cursor = 0; W.valid = [W.K0, W.K0 + SM_NW, W.A0, W.A0 + SM_NA]; }
+      }
+      if (!W.shown) continue;
+      assert.ok(W.shown[0] >= W.valid[0] && W.shown[1] <= W.valid[1] && W.shown[2] >= W.valid[2] && W.shown[3] <= W.valid[3], `${W.shown} in ${W.valid}`);
+      if (was) most = Math.max(most, ...W.shown.map((v, e) => Math.abs(v - was[e]) / (W.steps[e >> 1] + 2)));
+      was = [...W.shown];
+    }
+    assert.ok(moves > 4, `${moves} moves`);
+    assert.ok(most <= dt / 3 + 1e-9, `${most} of a step in a frame`);
+  }
 });

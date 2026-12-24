@@ -27,21 +27,42 @@ const vLo = (G, K) => Math.floor((SM_H0 - K * G.dw * TAN_E) / G.dv);
 export const rays = G => G.nv + Math.ceil((SM_NW - 1) * G.dw * TAN_E / G.dv) + 2;
 
 // the window of grid G: texels [K0, K0 + SM_NW) along, [A0, A0 + SM_NA) across; valid: [k0, k1, a0,
-// a1], or null; cursor: the next column to bake; steps: how far (texels along, across) the camera
+// a1], or null; shown: what of it the lookups trust (glide); cursor: the next column to bake; steps: how far (texels along, across) the camera
 // may wander
-export const newWindow = (G = SM_GRIDS[0]) => ({ G, A0: null, K0: 0, cursor: 0, valid: null, cycles: 0, slab: G.slab, steps: G.steps });
-// keep the window, or move it to the camera (world position): whether it moved
-export function place(W, camPos) {
+export const newWindow = (G = SM_GRIDS[0]) => ({ G, A0: null, K0: 0, cursor: 0, valid: null, shown: null, cycles: 0, slab: G.slab, steps: G.steps });
+// where the window goes next, once the camera (world position) has wandered off its place: [K0, A0], or null
+export function next(W, camPos) {
   const a = (camPos[0] * PERP[0] + camPos[2] * PERP[1]) / W.G.da, w = (camPos[0] * HS[0] + camPos[2] * HS[1]) / W.G.dw;
-  if (W.A0 !== null && Math.abs(a - (W.A0 + SM_NA / 2)) <= W.steps[1] && Math.abs(w - (W.K0 + BEHIND)) <= W.steps[0]) return false;
+  if (W.A0 !== null && Math.abs(a - (W.A0 + SM_NA / 2)) <= W.steps[1] && Math.abs(w - (W.K0 + BEHIND)) <= W.steps[0]) return null;
   // (it starts at a whole slab across, so no slab wraps around the texture; at an even texel along
   // it, as the bake writes texels in pairs)
-  const A0 = Math.round((a - SM_NA / 2) / W.slab) * W.slab, K0 = Math.round((w - BEHIND) / 2) * 2;
-  const v = W.valid;
-  W.valid = v && [Math.max(v[0], K0), Math.min(v[1], K0 + SM_NW), Math.max(v[2], A0), Math.min(v[3], A0 + SM_NA)];
-  if (W.valid && (W.valid[1] - W.valid[0] < 8 || W.valid[3] - W.valid[2] < 8)) W.valid = null;
-  W.A0 = A0; W.K0 = K0;
+  return [Math.round((w - BEHIND) / 2) * 2, Math.round((a - SM_NA / 2) / W.slab) * W.slab];
+}
+// what stays valid of it there (null: nothing worth it)
+export function kept(W, [K0, A0]) {
+  const v = W.valid && [Math.max(W.valid[0], K0), Math.min(W.valid[1], K0 + SM_NW), Math.max(W.valid[2], A0), Math.min(W.valid[3], A0 + SM_NA)];
+  return v && v[1] - v[0] >= 8 && v[3] - v[2] >= 8 ? v : null;
+}
+// keep the window, or move it to the camera: whether it moved
+export function place(W, camPos) {
+  const to = next(W, camPos);
+  if (!to) return false;
+  W.valid = kept(W, to);
+  [W.K0, W.A0] = to;
   return true;
+}
+// What the lookups trust (W.shown) goes over to `goal` (inside the valid window) at a texel's pace: in one frame, a strip of shadows 5 to
+// 12 km off changed at once with every bake. dt: s. Whether it is there
+const GLIDE = 3;   // s a window's step takes
+export function glide(W, goal, dt) {
+  if (!goal) { W.shown = null; return true; }
+  if (!W.shown) W.shown = [...goal];
+  let there = true;
+  for (let e = 0; e < 4; e++) {
+    const most = (W.steps[e >> 1] + 2) / GLIDE * dt, d = goal[e] - W.shown[e];
+    if (Math.abs(d) <= most) W.shown[e] = goal[e]; else { W.shown[e] += Math.sign(d) * most; there = false; }
+  }
+  return there;
 }
 // the uniforms of the slab at the cursor, render space around the origin O: U the bake's (its
 // grid, its columns' render-space place, the first ray's height), S the scan's (where it writes)
@@ -61,7 +82,7 @@ export function slabUniforms(W, O) {
 // in from its edges as the lookups reach (a texel toward the sun, and a texel and a half across:
 // chunks/cloud.wgsl)
 export function lookupUniforms(W, O) {
-  const G = W.G, wO = O[0] * HS[0] + O[2] * HS[1], aO = O[0] * PERP[0] + O[2] * PERP[1], v = W.valid;
+  const G = W.G, wO = O[0] * HS[0] + O[2] * HS[1], aO = O[0] * PERP[0] + O[2] * PERP[1], v = W.shown ?? W.valid;
   return {
     A: [1 / (G.dw * SM_NW), frac((wO / G.dw + 0.5) / SM_NW), 1 / (G.da * SM_NA), frac((aO / G.da + 0.5) / SM_NA)],
     B: [1 / (G.dv * G.nv), frac((-wO * TAN_E / G.dv + 0.5) / G.nv), TAN_E, 0.5 / G.nv],

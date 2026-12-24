@@ -16,7 +16,7 @@
 
 import { params, TEST } from '../core/params.js';
 import { dot, fmod, halton, mat3Apply, mat4Mul, perspective, PI, scl, smoothstep, sub, viewFromBasis } from '../math.js';
-import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, LAYER_TILE, SUN_DIR, WIND } from '../constants.js';
+import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, LAYER_TILE, REACH_TILE, SLOW_WRAP, SUN_DIR, WIND } from '../constants.js';
 import { clearPass, context, dispatch, flush, pass } from './gpu.js';
 import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
@@ -66,20 +66,20 @@ export function render(time, dtFrame) {
   // (128 places: at a trace of 0.22 a pixel of it spans 21 of the canvas's, and every one of them wants rays of its own)
   const jitter = [halton((jf % 128) + 1, 2) - 0.5, halton((jf % 128) + 1, 3) - 0.5];
   // the detail volume is looked up turned (DETAIL_ROT): the render origin is turned too and wraps in
-  // the turned frame (unturned, an origin snap would make it jump). (Nothing in the clouds drifts:
+  // the turned frame (unturned, an origin snap would make it jump), at the largest tile it is looked up at. (Nothing in the clouds drifts:
   // the sun map holds their billows, baked once where it lies, render/sunmap.js.)
   const turned = mat3Apply(DETAIL_ROT, O);
-  const detailOff = turned.map(c => fmod(c, DETAIL_TILE));
+  const detailOff = turned.map(c => fmod(c, REACH_TILE)), slowOff = turned.map(c => fmod(c, SLOW_WRAP));
   // the skin's dome tile the same way, at each size's cells (8 to the tile; the sizes set apart as the
   // prototype's are)
   const domeOff = DOME_CELLS.flatMap((c, k) => [...turned.map((v, a) => fmod(v / c + [7.3, 1.7, 4.1][a] * (k + 1), 8)), c]);
   const common = Object.assign(worldUniforms(O), sunMapUniforms(O), {
     tDome: T.dome, tDetail: T.detail, tTsv: T.tsv,
-    detailOff, domeOff, sunDir: SUN_DIR, sunCol: sunColTable,
+    detailOff, slowOff, domeOff, sunDir: SUN_DIR, sunCol: sunColTable,
   });
   // (the lookups take its window as it is after)
   tBegin('sunmap');
-  refreshSunMap(cam.pos, O, common);
+  refreshSunMap(cam.pos, O, common, dtFrame);
   Object.assign(common, sunMapUniforms(O));
   tEnd();
 
