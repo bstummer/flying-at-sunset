@@ -17,7 +17,7 @@ import { device, enc } from '../render/gpu.js';
 import { captureNext, frame } from '../render/frame.js';
 import { probeData } from '../render/probe.js';
 import { gpuTimer } from '../render/timing.js';
-import { seaTopAt } from '../world/queries.js';
+import { seaTopAt, towerDistAt } from '../world/queries.js';
 import { bird_ } from '../flight/flight.js';
 import { cam } from '../flight/camera.js';
 
@@ -26,11 +26,10 @@ const KEEP = params.keep ?? 1, EVERY = params.every ?? 1;
 const LAST = FRAMES - 1 + (KEEP - 1) * EVERY;   // the index of the last frame rendered
 
 // The scripted flights (tools/flights.js, the flight check): steer(t) gives [right, up] in -1..1
-// at t seconds. reach: on from the start into the first tower's rising air, until it is strong (or
-// 25 s after it was first felt: a tower is broadest at its foot, and a climb begun at the first
-// whiff circled out of its air), then a held climb in it, circling (its time to the flank and to
+// at t seconds. reach: on from the start into the first tower's rising air, until its flank is near (by its
+// column: a climb begun at the first whiff, beside a heap of the sea three kilometres off, circled in still air), then a held climb in it, circling (its time to the flank and to
 // the head: tools/flights.js).
-let felt = null, whiff = null;
+let felt = null;
 const ROUTES = {
   dive: (t) => [0, t > 1 && t < 9 ? -1 : 0],
   climb: (t) => [0, t > 1 && t < 12 ? 1 : 0],
@@ -39,8 +38,7 @@ const ROUTES = {
   divedeep: (t) => [0, t > 0.5 ? -1 : 0],
   holddive: () => [0, -1],
   reach: (t) => {
-    if (whiff === null && bird_.lift > 3) whiff = t;
-    if (felt === null && (bird_.lift > 12 || (whiff !== null && t - whiff > 25))) felt = t;
+    if (felt === null && bird_.lift > 12 && towerDistAt(...bird_.pos) < 700) felt = t;
     return felt === null ? [0, 0] : [0.35, 1];
   },
 };

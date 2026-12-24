@@ -8,7 +8,7 @@
 // hands over the domes it has around the bird instead (setDomeSource, core/world.js): the same ones
 // in the same order, so the same surface.
 
-import { smoothstep } from '../math.js';
+import { lerp, smoothstep } from '../math.js';
 import { seaLevelAt } from './air.js';
 import { bodyDist } from './body.js';
 import { domeBlend, domeHeightAt, smaxJS } from './shapes.js';
@@ -41,9 +41,11 @@ export function towerDistAt(x, y, z, reach = 3000) {
 // measured (seen: m, render/probe.js): no air rises where there is none, and all of it does where what is
 // near is the tower. The probe doesn't say what it saw: is the sea as near as that (or, a tower's head from
 // afar, the tower's cloud nowhere about), the tower's column (world/body.js) says how far that is. So it does
-// before the first reading and away from the GPU (seen: null). The page's world sends the towers over the bird's
-// patch (liftTowers; setLiftSource, core/world.js), as it does the domes.
+// before the first reading and away from the GPU (seen: null), and where the probe sees no cloud close by: a grown shape
+// knows how far its cloud is to LIFT_SEEN and little more (render/grow.js, R), so a kilometre reads as that too. The page's world
+// sends the towers over the bird's patch (liftTowers; setLiftSource, core/world.js), as it does the domes.
 export const LIFT_REACH = 1200, LIFT_NEAR = 4000;   // m: how far from its cloud; how far from its column cloud may still be a tower's
+const LIFT_SEEN = 300;
 const rising = d => smoothstep(LIFT_REACH, 150, d);
 // the living towers whose rising air may reach into the box
 export function liftTowers(x0, z0, x1, z1) {
@@ -56,15 +58,15 @@ let liftsAt = (x, z, fn) => { for (const t of liftTowers(x, z, x, z)) fn(t); };
 export function setLiftSource(fn) { liftsAt = fn; }
 export function liftAt(x, y, z, seen = null) {
   // (whether what the probe saw is not the sea: that is farther off, by 300 m)
-  const other = seen === null ? 0 : smoothstep(0, 300, y - skimTopAt(x, z) - seen);
+  const other = seen === null ? 0 : smoothstep(0, 300, y - skimTopAt(x, z) - seen), close = seen === null ? 0 : smoothstep(LIFT_SEEN, 0.6 * LIFT_SEEN, seen);
   let w = 0;
   liftsAt(x, z, t => {
     const d = bodyDist(t, x, y, z), top = t.y0 + t.H;
     if (t.lift <= w || d > LIFT_NEAR || y > top + 300) return;
     const near = Math.max(rising(d), other * smoothstep(LIFT_NEAR, 0.5 * LIFT_NEAR, d));
-    w = Math.max(w, t.lift * near * smoothstep(top + 300, top - 500, y));
+    w = Math.max(w, t.lift * near * (seen === null ? 1 : lerp(rising(Math.max(seen, d)), rising(seen), close)) * smoothstep(top + 300, top - 500, y));
   });
-  return w * (seen === null ? 1 : rising(seen)) * smoothstep(11600, 11000, y);
+  return w * smoothstep(11600, 11000, y);
 }
 // What the simulation grows a tower from (render/towers.js): where it stands, its sea's height and its own over it (m), how
 // far it is through its life (0..1.25), the wind from its foot to its head (m/s) and where that blows, its seed

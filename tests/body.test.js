@@ -58,6 +58,8 @@ test('measured, it rises beside the cloud that is there, and not where there is 
   // (the nearer the cloud, the stronger)
   let was = Infinity;
   for (let d = 0; d <= LIFT_REACH; d += 100) { const w = liftAt(...beside(500), d); assert.ok(w <= was); was = w; }
+  // (clear air over the sea in the box a tower's shape is grown in, which knows no farther than some 300 to 500 m: the column says)
+  for (const seen of [310, 400, 470]) { assert.equal(liftAt(...beside(2600), seen), 0, `${seen} m`); assert.ok(liftAt(...beside(300), seen) > 0.7 * lone.lift); }
   // (cloud no tower stands near)
   assert.equal(liftAt(...beside(6000), 50), 0);
 });
