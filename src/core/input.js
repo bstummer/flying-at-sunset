@@ -4,15 +4,17 @@
 // where the finger landed, shown by a ring that follows a finger dragged past it. Keys: arrows and
 // WASD (Cmd/Ctrl/Alt combinations are shortcuts, not steering; releasing Meta clears held keys, as
 // macOS drops their key-ups). Gamepad: the left stick. The pointer leaving the window levels the
-// bird out. A route (input.script) steers instead of all of them: the benchmark's
+// bird out, and so does letting go of a key, a finger or the stick: the pointer steers again once it
+// moves. A route (input.script) steers instead of all of them: the benchmark's
 // (core/benchmark.js), the test mode's (core/capture.js). updateInput smooths what steers into
-// input.sx and sy (keys ramp in slower) and counts how long the viewer has steered (the hint).
+// input.sx and sy (keys ramp in slower) and counts how long the viewer has steered (the hint; a
+// pointer that lies still off the centre turns the bird, but nobody steers).
 
 import { canvas, touchEl } from './page.js';
 import { damp } from '../math.js';
 
 export const input = {
-  mouse: null, touch: null, keys: new Set(), sx: 0, sy: 0, activeTime: 0,
+  mouse: null, still: 0, touch: null, keys: new Set(), sx: 0, sy: 0, activeTime: 0,
   script: null,   // (time) => [right, up] in -1..1: a route that steers instead of the viewer
 };
 
@@ -27,7 +29,7 @@ function bindInput() {
   const minDim = () => Math.min(innerWidth, innerHeight);
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') {
-      input.mouse = { x: e.clientX, y: e.clientY };
+      input.mouse = { x: e.clientX, y: e.clientY }; input.still = 0;   // (still: s since it moved)
     } else if (input.touch && e.pointerId === input.touch.id) {
       const r = minDim() * 0.16;
       let dx = (e.clientX - input.touch.ox) / r, dy = (e.clientY - input.touch.oy) / r;
@@ -41,6 +43,7 @@ function bindInput() {
     canvas.focus({ preventScroll: true });
     if (e.pointerType !== 'mouse' && !input.touch) {
       input.touch = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0, cx: e.clientX, cy: e.clientY };
+      input.mouse = null;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
     }
   });
@@ -54,7 +57,7 @@ function bindInput() {
   const keyMap = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;   // browser and system shortcuts
-    const k = keyMap[e.code]; if (k) { input.keys.add(k); e.preventDefault(); }
+    const k = keyMap[e.code]; if (k) { input.keys.add(k); input.mouse = null; e.preventDefault(); }
   });
   window.addEventListener('keyup', e => {
     const k = keyMap[e.code]; if (k) input.keys.delete(k);
@@ -87,14 +90,15 @@ export function updateInput(dt, time) {
   for (const gp of pads) {
     if (!gp) continue;
     const ax = gp.axes[0] || 0, ay = gp.axes[1] || 0;
-    if (Math.hypot(ax, ay) > 0.15) { tx = shaping(ax, 0.12); ty = -shaping(ay, 0.12); kind = 'pad'; }
+    if (Math.hypot(ax, ay) > 0.15) { tx = shaping(ax, 0.12); ty = -shaping(ay, 0.12); kind = 'pad'; input.mouse = null; }
   }
   if (input.script) { [tx, ty] = input.script(time); kind = 'script'; }
   // smooth: keys ramp in gently; analog inputs follow a little faster
   const k = kind === 'keys' ? 2.6 : 5.5;
   input.sx = damp(input.sx, tx, k, dt);
   input.sy = damp(input.sy, ty, k, dt);
-  if (Math.abs(tx) + Math.abs(ty) > 0.15) input.activeTime += dt;
+  input.still += dt;
+  if (Math.abs(tx) + Math.abs(ty) > 0.15 && (kind !== 'mouse' || input.still < 1)) input.activeTime += dt;
   input.kind = kind;   // (which steers: for window.__debug)
   // touch indicator
   if (input.touch) {

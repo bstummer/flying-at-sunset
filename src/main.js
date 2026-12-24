@@ -89,7 +89,7 @@ function frameStep(now) {
   } else {
     const t = now * 0.001;
     let dt = last < 0 ? 1 / 60 : Math.min(t - last, 0.1);
-    dtMs = (t - last) * 1000;
+    dtMs = last < 0 ? 1000 / 60 : (t - last) * 1000;   // (last < 0: the first frame, or the first after the tab was hidden)
     last = t;
     if (TEST) dt = FIXED_DT;
     clock += dt;
@@ -113,28 +113,29 @@ function frameStep(now) {
   // outlines are still jagged, and once their resolution is one this GPU keeps up with)
   if (frame >= 10 && startWall < 0 && (!settling() || frame >= 45)) { canvas.classList.add('on'); startWall = now; }
   // hint, by the wall clock so it behaves the same at any frame rate: in 1.8 s after the bird
-  // shows, out 8.2 s after it came in, or once the visitor has steered a while. Each clock starts
+  // shows, out 8.2 s after it came in, or once the visitor has steered a while with it there. Each clock starts
   // at what the visitor saw: the first frames bake the world, and on a slow device one of them
   // can take longer than the hint lasts.
   if (!TEST && !BENCH && startWall >= 0) {
-    if (hintAt < 0 && now - startWall > 1800) { hintEl.classList.add('on'); hintAt = now; }
+    if (hintAt < 0 && now - startWall > 1800) { hintEl.classList.add('on'); hintAt = now; input.activeTime = 0; }
     if (hintAt >= 0 && !hintHidden && (now - hintAt > 8200 || input.activeTime > 3.2)) { hintEl.classList.remove('on'); hintHidden = true; }
   }
   if (frame > 3) adaptResolution(dtMs);
-  if (BENCH) updateBenchmark(dtMs);
+  if (BENCH && startWall >= 0) updateBenchmark(dtMs);   // (once the picture is there, its resolution found)
   updateReadout(dtMs);
   window.__frame = frame;
   if (TEST && afterFrame(clock)) stopped = true;
 }
 
-// GPU reset (driver update, sleep): rebuild everything by reloading, once a GPU is there again.
+// GPU reset (driver update, sleep): rebuild everything by reloading, once a GPU is there again. Only if the picture had
+// been there for a while: a GPU lost over the start's heavy work would be lost over it again after every reload, for good.
 // (Tests never reload: a lost device fails them.)
 device.lost.then(async info => {
   stopped = true;
   if (TEST) window.__error = `the GPU device was lost (${info.reason}): ${info.message}`;
   window.__done = true;
   if (TEST || info.reason === 'destroyed') return;
-  const a = navigator.gpu && performance.now() > 10000 ? await navigator.gpu.requestAdapter().catch(() => null) : null;
+  const a = navigator.gpu && startWall >= 0 && performance.now() - startWall > 10000 ? await navigator.gpu.requestAdapter().catch(() => null) : null;
   if (a) location.reload(); else fail('The graphics device stopped working. Please reload the page.');
 });
 document.addEventListener('visibilitychange', () => { last = -1; });

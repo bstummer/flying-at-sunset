@@ -2,18 +2,17 @@
 // pixel and R.maxPixels in all: 2.3 Mpx, up to 4.5 where the GPU has the time (render/pixels.js), 1.15 on touch devices; ?w × ?h in
 // the test mode). R
 // holds the sizes, the clouds' scale (and the one their shapes are drawn for: render/pixels.js's steadied) and the GPU memory (counted from the formats, render/gpu.js)
-// of what never changes (R.keptBytes: the volumes and tables made before the first targets) and of
-// the targets. Running out of GPU memory shows in an error scope after the fact: the next frame
+// of the targets (R.sizedBytes; all the rest, gpuBytes() less that, grows with the shapes of the clouds: render/grow.js). Running out of GPU memory shows in an error scope after the fact: the next frame
 // makes the targets again, smaller. Other modules' targets go in the same scope (sizedTargets:
 // render/bird.js's).
 
 import { params, TEST } from '../core/params.js';
 import { canvas, COARSE } from '../core/page.js';
-import { buffer, device, forgetBindGroups, gpuBytes, texture } from './gpu.js';
+import { buffer, device, forgetBindGroups, gpuBytes, texture, uncount } from './gpu.js';
 import { T } from './setup.js';
 import { MOST, MOST_SCALE, PIXELS, raysShare } from './pixels.js';
 
-export const R = { w: 0, h: 0, lowW: 0, lowH: 0, lowMaxW: 0, lowMaxH: 0, share: 1, screen: 0, scale: TEST ? (params.scale ?? 0.5) : 0.5, shown: 0, histFrames: 0, keptBytes: 0, sizedBytes: 0 };
+export const R = { w: 0, h: 0, lowW: 0, lowH: 0, lowMaxW: 0, lowMaxH: 0, share: 1, screen: 0, scale: TEST ? (params.scale ?? 0.5) : 0.5, shown: 0, histFrames: 0, sizedBytes: 0 };
 const HALF4 = 'rgba16float';
 export const bloomLevels = [];
 const SIZED = ['cloudCol', 'cloudDepth', 'histA', 'histB', 'keptA', 'keptB', 'scene', 'rayA', 'rayB'];
@@ -26,6 +25,7 @@ function freeRes() {
   for (const k of ['hit', 'tile']) if (T[k]) { T[k].buf.destroy(); T[k] = null; }
   for (const b of bloomLevels) b.tex.destroy();
   bloomLevels.length = 0;
+  uncount(R.sizedBytes); R.sizedBytes = 0;
   forgetBindGroups();
 }
 let allocGen = 0;
@@ -37,7 +37,6 @@ function allocate(w, h) {
   // (running out of memory shows only later: an error scope reports it, and the next frame
   // allocates smaller)
   const before = gpuBytes();
-  if (!R.keptBytes) R.keptBytes = before;
   device.pushErrorScope('out-of-memory');
   T.cloudCol = texture(R.lowMaxW, R.lowMaxH, HALF4);
   T.cloudDepth = texture(R.lowMaxW, R.lowMaxH, HALF4);   // (the clouds' depth, the light through the camera's own cloud, the depths of its front and its end)
@@ -73,6 +72,7 @@ function allocate(w, h) {
 export const screenAspect = () => TEST ? (params.w ?? 960) / (params.h ?? 540) : canvas.clientWidth / Math.max(canvas.clientHeight, 1);
 
 R.maxPixels = TEST ? MOST : COARSE ? 1.15e6 : PIXELS;
+R.top = MOST;   // (and never more than this again: what the GPU's memory held)
 if (COARSE && !TEST) R.scale = 0.36;
 let allocFails = 0;
 export function resize() {
@@ -83,7 +83,7 @@ export function resize() {
     // out of GPU memory (typically on phones): try again smaller
     R.oom = false;
     if (++allocFails > 3) throw new Error('out of GPU memory');
-    R.maxPixels = Math.max(0.3e6, Math.min(R.maxPixels, R.w * R.h) * 0.6);
+    R.maxPixels = R.top = Math.max(0.3e6, Math.min(R.maxPixels, R.w * R.h) * 0.6);
     freeRes();
     R.w = R.h = 0;
   }

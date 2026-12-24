@@ -3,18 +3,16 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { BAND, LEAST, MOST, PIXELS, pixelsFor, raysShare, steadied } from '../src/render/pixels.js';
 
-const SCREEN_4K = 3840 * 2160;
-
-test('a fast GPU on a large screen gets the most, never more than the screen has', () => {
-  assert.equal(pixelsFor(SCREEN_4K, PIXELS, 0.5), MOST);
-  assert.equal(pixelsFor(2560 * 1440, PIXELS, 0.5), 2560 * 1440);
-  assert.equal(pixelsFor(1920 * 1080, 1920 * 1080, 0.5), 1920 * 1080);
+// (whatever the window: it may be made larger later)
+test('a fast GPU gets the most, or as much as its memory held', () => {
+  for (const now of [PIXELS, 1920 * 1080]) assert.equal(pixelsFor(now, 0.5), MOST);
+  assert.equal(pixelsFor(PIXELS, 0.5, 3e6), 3e6);
 });
 
 test('a slower GPU gets as many as its passes at full size have time for, a slow one no more than it has', () => {
-  const some = pixelsFor(SCREEN_4K, PIXELS, 2);
+  const some = pixelsFor(PIXELS, 2);
   assert.ok(some > PIXELS * 1.4 && some < PIXELS * 1.6, String(some));
-  for (const ms of [2.7, 3, 6, 20]) assert.equal(pixelsFor(SCREEN_4K, PIXELS, ms), PIXELS);
+  for (const ms of [2.7, 3, 6, 20]) assert.equal(pixelsFor(PIXELS, ms), PIXELS);
 });
 
 test('the rays a scale means stay the same number on a larger canvas, and a smaller one keeps its scale', () => {

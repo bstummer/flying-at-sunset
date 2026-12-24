@@ -10,9 +10,10 @@ export const PIXELS = 2.3e6;
 export const MOST = 4.5e6;
 const OWN_MS = 3.0;   // of the frame's GPU time (its budget: 12.5)
 
-// screen: the window's own pixels; now: the canvas's; ownMs: what the passes at full size take a frame
-export function pixelsFor(screen, now, ownMs) {
-  const most = Math.min(screen, MOST, now * OWN_MS / Math.max(ownMs, 0.05));
+// How many a window may have at most, however large it is made later (the canvas never has more than its window: render/targets.js).
+// now: the canvas's; ownMs: what the passes at full size take a frame; top: MOST, or what the GPU's memory held
+export function pixelsFor(now, ownMs, top = MOST) {
+  const most = Math.min(top, now * OWN_MS / Math.max(ownMs, 0.05));
   return most > now * 1.15 ? most : now;
 }
 // The clouds' scale (their resolution over the canvas's) goes from LEAST to MOST_SCALE on a canvas of up to PIXELS; on a

@@ -146,5 +146,5 @@ export function renderBird(time, VP, birdRel) {
   rp.draw(bird.count);
   rp.end();
   // over the scene, in its box
-  pass(P.birdOver, [T.scene], { tBird: T.birdTex, origin: [x0, y0] }, { viewport: [x0, y0, bw, bh] });
+  pass(P.birdOver, [T.scene], { tBird: T.birdTex, origin: [x0, y0] }, { viewport: [x0, y0, bw, bh], load: true });
 }

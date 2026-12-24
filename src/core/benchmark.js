@@ -4,7 +4,7 @@
 // phones reach a session (PLAN.md, known issues).
 //
 // The piece runs as in normal use (dynamic resolution, real frame times), steered by the route,
-// without the hint. Each leg (level, turn, dive, weave) settles first (?benchWarmup seconds and at
+// without the hint, from the moment the picture is there. Each leg (level, turn, dive, weave) settles first (?benchWarmup seconds and at
 // least 10 frames), then measures for ?benchSeconds: frame times, the GPU's time a frame where the
 // browser has timestamp queries (its passes' times summed, and the span from the first pass's start
 // to the last's end: where passes overlap the sum counts it again), the clouds' scale
@@ -13,7 +13,7 @@
 // (render/bakescale.js), and the GPU memory the piece made (render/targets.js). Then the viewer steers again; window.__BENCH__ holds the result (tools/checks.js).
 
 import { BENCH, params } from './params.js';
-import { GPU_NAME } from '../render/gpu.js';
+import { GPU_NAME, gpuBytes } from '../render/gpu.js';
 import { BAKES } from '../render/stream.js';
 import { LIGHT_BAKES } from '../render/lightgrid.js';
 import { R } from '../render/targets.js';
@@ -23,7 +23,7 @@ import { input } from './input.js';
 
 const SECONDS = params.benchSeconds ?? 8;
 const WARMUP = params.benchWarmup ?? 2;
-const WARMUP_FRAMES = 10;   // so one long frame (the first bakes the whole world) can't end a warmup
+const WARMUP_FRAMES = 10;   // so one long frame can't end a warmup
 const HITCH_MS = 50;
 // the route, from the start; steer(t) gives [right, up] in -1..1 at t seconds into the leg
 const LEGS = [
@@ -34,13 +34,13 @@ const LEGS = [
 ];
 
 const legs = LEGS.map((leg) => ({ name: leg.name, frameMs: [], gpuMs: [], spanMs: [], scale: [] }));
-let index = 0, legTime = 0, legFrames = 0, measuring = false, finished = false;
+let index = 0, legTime = 0, sinceStart = 0, legFrames = 0, measuring = false, finished = false;
 const panel = document.getElementById('bench');
 const text = panel.querySelector('pre');
 const copy = panel.querySelector('button');
 
 if (BENCH) {
-  input.script = () => LEGS[index].steer(legTime);
+  input.script = () => LEGS[index].steer(sinceStart);
   if (gpuTimer) gpuTimer.onFrame = (ms, span) => { if (measuring) { legs[index].gpuMs.push(ms); legs[index].spanMs.push(span); } };
   panel.hidden = false;
   text.textContent = 'Benchmark: starting… keep this tab in front';
@@ -54,7 +54,8 @@ if (BENCH) {
 // once a frame (main.js), with the time since the last one
 export function updateBenchmark(dtMs) {
   if (finished) return;
-  legTime += dtMs / 1000;
+  legTime += dtMs / 1000;       // (into its warmup, then into what is measured; sinceStart: into the leg)
+  sinceStart += dtMs / 1000;
   legFrames++;
   const leg = legs[index];
   if (!measuring) {
@@ -66,7 +67,7 @@ export function updateBenchmark(dtMs) {
   leg.scale.push(R.scale);
   if (legTime < SECONDS) return;
   measuring = false;
-  legTime = legFrames = 0;
+  legTime = sinceStart = legFrames = 0;
   if (++index < legs.length) return;
   finished = true;
   input.script = null;
@@ -101,7 +102,7 @@ function formatBenchmark() {
     `gpu        ${GPU_NAME}${gpuTimer ? '' : ' (no GPU timer)'}`,
     `browser    ${navigator.userAgent}`,
     `screen     ${innerWidth}×${innerHeight} CSS px × ${devicePixelRatio} → canvas ${R.w}×${R.h}, clouds up to ${R.lowMaxW}×${R.lowMaxH}`,
-    `memory     ${(R.keptBytes / 1e6).toFixed(0)} MB of volumes and tables, ${(R.sizedBytes / 1e6).toFixed(0)} MB of targets at this canvas (from their formats)`,
+    `memory     ${((gpuBytes() - R.sizedBytes) / 1e6).toFixed(0)} MB of volumes, grown shapes and tables, ${(R.sizedBytes / 1e6).toFixed(0)} MB of targets at this canvas (from their formats)`,
     `measured   ${SECONDS} s per leg after ${WARMUP} s to settle`,
     `gpu timer  ${!gpuTimer ? 'none: frame times steer the resolution' : seen ? `overstates (${seen.gpu.toFixed(1)} ms a frame, frames every ${seen.frame.toFixed(1)} ms): frame times steer the resolution` : 'steers the resolution'}`,
     `bakes      ${gpuTimer ? `${BAKES.k.toFixed(2)}× the estimate (one NVIDIA laptop's)` : 'not measured (no GPU timer)'}`,
@@ -116,6 +117,6 @@ function formatBenchmark() {
     'GPU ms: its passes\' times summed (median, p95), and the median span from the first pass\'s start',
     'to the last\'s end (on GPUs whose passes overlap, the sum counts the overlap again).',
     'Frame times can\'t drop below the display\'s refresh interval; GPU ms shows the headroom,',
-    'and the clouds\' scale (0.2 to 0.75 of a canvas of 2.3 megapixels, as many rays on a larger one) where dynamic resolution settled.',
+    'and the clouds\' scale (0.18 to 0.75 of a canvas of 2.3 megapixels, as many rays on a larger one) where dynamic resolution settled.',
   ].join('\n');
 }

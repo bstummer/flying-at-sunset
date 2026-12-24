@@ -9,7 +9,7 @@
 // The ceiling it may rise to recovers after hitches. If even the cheapest clouds are too slow, and
 // the frames come late, the canvas gets fewer pixels (R.maxPixels); before the picture fades in, a
 // GPU with time for them gives a large screen more (morePixels). In the test mode it only hands
-// over the GPU times (window.__gpu).
+// over the GPU times (window.__gpu). Fewer pixels come back a step at a time once the clouds have had room to spare for a while (recover).
 
 import { TEST } from '../core/params.js';
 import { COARSE } from '../core/page.js';
@@ -26,12 +26,14 @@ const at = k => k * R.share, least = () => at(LEAST), low = () => at(LEAST * 1.0
 export const settling = () => Boolean(gpuTimer) && !TEST && DR.trust.trusted && DR.gpuMiss < 5 && DR.steps < FIRST;
 export const DR = { steps: 0, own: Infinity, sized: false, acc: [], cool: 0, ceiling: MOST_SCALE, gpuN: 0, gpuFresh: 0, gpuMiss: 0, slow: 0, warm: 0,
   cap: 0, probe: null, calm: 0, calmNeed: 12, settled: false, fastWait: 0, win: 0, raisedWin: -99,
-  trust: timestampTrust(), gaps: [], spans: [], gapMean: 0 };
+  trust: timestampTrust(), gaps: [], spans: [], gapMean: 0,
+  full: 0, fit: 0, fitNeed: 20, raised: Infinity };   // (the pixels before they were lowered, 0: they weren't; s with room to spare, how many it takes; s since they were raised)
 const START = R.scale;
 const GPU_BUDGET = 12.5; // ms: leaves headroom for the browser at 60 Hz
 const TRUST_FRAMES = 30; // the while over which the timestamps are held to the frames (render/gputrust.js)
 export function adaptResolution(dtMs) {
   if (TEST) { if (gpuTimer) { gpuTimer.poll(); window.__gpu = CPUPROF ? gpuTimer.sum : gpuTimer.ms; } return; }
+  recover(dtMs);
   if (++DR.warm < 8) { if (gpuTimer) { gpuTimer.poll(); gpuTimer.frames(); } return; }    // shader warm-up frames
   if (gpuTimer && DR.gpuMiss < 5 && DR.trust.trusted) {
     const got = gpuTimer.poll();
@@ -122,18 +124,36 @@ export function adaptResolution(dtMs) {
 function morePixels() {
   DR.sized = true;
   if (COARSE) return;
-  const now = R.w * R.h, n = pixelsFor(R.screen, now, DR.own * now);
-  if (n <= now) return;
+  const now = R.w * R.h, most = pixelsFor(now, DR.own * now, R.top), n = Math.min(R.screen, most);
+  if (most <= now) return;
+  R.maxPixels = most;   // (a window made larger later gets them too)
   R.scale *= Math.sqrt(now / n);
-  R.maxPixels = n;
   DR.steps = FIRST - 1;
 }
 // (the clouds stay at their floor, and rise from there where the fewer pixels leave room: set back
 // to 0.32 of 0.7 the pixels, they cost 1.5 times what was too slow, and a phone's Mali fell behind
 // again after each step until the scale came down, leg 12)
 function downgradePixels() {
-  DR.slow = 0; DR.probe = null;
-  if (R.maxPixels <= 0.55e6) return;
-  R.maxPixels = Math.max(0.55e6, R.maxPixels * 0.7);
+  DR.slow = 0; DR.probe = null; DR.sized = true;
+  const now = Math.min(R.maxPixels, R.w * R.h);   // (the canvas's own, in a window smaller than it may be)
+  if (now <= 0.55e6) return;
+  // (raised a moment ago: too soon, so the next try waits twice as long)
+  if (DR.raised < 60) { DR.fitNeed = Math.min(DR.fitNeed * 2, 320); DR.raised = Infinity; }
+  DR.full ||= R.maxPixels; DR.fit = 0;
+  R.maxPixels = Math.max(0.55e6, now * 0.7);
   DR.ceiling = MOST_SCALE;
+}
+// A heavy spell (another program on the GPU, a laptop's battery) must not cost the picture its sharpness for good: once the clouds have
+// had a third more rays than the fewest for DR.fitNeed s, the canvas gets a step of its pixels back, its rays staying as many
+function recover(dtMs) {
+  if (!DR.full || dtMs > 250) return;
+  DR.raised += dtMs / 1000;
+  DR.fit = R.scale > at(LEAST * 1.15) ? DR.fit + dtMs / 1000 : 0;
+  if (DR.fit < DR.fitNeed) return;
+  const now = R.maxPixels, n = Math.min(DR.full, R.top, now / 0.7);
+  DR.fit = DR.raised = 0;
+  if (n >= Math.min(DR.full, R.top)) DR.full = 0;
+  const px = R.w * R.h, to = Math.min(R.screen, n);
+  if (to > px) R.scale *= Math.sqrt(px / to);
+  R.maxPixels = n;
 }
