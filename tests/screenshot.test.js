@@ -5,12 +5,12 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { diffSummary, gpuChanges, mismatchWarnings, parseArgs, planCapture, removeCapture, viewParams } from '../tools/screenshot.js';
 import { labelFolder } from '../tools/labels.js';
-import { compareLevels, difference } from '../tools/checks.js';
+import { compareLevels, compareLight, compareSunMaps, difference } from '../tools/checks.js';
 import { CHROMIUM, explainLaunchError, whyStopped } from '../tools/browser.js';
 import { describeDifference, parseArgs as flightArgs } from '../tools/flights.js';
 import { describeRows, ownWorktrees, parseArgs as costArgs, runOrder, summarize } from '../tools/cost.js';
@@ -73,7 +73,7 @@ test("a label names a folder of its own in screenshots/, never a tool's or none"
   assert.equal(labelFolder('round 10: after!'), 'round-10-after-');
   assert.equal(labelFolder('v1.2...'), 'v1.2');
   for (const label of ['', '.', '..', '---']) assert.throws(() => labelFolder(label), /needs a letter or a digit/, label);
-  for (const label of ['compare', 'World', 'CHECKS', 'flights']) assert.throws(() => labelFolder(label), /is taken/, label);
+  for (const label of ['compare', 'World', 'CHECKS', 'flights', 'light', 'towers']) assert.throws(() => labelFolder(label), /is taken/, label);
 });
 
 test('removing a capture deletes only a capture folder right inside screenshots/', (t) => {
@@ -82,6 +82,17 @@ test('removing a capture deletes only a capture folder right inside screenshots/
   for (const name of ['before', 'compare', 'nested/deeper']) mkdirSync(join(shots, name), { recursive: true });
   removeCapture(join(shots, 'before'), shots);
   assert.equal(existsSync(join(shots, 'before')), false);
+  // (a capture has an info.json, one cut short its mark; anything else in there isn't one)
+  for (const file of ['info.json', '.capture']) {
+    mkdirSync(join(shots, 'before'));
+    writeFileSync(join(shots, 'before', file), '');
+    removeCapture(join(shots, 'before'), shots);
+    assert.equal(existsSync(join(shots, 'before')), false, file);
+  }
+  mkdirSync(join(shots, 'refphotos'));
+  writeFileSync(join(shots, 'refphotos', '01.jpg'), 'a photograph');
+  assert.throws(() => removeCapture(join(shots, 'refphotos'), shots), /something else than a capture/);
+  assert.ok(existsSync(join(shots, 'refphotos', '01.jpg')));
   assert.throws(() => removeCapture(join(shots, 'compare'), shots), /refusing to delete/);
   assert.throws(() => removeCapture(join(shots, 'nested', 'deeper'), shots), /refusing to delete/);
   assert.throws(() => removeCapture(shots, shots), /refusing to delete/);
@@ -159,8 +170,14 @@ test('streamed levels are compared where both windows overlap, by world cell', (
   assert.deepEqual([stale.volumeMax, stale.worst[0]], [50, 0]);
   const apart = compareLevels(level(-128, -128, (i, j) => world(i, j) + (i === -121 ? 50 : 0)), level(-120, -128, world));
   assert.equal(apart.volumeMax, 0);
+  // no number at all is the farthest off there is (every comparison with it is false: it would pass for the same)
+  assert.equal(compareLevels(level(-128, -128, (i, j) => (i === 0 && j === 0 ? NaN : world(i, j))), level(-120, -128, world)).volumeMax, Infinity);
+  const base64 = (a) => Buffer.from(new Float64Array(a).buffer).toString('base64'), cells = (n, bad) => Array.from({ length: n * n }, (_, k) => (k === bad ? NaN : 0.5));
+  const sun = (bad) => ({ valid: [0, 16, 0, 16], nw: 16, na: 16, mean: base64(cells(16, bad)) }), light = (bad) => ({ I0: 0, J0: 0, n: 32, mean: base64(cells(32, bad)) });
+  assert.deepEqual([compareSunMaps(sun(-1), sun(-1)).max, compareSunMaps(sun(-1), sun(16 * 8 + 8)).max], [0, Infinity]);
+  assert.equal(compareLight(light(-1), light(-1)).p99, 0);
+  assert.equal(compareLight(light(32 * 16 + 16), light(-1)).worst, Infinity);
 });
-
 
 test('the cost tool: its arguments, its runs in turn, and what it makes of them', () => {
   const a = costArgs(['--views', 'tower, start', '--rounds=2', '--frames', '50', '--against', 'HEAD~1']);

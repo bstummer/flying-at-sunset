@@ -18,7 +18,7 @@ import { assertFreshBuild, launch, pool, ROOT, testRender } from './browser.js';
 import { defaultLabel, labelFolder } from './labels.js';
 
 const DIR = join(ROOT, 'screenshots', 'flights');
-// 300 frames at 1/20 s, small: what matters is the log
+// 300 frames at 1/20 s, small: what matters is the log (a flight's own `frames` go before)
 const PARAMS = { log: '', w: '48', h: '27', scale: '0.3', dt: '0.05', frames: '300' };
 export const FLIGHTS = {
   dive: { script: 'dive' },
@@ -28,7 +28,8 @@ export const FLIGHTS = {
   // from just over the cloud tops, diving and held there: into the heaps, kept from sinking deep
   // (in the world it was made in, ?weather, whose start has heaps under the dive: the spawn draw
   // moved the start with the port's d, 2026-12-15, to a sea with none in the way)
-  skim: { preset: 'skim', script: 'holddive', weather: '-24574.92568569599,-38822.556838579796,-26521.19418553613,-43467.540377034544' },
+  // (45 s: it comes down to where the lift over the sea holds it after 30)
+  skim: { preset: 'skim', script: 'holddive', frames: '900', weather: '-24574.92568569599,-38822.556838579796,-26521.19418553613,-43467.540377034544' },
   // on from the start to the first tower, then up it in its rising air (6 minutes at 1/10 s)
   reach: { script: 'reach', dt: '0.1', frames: '3600' },
 };

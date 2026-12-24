@@ -55,6 +55,7 @@ async function capture(args) {
     // now: a capture that can't start keeps the old one.
     removeCapture(outDir);
     mkdirSync(outDir, { recursive: true });
+    writeFileSync(join(outDir, MARK), '');
     const results = await pool(plan.views, AT_ONCE, async (view) => {
       const params = viewParams(plan, view);
       const result = {
@@ -472,8 +473,11 @@ export function planCapture(args) {
   };
 }
 
+// What says that a folder is a capture's, from its first moment on (info.json comes last).
+const MARK = '.capture';
 // Deletes a capture's folder, and refuses anything else, however `dir` came about: it must be a
-// folder right inside `shots` that a label names.
+// folder right inside `shots` that a label names, and hold a capture or nothing (screenshots/ keeps
+// other things too, reference photographs among them).
 export function removeCapture(dir, shots = SHOTS) {
   const path = resolve(dir);
   const name = basename(path);
@@ -484,6 +488,7 @@ export function removeCapture(dir, shots = SHOTS) {
     isLabel = false;
   }
   if (dirname(path) !== resolve(shots) || !isLabel) throw new Error(`refusing to delete ${path}: not a capture's folder in ${resolve(shots)}`);
+  if (existsSync(path) && readdirSync(path).length && ![MARK, 'info.json'].some((f) => existsSync(join(path, f)))) throw new Error(`refusing to delete ${path}: it holds something else than a capture (no info.json). Use another --label`);
   rmSync(path, { recursive: true, force: true });
 }
 

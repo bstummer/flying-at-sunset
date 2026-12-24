@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertFreshBuild, launch, pageUrl, pool, ROOT, testRender, until, watchdog, watchPage } from './browser.js';
-import { flyAll, LOG } from './flights.js';
+import { flyAll, FLIGHTS, LOG } from './flights.js';
 import { decodePng } from './png.js';
 import { SM_ROOT } from '../src/constants.js';
 import { parseParams } from '../src/core/params.js';
@@ -24,6 +24,7 @@ const LIVE = { test: '', live: '', log: '', w: '64', h: '36', scale: '0.3', dt: 
 export const CHECKS = [
   { name: 'streaming', what: 'flying 8 km streams in the same world volumes a fresh start at that place bakes', run: checkStreaming },
   { name: 'top-speed', what: 'flying level at top speed, the domes around the bird come before it reaches their edge: the page never grows the world itself', run: checkTopSpeed },
+  { name: 'bakes', what: 'flying on for minutes in a browser that gives no GPU times (the bakes take longest there): the world goes on being baked', run: checkBakes },
   { name: 'turn-around', what: 'turning around right after the start: every cloud has a grown shape, and goes over to its own slowly, to just what a bake of it gives', run: checkTurnAround },
   { name: 'flight', what: 'scripted flights: dives gain speed, climbs trade it for height, turns bank, the bird is kept from sinking deep into the sea', run: checkFlight },
   { name: 'steering', what: 'mouse, keys and touch bank, climb and dive the bird, and letting go levels it out', run: checkSteering },
@@ -74,7 +75,7 @@ async function openPage(browser, problems, contextOptions = { viewport: { width:
   // The pointer rests in the middle of the page, where it steers nothing. Playwright's starts at
   // (0, 0), the top left corner, and headless Chromium on CI now and then delivers a pointer move
   // there, which steers the bird up and left: letting go of the keys banked it -40° (steering), and
-  // the hint went as it came, the page counting it as the visitor steering (player).
+  // the hint went as it came, the page counting a pointer that lay still as steering (player).
   const view = page.viewportSize();
   if (view) await page.mouse.move(view.width / 2, view.height / 2);
   const watched = await watchPage(page);
@@ -99,7 +100,7 @@ async function openPage(browser, problems, contextOptions = { viewport: { width:
 
 async function checkPlayer(browser, { fail, note, problems }) {
   const variants = [
-    { label: 'desktop', options: { viewport: { width: 640, height: 360 } }, params: {}, hint: /^Move the mouse to steer/ },
+    { label: 'desktop', options: { viewport: { width: 640, height: 360 } }, params: {}, hint: /^Move the mouse to steer/, pointer: [0.85, 0.3] },
     { label: 'desktop ?debug', options: { viewport: { width: 640, height: 360 } }, params: { debug: '' }, hint: /^Move the mouse to steer/, stats: true },
     { label: 'phone', options: { viewport: { width: 300, height: 600 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }, params: {}, hint: /^Touch and drag to steer/ },
     // a slow device (as SwiftShader): the frames after the bird shows take long, here one 12 s
@@ -135,6 +136,10 @@ async function checkPlayer(browser, { fail, note, problems }) {
         });
       });
       await page.goto(pageUrl(v.params));
+      // (the pointer moved while the visitor waits for the picture, and left lying off the centre: that isn't steering)
+      // (once the page listens: it asks for the GPU first)
+      if (v.pointer) await until(page, () => window.__debug || window.__error);
+      if (v.pointer) await page.mouse.move(...[v.options.viewport.width, v.options.viewport.height].map((n, k) => n * v.pointer[k]), { steps: 3 });
       // until the hint has come and gone (1.8 s after the canvas faded in, for 8.2 s), and with
       // ?debug the overlay shows its numbers (after 30 frames)
       await until(page, (stats) => window.__error
@@ -213,6 +218,8 @@ async function checkSteering(browser, { fail, note, problems }) {
         expect('the pointer in the centre should level out', centre, level(centre));
         note(`mouse: right ${fmt(right)} · up ${fmt(up)} · centre ${fmt(centre)}`);
       } else if (mode === 'keys') {
+        // (with the pointer left lying at the right edge: letting go of a key levels out, the pointer steers again once it moves)
+        await page.mouse.move(390, 150);
         await page.keyboard.down('ArrowLeft');
         await waitSim(2.5);
         const left = await state();
@@ -226,7 +233,11 @@ async function checkSteering(browser, { fail, note, problems }) {
         await waitSim(3);
         const released = await state();
         expect('letting go should level out', released, level(released));
-        note(`keys: left ${fmt(left)} · S ${fmt(dive)} · released ${fmt(released)}`);
+        await page.mouse.move(388, 150);
+        await waitSim(2.5);
+        const moved = await state();
+        expect('the pointer should steer again once it moves', moved, moved.bank > 40);
+        note(`keys: left ${fmt(left)} · S ${fmt(dive)} · released ${fmt(released)} · the pointer moved ${fmt(moved)}`);
       } else {
         const cdp = await live.context.newCDPSession(page);
         const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
@@ -344,14 +355,15 @@ async function checkFlight(browser, { fail, note, problems }) {
   const flown = await flyAll(browser, Object.keys(JUDGE));
   for (const [name, { log, problems: own }] of Object.entries(flown)) {
     problems.push(...own);
-    if (log.length < 250) {
-      fail(`${name}: the flight logged ${log.length} frames of 300`);
+    const frames = Number(FLIGHTS[name].frames ?? 300);
+    if (log.length < frames - 50) {
+      fail(`${name}: the flight logged ${log.length} frames of ${frames}`);
       continue;
     }
     if (log.some((r) => r.slice(0, LOG.sea + 1).some((v) => !Number.isFinite(v)))) fail(`${name}: values that are not finite in the flight log`);
-    // the hard floor: 170 m under the sea's top
+    // the hard floor: 330 m under the sea's top once the probe has seen the clouds (src/flight/flight.js), and a little for its pull
     const deepest = Math.min(...log.map((r) => r[LOG.alt] - r[LOG.sea]));
-    if (deepest < -170) fail(`${name}: the bird sank ${(-deepest).toFixed(0)} m into the sea`);
+    if (deepest < -350) fail(`${name}: the bird sank ${(-deepest).toFixed(0)} m into the sea`);
     const [ok, what] = JUDGE[name](log);
     if (!ok) fail(`${name}: ${what}`);
     note(`${name}: ${what}`);
@@ -505,7 +517,7 @@ const readLevels = async () => {
   for (const [W, t] of [[D.SUNMAPS[0], D.T.sunMap], [D.SUNMAPS[1], D.T.sunMapC]]) {
     const sm = await D.readTexture(t, 0, t.d), mean = new Float64Array(t.w * t.h);
     for (let k = 0; k < sm.length; k += 2) mean[(k / 2) % (t.w * t.h)] += sm[k] / t.d;
-    sun.push({ K0: W.K0, A0: W.A0, steps: W.steps, valid: W.valid, nw: t.w, na: t.h, mean: base64(mean) });
+    sun.push({ K0: W.K0, A0: W.A0, steps: W.steps, valid: W.valid, cycles: W.cycles, nw: t.w, na: t.h, mean: base64(mean) });
   }
   // (the light grid's levels: each one's window, and per column of cells the light's mean over the heights)
   const light = [], n = D.T.light.w;
@@ -553,6 +565,7 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
       fail(`${name}: its window stayed at cell ${a.gi}, ${a.gj}; a fresh start there centres it at ${b.gi}, ${b.gj}`);
       continue;
     }
+    if (!r.compared) fail(`${name}: the two windows have no column in common`);
     if (!(r.volumeMax <= VOLUME_TOLERANCE[name])) fail(`${name}: the volume differs from a fresh start's by up to ${r.volumeMax.toFixed(2)} (mean over a texel column) at cell ${r.worst.join(', ')}`);
     lines.push(`${name} ${r.volumeMax.toFixed(2)}`);
   }
@@ -565,6 +578,8 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
       fail(`${name}: its window stayed at texel ${sa.K0}, ${sa.A0}; a fresh start there places it at ${sb.K0}, ${sb.A0}`);
     } else {
       const r = compareSunMaps(sa, sb);
+      if (!(sa.cycles > 1)) fail(`${name}: never baked anew in 8 km of flight`);
+      if (!r.compared) fail(`${name}: the two have no texel in common`);
       if (!(r.max <= SUN_TOLERANCE[k])) fail(`${name}: the light differs from a fresh start's by up to ${r.max.toFixed(3)} (mean over a texel column) at texel ${r.worst.join(', ')}`);
       lines.push(`${name} ${r.max.toFixed(3)} (${r.compared} columns, p99 ${r.p99.toFixed(3)}, ${r.over(0.02)} over 0.02)`);
     }
@@ -576,6 +591,7 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
     const lb = fresh.read.light[k], off = Math.max(Math.abs(la.I0 - lb.I0), Math.abs(la.J0 - lb.J0));
     if (off > 2 * la.step) fail(`the ${la.cell} m light cells: their window stayed ${off} cells off a fresh start's (${la.bakes} bakes)`);
     const r = compareLight(la, lb);
+    if (!Number.isFinite(r.worst)) fail(`the ${la.cell} m light cells: light that is no number, or no columns in common`);
     if (la.bakes > 1 && !(r.p99 <= LIGHT_TOLERANCE)) fail(`the ${la.cell} m light cells: the light differs from a fresh start's by ${(100 * r.p99).toFixed(1)}% or more in 1% of the columns`);
     lines.push(`light ${la.cell} m ${(100 * r.p99).toFixed(1)}% (p99, median ${(100 * r.median).toFixed(1)}%, ${la.bakes} bakes)`);
   });
@@ -586,6 +602,8 @@ async function checkStreaming(browser, { fail, note, problems, outDir }) {
   if (d.mean > 8 || d.over16 > 0.12) fail(`the streamed world looks different from a fresh start: mean ${d.mean.toFixed(2)}, ${(100 * d.over16).toFixed(1)}% more than 16 levels off`);
 }
 
+// How far two values lie apart; no number at all (NaN) counts as farther than any (no comparison with it is ever true)
+const apart = (p, q) => (Number.isFinite(p - q) ? Math.abs(p - q) : Infinity);
 // Two pages' sun maps (readLevels().sun) where both are valid as the lookups read them (a texel in
 // from the window's edge away from the sun, three toward it, two across: render/sungrid.js,
 // lookupUniforms): { compared, max, worst }. Texel (K mod nw, A mod na) holds world texel K along
@@ -607,7 +625,7 @@ export function compareSunMaps(a, b) {
   const all = [];
   for (let K = Math.max(a.valid[0], b.valid[0]) + 1; K < Math.min(a.valid[1], b.valid[1]) - 3; K++) {
     for (let A = Math.max(a.valid[2], b.valid[2]) + 2; A < Math.min(a.valid[3], b.valid[3]) - 2; A++) {
-      const p = mod(A, a.na) * a.nw + mod(K, a.nw), d = Math.abs(ma[p] - mb[p]);
+      const p = mod(A, a.na) * a.nw + mod(K, a.nw), d = apart(ma[p], mb[p]);
       compared++;
       all.push(d);
       if (d > max) [max, worst] = [d, [K, A]];
@@ -626,11 +644,11 @@ export function compareLight(a, b) {
   for (let j = Math.max(a.J0, b.J0) + edge; j < Math.min(a.J0, b.J0) + a.n - edge; j++) {
     for (let i = Math.max(a.I0, b.I0) + edge; i < Math.min(a.I0, b.I0) + a.n - edge; i++) {
       const p = ma[(j - a.J0) * a.n + i - a.I0], q = mb[(j - b.J0) * b.n + i - b.I0];
-      all.push(Math.abs(p - q) / Math.max(p, q, 1e-6));
+      all.push(apart(p, q) / (Math.max(p, q, 1e-6) || 1));
     }
   }
   all.sort((x, y) => x - y);
-  return { median: all[all.length >> 1], p99: all[Math.floor(0.99 * (all.length - 1))] };
+  return { median: all[all.length >> 1], p99: all[Math.floor(0.99 * (all.length - 1))], worst: all.at(-1) };
 }
 
 // Two pages' readLevels() of one level, over where both windows overlap: { compared, volumeMax, worst }. Texel (i & 255, j & 255) holds world cell (i, j).
@@ -642,7 +660,7 @@ export function compareLevels(a, b) {
   let compared = 0, volumeMax = 0, worst = null;
   for (let j = j0; j < j1; j++) {
     for (let i = i0; i < i1; i++) {
-      const p = wrap(j) * N + wrap(i), d = Math.abs(ma[p] - mb[p]);
+      const p = wrap(j) * N + wrap(i), d = apart(ma[p], mb[p]);
       compared++;
       if (d > volumeMax) [volumeMax, worst] = [d, [i, j]];
     }
@@ -719,6 +737,42 @@ async function checkTopSpeed(browser, { fail, note, problems }) {
   }
 }
 
+// The volumes' blocks wait in one queue, some of them for others in it (render/blocks.js): were two to wait for each other, the world would
+// never be baked again, without an error, and the bird fly out of it. Without GPU timestamps the bakes go by their estimate as it stands, a few a
+// frame, so the queue is long and what may meet in it does. At BAKES_SPEED (three times cruise, so that BAKES_S see many windows move) no
+// block may be out for BAKES_STOOD_S while none is done.
+const BAKES_S = 90, BAKES_SPEED = 180, BAKES_STOOD_S = 8;
+async function checkBakes(browser, { fail, note, problems }) {
+  const { page, done } = await openPage(browser, problems, { viewport: { width: 320, height: 180 } });
+  try {
+    await page.addInitScript(() => {
+      const features = Object.getOwnPropertyDescriptor(GPUAdapter.prototype, 'features').get;
+      Object.defineProperty(GPUAdapter.prototype, 'features', { get() { return new Set([...features.call(this)].filter((f) => f !== 'timestamp-query')); } });
+    });
+    await page.goto(pageUrl({}));
+    await until(page, () => window.__frame > 2 || window.__error);
+    await page.evaluate((speed) => {
+      const D = window.__debug, o = window.__bakes = { stood: 0, jobs: 0, from: D.worldStats.jobs, at: performance.now(), start: [...D.bird.pos], frames: 0 };
+      D.input.script = () => [0, 0];
+      const hold = (now) => {
+        D.bird.speed = speed; o.frames++;
+        const out = [...D.LEVELS, D.TSVL].some((L) => L.pending);
+        if (!out || D.worldStats.jobs !== o.jobs) { o.jobs = D.worldStats.jobs; o.at = now; }
+        o.stood = Math.max(o.stood, (now - o.at) / 1000); o.pending = [...D.LEVELS, D.TSVL].map((L) => L.pending); requestAnimationFrame(hold);
+      };
+      requestAnimationFrame(hold);
+    }, BAKES_SPEED);
+    const t0 = await page.evaluate(() => performance.now());
+    await until(page, ([s, stood]) => performance.now() > s || window.__bakes.stood > stood || window.__error, [t0 + BAKES_S * 1000, BAKES_STOOD_S], { pollMs: 1000 });
+    const s = await page.evaluate(() => { const D = window.__debug, o = window.__bakes; return { ...o, error: window.__error ?? null, km: Math.hypot(D.bird.pos[0] - o.start[0], D.bird.pos[2] - o.start[2]) / 1000, s: performance.now() }; });
+    if (s.error) return fail(`the page's note says: ${s.error}`);
+    if (s.stood > BAKES_STOOD_S) return fail(`${s.km.toFixed(1)} km out the world stopped being baked: ${s.pending.join(', ')} blocks out (L0 to L3, the shadow volume) and none done for ${s.stood.toFixed(0)} s`);
+    note(`${s.km.toFixed(1)} km in ${((s.s - t0) / 1000).toFixed(0)} s, ${s.jobs - s.from} blocks; at most ${s.stood.toFixed(1)} s without one done while some were out`);
+  } finally {
+    await done();
+  }
+}
+
 // A cloud behind the bird has one of the stock's shapes until its own is grown (render/stock.js), and where the bird sees it, it goes over slowly
 // (render/morph.js). Here, as a visitor's page, the bird turns around at once: no tower or tile a level holds may be without a shape, clouds must go over
 // within TURN_S, and what the level holds as they have must be what baking them for good then gives.
@@ -740,7 +794,7 @@ async function checkTurnAround(browser, { fail, note, problems }) {
           const before = await D.readTexture(L.vol, 0, n);
           await new Promise((ok) => { const wait = () => (morph.blocks.length && morph.at >= 1) || L.pending ? requestAnimationFrame(wait) : ok(); requestAnimationFrame(wait); });
           const after = await D.readTexture(L.vol, 0, n); let most = 0, off = 0, all = 0;
-          for (const b of blocks) for (let k = 0; k < n; k += 3) { const p = texel(before, b, k), q = texel(after, b, k); for (let i = 0; i < p.length; i++) { const d = Math.abs(p[i] - q[i]); most = Math.max(most, d); all++; if (d > 1) off++; } }
+          for (const b of blocks) for (let k = 0; k < n; k += 3) { const p = texel(before, b, k), q = texel(after, b, k); for (let i = 0; i < p.length; i++) { const d = Math.abs(p[i] - q[i]); most = Math.max(most, d); all++; if (!(d <= 1)) off++; } }
           o.differ = { most, share: off / all }; return;
         }
         requestAnimationFrame(watch);

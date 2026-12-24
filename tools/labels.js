@@ -12,6 +12,7 @@ const RESERVED_LABELS = {
   compare: 'compare sheets go there', world: 'the world tools write their images there',
   checks: 'tools/checks.js run alone writes its images there', flights: 'tools/flights.js writes its logs there',
   cost: 'tools/cost.js writes its runs there', survey: 'tools/survey.js writes its surveys there',
+  light: 'tools/light/ keeps its results there', towers: 'tools/towers.js writes its sheets there',
 };
 
 // The commit the tools ran on: its short hash, with '-dirty' when the working tree has changes.
