@@ -38,7 +38,7 @@ const LEVEL = [
   { lv: 1, h: 512, K0: 1, NY: 24, step: 12, top: 0.2, miss: [0.140, 0.098, 0.293], fade: 8000 },
   { lv: 2, h: 1024, K0: 0.5, NY: 12, step: 8, top: 0.1, miss: [0.2, 0.1, 0.65], fade: 16000 },
 ];
-// stale: s since a cloud in its window was last grown in place of an older shape, under 0: none since it was baked;
+// stale: s since a cloud in its window last took another shape in the clipmap levels it reads, under 0: none since it was baked;
 // L0: a level's first layer in the texture; glim: how far from the large shapes' surface a point is gathered (m: the skin's
 // furthest out at the grid's detail, 509 m, and two cells' diagonal); I0, J0: its window's first cell, valid once baked
 export const LIGHT = LEVEL.map((g, k) => ({ ...g, k, L0: LEVEL.slice(0, k).reduce((n, q) => n + q.NY, 0), N: NX * g.NY * NZ, glim: 509 + 2 * Math.sqrt(3) * g.h, I0: 0, J0: 0, valid: false, bakes: 0, stale: -1 }));
@@ -125,7 +125,7 @@ export function refreshLightGrid(camPos, O, common, camH, dt, spent) {
     return est;
   }
   // (clouds grown late, in place of what the light was made through: the levels over them again, once no more have come for a while)
-  for (const [x, z, r] of lately.spots.splice(0)) for (const g of LIGHT) if (Math.max(Math.abs(x - (g.I0 + NX / 2) * g.h), Math.abs(z - (g.J0 + NZ / 2) * g.h)) < NX / 2 * g.h + r) g.stale = 0;
+  for (const [x, z, r, k] of lately.spots.splice(0)) for (const g of LIGHT) if (g.lv <= k && Math.max(Math.abs(x - (g.I0 + NX / 2) * g.h), Math.abs(z - (g.J0 + NZ / 2) * g.h)) < NX / 2 * g.h + r) g.stale = 0;
   for (const g of LIGHT) if (g.stale >= 0) g.stale += dt;
   if (!job) {
     const due = LIGHT.filter((g) => g.valid && (wandered(g, camPos) > 1 || g.stale > CALM) && settled(g)).sort((a, b) => wandered(b, camPos) - wandered(a, camPos))[0];

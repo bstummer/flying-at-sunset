@@ -75,8 +75,8 @@ function takeShapes(job) {
   job.towers = towersOver(x0, z0, x1, z1, L.maxD + 300).map((t) => held(L.towers, L, t, lentTo(t))).filter((q) => q.s);
 }
 // What was baked into the levels late, after the light may have been made through what stood there before: whether anything was (the sun
-// map, cheap, is made again: render/sunmap.js), and where a cloud now has its own shape in place of the stock's ([x, z, reach]; the light
-// grid's levels over it follow: render/lightgrid.js). Each takes what it finds.
+// map, cheap, is made again: render/sunmap.js), and where a cloud now has another shape than the light was made through ([x, z, reach, the
+// level it changed in]; the light grid's levels over it that read that level follow: render/lightgrid.js). Each takes what it finds.
 export const lately = { sun: false, spots: [] };
 // A tower or a tile grown after a level took it in, in the stock's shape or its coarser one (or a tower first heard of after its blocks were baked): its blocks once more,
 // one after another: nobody sees it (in the near level's sight it is grown before it shows: render/towers.js); in the middle level, where the bird may, it goes over slowly first
@@ -93,14 +93,16 @@ function again(t, kind, at, reach) {
     n++;
     const spot = [at.x, at.z, r], now = () => { map.set(t.id, s); };
     if (L === morph.L && !TEST && inView(at.x, at.z, r - L.maxD)) morph.add({ over: () => blocksOver(L, at, r), now, spot });
-    else { now(); settle(L, blocks, [spot], had && !had.box); }
+    // (a finer shape of the same cloud: the light behind the bird can wait for its level's next bake, a share of the GPU for most of a minute)
+    else { now(); settle(L, blocks, had && !had.box && !inView(at.x, at.z, r) ? [] : [spot]); }
   }
   return n;
 }
-// blocks of a near level baked anew, once what they hold has changed (finer: only a finer shape of the same cloud: the light may stay)
-function settle(L, blocks, spots, finer = false) {
+// blocks of a near level baked anew, once what they hold has changed (a finer shape of the same cloud too: where it stands inside the coarse
+// one's, it lay in the dark of that)
+function settle(L, blocks, spots) {
   queueBatch(L, blocks);
-  lately.sun = true; if (!finer) lately.spots.push(...spots);
+  lately.sun = true; lately.spots.push(...spots.map((s) => [...s, L.k]));
 }
 const ofTower = (t) => again(t, 'towers', t.o, (s) => reachOf(t, s));
 setOnGrown((t) => { towerStats.late += ofTower(t); }, ofTower);
