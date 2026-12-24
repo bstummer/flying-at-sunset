@@ -11,7 +11,7 @@ import { CS_AMBIENT, FS_MULTISCAT, FS_SKYVIEW, FS_TRANSMITTANCE, U_AMBIENT, U_SK
 import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
 import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FAR_OUT, FS_BAKE_OUT, FS_FAR, FS_MORPH, FS_MORPH_IN, FS_SEA_IN, FS_STOCK, FS_TOWER_IN, NOUT, U_BAKE_OUT, U_FAR, U_MORPH, U_SEA_IN, U_STOCK, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV, VS_MORPH } from '../shaders/volumes.js';
 import { CS_FIND, CS_FIND_TILES, FS_TRACE, U_TRACE } from '../shaders/trace.js';
-import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
+import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGAP, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
 import { FS_TAAU, U_TAAU } from '../shaders/taau.js';
 import { CS_PROBE, PROBE_FIELDS, U_PROBE } from '../shaders/probe.js';
 import { FS_MIST, U_MIST, VS_MIST } from '../shaders/mist.js';
@@ -44,6 +44,7 @@ export const P = {
   sunScan: compute('sun map scan', { cs: CS_SUNSCAN, uniforms: U_SUNSCAN, writes: ['bSunMap'] }),
   lgSky: compute('light sky', { cs: CS_LGSKY, uniforms: U_LIGHTSOLVE, writes: ['bLgSky'] }),
   lgDensity: compute('light density', { cs: CS_LGDENSITY, uniforms: U_LIGHTSOLVE, writes: ['bLgSig', 'bLgPhi', 'bLgGat'] }),
+  lgGap: compute('light gap', { cs: CS_LGGAP, uniforms: U_LIGHTSOLVE, writes: ['bLgSig', 'bLgSrc', 'bLgGat'] }),
   lgBeam: compute('light beam', { cs: CS_LGBEAM, uniforms: U_LIGHTSOLVE, writes: ['bLgBeam'] }),
   lgSolve: compute('light solve', { cs: CS_LGSOLVE, uniforms: U_LIGHTSOLVE, writes: ['bLgPhi'] }),
   lgDeck: compute('light deck', { cs: CS_LGDECK, uniforms: U_LIGHTSOLVE, writes: ['bLgSky'] }),

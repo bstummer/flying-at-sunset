@@ -361,7 +361,7 @@ header; outside the test mode one the page can't read is a console warning, and 
   its family's `.js` module describes the family.
 - **Shaders** are `.wgsl` files in `src/shaders/`, one per shader, that `#include "chunks/x.wgsl"` shared
   code at their top (`tools/wgsl.js`: each chunk once, in the order first reached; the build drops their
-  comments, keeping the lines, so they cost the page nothing); a `.js` module per
+  comments and indents, keeping the lines, so they cost the page nothing); a `.js` module per
   family exports them with their uniforms. A shader names its uniforms `u.x`, declared in that module
   as `U_...` fields, its textures `tX`, storage textures `oX` (a compute shader's output) and storage
   buffers `bX` (registered in `render/gpu.js`; a name in a comment doesn't count; a buffer's struct is

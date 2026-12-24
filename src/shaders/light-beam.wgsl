@@ -18,15 +18,13 @@ fn beamFrom(p0: vec3f) -> f32 {
   let s = u.sunDir;
   let h = u.lgO.w;
   let k1 = 1.0 - LIGHT_G;
-  let skip = lgSkip();
   var p = p0;
   var tau = 0.0;
   for (var k = 0; k < 4000; k++) {
     if (!inGrid(p) || tau > 16.0) { break; }
+    let sg = sigNear(p);
     var st = 0.25 * h;
-    let d = fieldDist(p);
-    if (d > skip) { st = 0.5 * (d - skip) + 0.25 * h; }
-    else { tau += sigNear(p) * k1 * st; }
+    if (sg > 0.0) { tau += sg * k1 * st; } else { st = max(st, openWay(sg, s, 1.0)); }
     p += s * st;
   }
   // (past the grid: the large shapes of the level that holds the point, by how surely each step is inside)

@@ -5,7 +5,8 @@
 // cell; u.lgN: how many along x, up and along z, w the level's first layer in the texture), indexed x first, then z, then
 // up, as the texture they end in (x, z, height). The cloud is taken as the similar cloud (its extinction times 1 - g,
 // scattering evenly, as the prototype's tracer goes on after its twelfth scattering).
-//   bLgSig   a cell's extinction (1/m): the cloud's mean over it, its skin included
+//   bLgSig   a cell's extinction (1/m): the cloud's mean over it, its skin included; under 0 in open air: how many cells off the nearest cloud lies
+//            (light-gap.wgsl)
 //   bLgBeam  how much of the sun's light it takes out of the beam in the similar cloud (x), the beam at its middle (y)
 //   bLgPhi   the light diffusing through it (fluence)
 //   bLgSrc   its light as a source, the radiance it scatters toward any direction (rgb9e5)
@@ -20,6 +21,7 @@ const LG_LOD = 0.3;
 // how far in from the large shapes' surface the skin's surface lies at most (m: the domes drawn in by their mean),
 // the medium's ramp to its full density and the field's error past it: deeper, a cell is all cloud
 const LG_IN = 470.0;
+const LG_GAP = 24;          // (as far as that is looked for)
 const PI4 = 12.566371;
 
 fn lgDims() -> vec3u { return vec3u(u.lgN.xyz); }
@@ -73,6 +75,9 @@ fn unpackLight(p: u32) -> vec3f {
   return vec3f(f32(p & 511u), f32((p >> 9u) & 511u), f32((p >> 18u) & 511u)) * s;
 }
 
+// How far a ray along d may go from a point whose own cell (the nearest) holds sg and still meet none but open air (m; 0: not at all): cells that lie g off along
+// the farthest axis can't be read, blended from the eight round a point (reach: 1.5) or as the nearest (1), before that
+fn openWay(sg: f32, d: vec3f, reach: f32) -> f32 { return max(-sg - reach, 0.0) * u.lgO.w * 0.999 / max(abs(d.x), max(abs(d.y), abs(d.z))); }
 // a cell's own extinction at p (the beam: what it loses in a cell is that cell's source)
 fn sigNear(p: vec3f) -> f32 {
   let f = clamp((p - u.lgO.xyz) / u.lgO.w, vec3f(0.0), vec3f(lgDims() - vec3u(1u)));

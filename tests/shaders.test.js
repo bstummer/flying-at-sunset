@@ -26,8 +26,8 @@ test('includes: each file once, in the order first reached, its includes before 
   assert.deepEqual(wgslFiles(join(dir, 'main.wgsl')).map((f) => f.slice(dir.length + 1)), ['a.wgsl', 'b.wgsl', 'main.wgsl']);
 });
 
-test('the build drops the comments and keeps every line', () => {
-  assert.equal(stripComments('fn f() -> f32 { // why\n  // a note\n  return 1.0; }\n'), 'fn f() -> f32 {\n\n  return 1.0; }\n');
+test('the build drops the comments and the indents, and keeps every line', () => {
+  assert.equal(stripComments('fn f() -> f32 { // why\n  // a note\n  return 1.0; }\n'), 'fn f() -> f32 {\n\nreturn 1.0; }\n');
   for (const file of Object.values(ENTRIES)) {
     const code = resolveWgsl(join(SHADERS, file)), bare = stripComments(code);
     assert.equal(bare.split('\n').length, code.split('\n').length, `${file}: its lines`);

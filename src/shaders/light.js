@@ -7,6 +7,8 @@
 // cells, a compute pass a step (chunks/lightsolve.wgsl, what they share):
 // - light-sky: the open sky's light into a face of a cell, by its outward normal (six), and how much of it looks down;
 // - light-density: a cell's extinction, the cloud's mean over it (its skin at the grid's detail);
+// - light-gap: how far a cell of open air is from the nearest cloud: the rays below skip that at once (by the large shapes' distance less the
+//   most the skin may stand out, they crept through open air within 700 m of any cloud, most of the bake's time);
 // - light-beam: the share of the sun's light that reaches the cell's sunward face in the similar cloud, dimmed by each
 //   cell's own extinction (what it loses in a cell is that cell's source), past the grid through the large shapes;
 // - light-solve: the light that diffuses from there, the diffusion equation between cells and Marshak's condition on
@@ -39,12 +41,13 @@ export const U_LIGHTSOLVE = {
   run: 'vec2i',         // the cells a dispatch solves, by groups of 64: the first, the stride (chunks/lightsolve.wgsl, cellOf)
   how: 'vec2f',         // x: the over-relaxation, y: the parity a sweep solves
   how2: 'vec4f',        // x: the sun's light (0: the sky's alone, ?dbg=7), y: the gather's step (m), z: how much of the sun's
-                        //   light a cell takes in through its top face, w: how far from the large shapes' surface a point is
+                        //   light a cell takes in through its top face, w: how far in from the large shapes' surface a point is
                         //   gathered (m)
   camH: 'f32',          // the sky view's height (km)
 };
 export { default as CS_LGSKY } from './light-sky.wgsl';
 export { default as CS_LGDENSITY } from './light-density.wgsl';
+export { default as CS_LGGAP } from './light-gap.wgsl';
 export { default as CS_LGBEAM } from './light-beam.wgsl';
 export { default as CS_LGSOLVE } from './light-solve.wgsl';
 export { default as CS_LGDECK } from './light-deck.wgsl';

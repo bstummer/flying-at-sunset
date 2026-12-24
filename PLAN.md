@@ -27,7 +27,7 @@ it would save a later session real work, in a line or two. Longer accounts go in
   probe sees the cloud (`liftAt`), by that column only until its first reading and beside the sea.
 - **Light.** All light but the sun's first scattering comes from a light grid solved around the camera, in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
-  formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches.
+  formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches: the near level in 14 s, and 6 s to fade in.
 - **Sharpness.** The clouds get few rays a frame (about 100,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
   frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
@@ -114,6 +114,8 @@ On light:
 
 On cost:
 - Values carried through the trace's main loop cost every pixel, even in clear air; test with `tools/cost.js`.
+- A slice of a bake can't take less than its longest ray does by itself: scaled by one number for passes dear and cheap, slices shrank to nothing or came out seven times too long.
+  A scale for each kind of pass, short threads, and rays that skip open air by the grid's own cells (`light-gap.wgsl`) made the light's bakes three and a half times as cheap.
 - The trace has 12 of core WebGPU's 16 sampled textures. What no cloud needs any more must go from the shaders: the old shapes' branches and maps cost a fifth of the clouds' time.
 - What the trace costs is mostly memory: reads scattered over a tile larger than the GPU's cache (the domes' tile in one channel in
   place of four, a mip coarser: a third off), a few long rays that hold up all those a GPU takes with them, and the size of its one
@@ -148,8 +150,7 @@ On judging:
   clouds' rims are soft in motion. Far clouds, without their crumbly edges, look smooth.
 - **Views to re-pose** (press P in flight): `entry`, `exit`, `backlit` (now in or at the edge of a cloud). **Hills of the sea** 3 to 5 km high are part of its relief; one world of 20 has one of 6 km (`placeDome`).
 - **From the bug hunt of 2026-12-24** ([archive/bug-hunt-2026-12-24.md](archive/bug-hunt-2026-12-24.md): all that is still open, small things too): on a GPU slower than the laptop's the growing takes
-  more than its share of a frame, and without GPU timestamps a 30 fps cap can be taken for a slow GPU (both from models, never measured); the near level of the light takes 45 to 74 s to
-  bake in flight, not 15; the grown shapes have no limit of memory; some towers stand higher than the bird's ceiling.
+  more than its share of a frame, and without GPU timestamps a 30 fps cap can be taken for a slow GPU (both from models, never measured); the grown shapes have no limit of memory; some towers stand higher than the bird's ceiling.
 - **The CPU doesn't know the grown clouds**: the flight's floor comes from the GPU's probe, over the grown sea from it alone; what the CPU
   answers (`seaTopAt`, `cloudTopAt`: the presets' places, the hard floor) is the sea's height map with its domes, not what grew from it.
 - **The bird's** edges are crisp polygons that look computer-made when zoomed.

@@ -27,10 +27,10 @@ export function wgslFiles(file, out = []) {
 // the whole text of a shader
 export const resolveWgsl = (file) => wgslFiles(file).map((f) => parse(f).own).join('');
 
-// A file's text without its comments, every line kept (so a compile error's line still points at
-// the source's): WGSL has no strings, so `//` always starts one. The shaders' comments, about a
-// third of their text, stay out of the page.
-export const stripComments = (text) => text.replace(/[ \t]*\/\/[^\n]*/g, '');
+// A file's text without its comments and its lines' indents, every line kept (so a compile error's
+// line still points at the source's): WGSL has no strings, so `//` always starts a comment. The
+// shaders' comments, about a third of their text, stay out of the page, and 7 KB of blanks.
+export const stripComments = (text) => text.replace(/[ \t]*\/\/[^\n]*/g, '').replace(/^[ \t]+/gm, '');
 
 // The Vite plugin: a .wgsl module exports `own` (its text, without comments) and `default` (the
 // whole shader). The default concatenates the `own` exports of what it includes, so each chunk is in

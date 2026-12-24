@@ -742,8 +742,9 @@ async function checkTopSpeed(browser, { fail, note, problems }) {
 // The volumes' blocks wait in one queue, some of them for others in it (render/blocks.js): were two to wait for each other, the world would
 // never be baked again, without an error, and the bird fly out of it. Without GPU timestamps the bakes go by their estimate as it stands, a few a
 // frame, so the queue is long and what may meet in it does. At BAKES_SPEED (three times cruise, so that BAKES_S see many windows move) no
-// block may be out for BAKES_STOOD_S while none is done, and no level's window lie BAKES_BEHIND of its steps behind the bird (1 to 2.3 as it should be).
-const BAKES_S = 90, BAKES_SPEED = 180, BAKES_STOOD_S = 8, BAKES_BEHIND = 4;
+// block may be out for BAKES_STOOD_S while none is done, and no level's window lie BAKES_BEHIND of its steps behind the bird (1 to 2.3 as it should be). Nor may the bird fly
+// LIGHT_OFF_KM from the middle of the near light's window (12 km wide each way): past that it is lit through coarser cells.
+const BAKES_S = 90, BAKES_SPEED = 180, BAKES_STOOD_S = 8, BAKES_BEHIND = 4, LIGHT_OFF_KM = 9;
 async function checkBakes(browser, { fail, note, problems }) {
   const { page, done } = await openPage(browser, problems, { viewport: { width: 320, height: 180 } });
   try {
@@ -754,12 +755,14 @@ async function checkBakes(browser, { fail, note, problems }) {
     await page.goto(pageUrl({}));
     await until(page, () => window.__frame > 2 || window.__error);
     await page.evaluate((speed) => {
-      const D = window.__debug, o = window.__bakes = { stood: 0, behind: [0, 0, 0, 0], jobs: 0, from: D.worldStats.jobs, at: performance.now(), start: [...D.bird.pos], frames: 0 };
+      const D = window.__debug, o = window.__bakes = { stood: 0, behind: [0, 0, 0, 0], light: 0, jobs: 0, from: D.worldStats.jobs, at: performance.now(), start: [...D.bird.pos], frames: 0 };
       D.input.script = () => [0, 0];
       const hold = (now) => {
         D.bird.speed = speed; o.frames++;
         // (how far each level's window lies behind the bird, in the steps it moves by)
         D.LEVELS.forEach((L, k) => { o.behind[k] = Math.max(o.behind[k], ...[[L.gi, 0], [L.gj, 2]].map(([g, a]) => Math.abs(D.bird.pos[a] / L.cell - g - L.n / 2) / L.step)); });
+        // (and how far from the middle of the near light's window)
+        const g = D.LIGHT[0]; o.light = Math.max(o.light, Math.hypot(D.bird.pos[0] / g.h - g.I0 - 96, D.bird.pos[2] / g.h - g.J0 - 96) * g.h / 1000);
         const out = [...D.LEVELS, D.TSVL].some((L) => L.pending);
         if (!out || D.worldStats.jobs !== o.jobs) { o.jobs = D.worldStats.jobs; o.at = now; }
         o.stood = Math.max(o.stood, (now - o.at) / 1000); o.pending = [...D.LEVELS, D.TSVL].map((L) => L.pending); requestAnimationFrame(hold);
@@ -772,7 +775,8 @@ async function checkBakes(browser, { fail, note, problems }) {
     if (s.error) return fail(`the page's note says: ${s.error}`);
     if (s.stood > BAKES_STOOD_S) return fail(`${s.km.toFixed(1)} km out the world stopped being baked: ${s.pending.join(', ')} blocks out (L0 to L3, the shadow volume) and none done for ${s.stood.toFixed(0)} s`);
     if (Math.max(...s.behind) > BAKES_BEHIND) fail(`a level's window stayed behind the bird, by up to ${s.behind.map((b) => b.toFixed(1)).join(', ')} of its steps (L0 to L3)`);
-    note(`${s.km.toFixed(1)} km in ${((s.s - t0) / 1000).toFixed(0)} s, windows up to ${s.behind.map((b) => b.toFixed(1)).join(', ')} steps behind, ${s.jobs - s.from} blocks; at most ${s.stood.toFixed(1)} s without one done while some were out`);
+    if (s.light > LIGHT_OFF_KM) fail(`the light near the bird is made too slowly: it flew ${s.light.toFixed(1)} km from the middle of that light's window`);
+    note(`${s.km.toFixed(1)} km in ${((s.s - t0) / 1000).toFixed(0)} s, the near light up to ${s.light.toFixed(1)} km off, windows up to ${s.behind.map((b) => b.toFixed(1)).join(', ')} steps behind, ${s.jobs - s.from} blocks; at most ${s.stood.toFixed(1)} s without one done while some were out`);
   } finally {
     await done();
   }
