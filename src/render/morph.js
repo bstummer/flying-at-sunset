@@ -67,11 +67,14 @@ export class Morph {
     const { L } = this, vals = { tMorphA: this.from, tMorphB: this.to, bMorph: this.places, n: L.n, share: smoothstep(0, 1, this.at) };
     for (let z0 = 0; z0 < L.nz; z0 += NOUT) pass(P.morph, slices(L.vol, z0, NOUT), { ...vals, z0 }, { load: true, count: 4, instances: this.blocks.length });
   }
-  // the level's window has moved: what doesn't lie wholly in it any more (45 km off and more: nobody sees it there) goes over no further
-  shifted() {
-    const { L } = this, had = this.blocks.length;
-    if (!had || this.at < 0) return;
-    this.blocks = this.blocks.filter((b) => b.gi >= L.gi && b.gj >= L.gj && b.gi + b.ni <= L.gi + L.n && b.gj + b.nj <= L.gj + L.n);
-    if (this.blocks.length !== had) this.placed();
+  // the level's window has moved (never while blocks are baked for this: stream.js, shiftLevel): what doesn't lie wholly in it any more (45 km off
+  // and more: nobody sees it there) goes over no further, and what of it is still in it is baked for good
+  shifted(settle) {
+    const { L } = this, inside = (b) => b.gi >= L.gi && b.gj >= L.gj && b.gi + b.ni <= L.gi + L.n && b.gj + b.nj <= L.gj + L.n, out = this.blocks.filter((b) => !inside(b));
+    if (!out.length) return;
+    this.blocks = this.blocks.filter(inside);
+    const last = !this.blocks.length;
+    settle(L, out.map((b) => this.whole(b.ci, b.cj)).filter(Boolean), last ? this.spots : []);
+    if (last) { this.spots = []; this.at = -1; } else this.placed();
   }
 }

@@ -28,6 +28,7 @@ import { TEST } from '../core/params.js';
 import { forgetFar, request } from '../core/world.js';
 import { buffer, device, dispatch, enc, pass, slices, texture } from './gpu.js';
 import { bakeScale } from './bakescale.js';
+import { blocksOver, nextJob, rectBlocks } from './blocks.js';
 import { NOUT, TSV_ROW } from '../shaders/volumes.js';
 import { worldGC } from '../world/cells.js';
 import { SEA_TILE } from '../world/sea.js';
@@ -62,15 +63,6 @@ const CPU_BUDGET = 2, GPU_BUDGET = COARSE ? 1 : 2;   // ms a frame
 export const BAKES = bakeScale();
 let camXZ = [0, 0];
 
-// the blocks of global cell rectangle [i0, i1) x [j0, j1) of level L (blocks never wrap around
-// the texture: they are aligned to the block size, which divides the texture size)
-function rectBlocks(L, i0, j0, i1, j1, out) {
-  const c = L.chunk;
-  for (let bj = Math.floor(j0 / c) * c; bj < j1; bj += c) for (let bi = Math.floor(i0 / c) * c; bi < i1; bi += c) {
-    const a0 = Math.max(bi, i0), a1 = Math.min(bi + c, i1), b0 = Math.max(bj, j0), b1 = Math.min(bj + c, j1);
-    if (a1 > a0 && b1 > b0) out.push({ L, gi: a0, gj: b0, ni: a1 - a0, nj: b1 - b0 });
-  }
-}
 // a block's bake asks the worker for what it stands on at once
 const asked = (b) => Object.assign(b, b.L.tsv ? null : { req: request(b.L.far ? farAsk(b.L, b.gi, b.gj, b.ni, b.nj) : { kind: 'ground', x0: b.gi * b.L.cell, z0: b.gj * b.L.cell, w: Math.max(b.ni, b.nj) * b.L.cell, cell: b.L.ground }) });
 const queueBatch = (L, blocks) => { for (const b of blocks) bakeQueue.push(asked(b)); L.pending += blocks.length; };
@@ -86,12 +78,6 @@ function takeShapes(job) {
 // map, cheap, is made again: render/sunmap.js), and where a cloud now has its own shape in place of the stock's ([x, z, reach]; the light
 // grid's levels over it follow: render/lightgrid.js). Each takes what it finds.
 export const lately = { sun: false, spots: [] };
-// the blocks of level L over a square r m round a place, as far as its window goes
-function blocksOver(L, at, r) {
-  const c = L.cell, out = [];
-  rectBlocks(L, Math.max(L.gi, Math.floor((at.x - r) / c)), Math.max(L.gj, Math.floor((at.z - r) / c)), Math.min(L.gi + L.n, Math.ceil((at.x + r) / c)), Math.min(L.gj + L.n, Math.ceil((at.z + r) / c)), out);
-  return out;
-}
 // A tower or a tile grown after a level took it in, in the stock's shape or its coarser one (or a tower first heard of after its blocks were baked): its blocks once more,
 // one after another: nobody sees it (in the near level's sight it is grown before it shows: render/towers.js); in the middle level, where the bird may, it goes over slowly first
 export const morph = new Morph(NEAR[1]);
@@ -102,7 +88,8 @@ function again(t, kind, at, reach) {
     // (a level not baked yet takes what there is as it is)
     if (!L.valid || !s || s === had || (kind === 'sea' && had === undefined)) continue;
     const r = Math.max(reach(s), had ? reach(had) : 0) + (kind === 'sea' ? 0 : L.maxD), blocks = blocksOver(L, at, r);
-    if (!blocks.length) continue;
+    // (none of its window: what comes back into it takes the new shape)
+    if (!blocks.length) { if (had !== undefined) map.set(t.id, s); continue; }
     n++;
     const spot = [at.x, at.z, r], now = () => { map.set(t.id, s); };
     if (L === morph.L && !TEST && inView(at.x, at.z, r - L.maxD)) morph.add({ over: () => blocksOver(L, at, r), now, spot });
@@ -120,7 +107,8 @@ setOnGrown((t) => { towerStats.late += ofTower(t); }, ofTower);
 setOnSea((t) => { seaStats.late += again(t, 'sea', t, () => 0.5 * SEA_TILE + 1000); });
 // keep a level's window centred on the camera (within +-step cells), queueing what enters it
 function shiftLevel(L, cx, cz) {
-  if (L.pending) return;
+  // (nor while blocks of its own are baked beside it, to go over slowly: they lie where the window lies now)
+  if (L.pending || (L === morph.L && morph.left)) return;
   const N = L.n, h = N / 2, ci = Math.floor(cx / L.cell), cj = Math.floor(cz / L.cell);
   if (L.gi !== null && Math.abs(ci - (L.gi + h)) <= L.step && Math.abs(cj - (L.gj + h)) <= L.step) return;
   const ti = Math.round((ci - h) / L.step) * L.step, tj = Math.round((cj - h) / L.step) * L.step;
@@ -139,7 +127,7 @@ function shiftLevel(L, cx, cz) {
     if (L.valid) L.valid = [Math.max(L.valid[0], ti), Math.max(L.valid[1], tj), Math.min(L.valid[2], ti + N), Math.min(L.valid[3], tj + N)];
   }
   L.gi = ti; L.gj = tj;
-  if (L === morph.L) morph.shifted();
+  if (L === morph.L) morph.shifted(settle);
   // (a cloud wholly outside the window: taken in anew if it comes back)
   if (!L.far && !L.tsv) {
     const box = [ti * L.cell, tj * L.cell, (ti + N) * L.cell, (tj + N) * L.cell], here = new Set([...towersOver(...box, L.maxD + 2000), ...tilesOver(...box)].map(t => t.id));
@@ -211,9 +199,7 @@ export function streamWorld(O, all, dt = 0) {
   for (let round = 0; round < 2; round++) {
     // the shadow volume reads the coarser levels: it shifts once they are settled
     if (!COARSER.some(L => L.pending)) shiftLevel(TSVL, camXZ[0], camXZ[1]);
-    while (bakeQueue.length) {
-      const job = bakeQueue[0];
-      if (job.L.tsv && COARSER.some(L => L.pending)) break;
+    for (let job; (job = nextJob(bakeQueue, COARSER.some(L => L.pending)));) {
       if (job.req && !job.req.reply) break;     // (its data hasn't come yet)
       if (!job.L.tsv && !job.L.far && !job.towers) takeShapes(job);
       let cost = bakeCost(job), passes = 0;

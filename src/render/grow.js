@@ -14,7 +14,7 @@
 // by COST and scaled by what they take on this GPU (GROWS). What comes out doesn't depend on where the slices fall.
 
 import { params } from '../core/params.js';
-import { buffer, bindGroup, compute, device, enc, flush, hooks, texture, uniforms } from './gpu.js';
+import { buffer, bindGroup, compute, device, enc, hooks, makeRoom, texture, uniforms } from './gpu.js';
 import { bakeScale } from './bakescale.js';
 import { SEA } from '../world/plans.js';
 import * as S from '../shaders/grow.js';
@@ -30,6 +30,7 @@ const P = {
 // what a dispatch costs (ns a cell, on one NVIDIA laptop's GPU), and any at all (ms)
 const COST = { init: 0.2, adv1: 0.15, adv2: 0.35, vel1: 0.35, vel2: 0.9, air: 0.25, airSea: 0.3, force: 0.5, div: 0.1, relax: 0.06, down: 0.4, up: 0.15, proj: 0.12, finer: 0.2, seed: 0.1, near: 0.15, far: 0.05, flood: 0.15, out: 0.1, tally: 0.05 };
 const EACH = 0.004, SLAB = 2.2e6;
+const MOST = 900;   // dispatches a pass (each a slot of 256 bytes of the uniforms' buffer, which holds 4096)
 export const GROWS = bakeScale();
 
 // the grids: textures of n texels (a tower's box is as much of them as it needs)
@@ -166,7 +167,7 @@ export function grow(plan) { const j = { ...plan, made: [] }; queue.push(j); ret
 export const growStats = { ms: 0, jobs: 0, dispatches: 0 };
 // up to `room` ms of work (estimated for the NVIDIA laptop); returns what it should take there
 export function growSome(room) {
-  let est = 0, cp = null, count = 0;
+  let est = 0, cp = null, left = 0;   // (left: how many more dispatches the open pass has room for)
   const close = () => { if (cp) { cp.end(); cp = null; } };
   while (est < room && queue.length) {
     const j = queue[0]; j.it ??= work(j);
@@ -177,14 +178,14 @@ export function growSome(room) {
     if (!j.now) { const r = j.it.next(); if (r.done) { close(); queue.shift(); growStats.jobs++; j.done(j.made[0]); continue; } j.now = r.value; j.z = 0; }
     if (typeof j.now === 'function') { close(); j.now(); j.now = null; if (j.wait) break; continue; }   // (read back in a later call: once this one's commands are submitted)
     const [name, vals, n] = j.now, flat = name === 'flood', a = flat ? vals.how[0] % 3 : 0, op = vals.how[0];
-    if (++count % 900 === 0) { close(); flush(); }     // (the uniforms' buffer holds some 4000)
     const p = P[name]; let groups, cells;
     if (flat) { const ax = op > 2 ? 1 : op, u = ax === 0 ? 1 : 0, v = ax === 2 ? 1 : 2; groups = [Math.ceil(n[u] / 8), Math.ceil(n[v] / 8), 1]; cells = n[0] * n[1] * n[2]; j.z = n[2]; } else {
       const per = n[0] * n[1], nz = Math.max(4, Math.floor(SLAB / per / 4) * 4), z = Math.min(nz, n[2] - j.z);
       vals.size = [vals.size[0], vals.size[1], vals.size[2], j.z]; groups = [n[0], n[1], z].map((v) => Math.ceil(v / 4)); cells = per * z; j.z += z;
     }
-    if (!cp) { cp = enc().beginComputePass({ timestampWrites: hooks.timestamps ? hooks.timestamps() : undefined }); }
-    const off = uniforms(p, vals); cp.setPipeline(p.pipe); cp.setBindGroup(0, bindGroup(p, vals), off); cp.dispatchWorkgroups(...groups);
+    if (!left) close();
+    if (!cp) { makeRoom(MOST * 256); left = MOST; cp = enc().beginComputePass({ timestampWrites: hooks.timestamps ? hooks.timestamps() : undefined }); }
+    const off = uniforms(p, vals); cp.setPipeline(p.pipe); cp.setBindGroup(0, bindGroup(p, vals), off); cp.dispatchWorkgroups(...groups); left--;
     est += EACH + cells * COST[name] * 1e-6 * (name === 'near' ? vals.how[1] / 8 : 1); growStats.dispatches++;
     if (j.z >= n[2]) j.now = null;
   }

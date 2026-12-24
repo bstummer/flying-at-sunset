@@ -42,6 +42,8 @@ device.pushErrorScope('out-of-memory');
 export const keptFailed = () => device.popErrorScope().then(e => Boolean(e), () => false);
 let bytes = 0;
 export const gpuBytes = () => bytes;
+// (what was destroyed by its owner: render/targets.js)
+export const uncount = n => { bytes -= n; };
 
 // the canvas (tests copy its texture to read the image back)
 export const context = canvas.getContext('webgpu');
@@ -165,6 +167,9 @@ export function flush() {
   encoder = null;
   arenaUsed = 0;
 }
+// Room for `bytes` more of uniforms before the next submit, made now if there is none: for a pass that stays open over several
+// uniforms(), as submitting with one open loses the whole frame's commands
+export function makeRoom(bytes) { if (arenaUsed + bytes > ARENA) flush(); }
 // write the uniforms of one draw: the dynamic offset to bind them with
 export function uniforms(P, vals) {
   if (!P.S) return [];
