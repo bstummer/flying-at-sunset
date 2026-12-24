@@ -55,6 +55,7 @@ struct Out { @location(0) col: vec4f, @location(1) depth: vec4f }
 // back, until the ray is clear of cloud.
 const OWN_TAU = 0.12;
 const OWN_CLEAR = 12.0;   // m
+const OWN_SKIN = 80.0;    // m
 // The edge's fray (chunks/cloud.wgsl: holes and wisps around the medium's own density, metres to
 // 100 m deep) near the camera, fading out over this range (m), where its cells shrink to a few of
 // the trace's pixels and its mean is the medium's. Through the edge's frayed part steps of at most
@@ -67,6 +68,33 @@ const FRAY_NEAR = vec2f(1200.0, 2500.0);
 fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   let f = saturate(-d0 / max(d1 - d0, 1e-3));
   return vec2f((1.0 - exp(-tau * f)) / max(1.0 - exp(-tau), 1e-6) - 1.0, exp(tau * (1.0 - f)));
+}
+// The deep light where the camera sees it, from the grid's (chunks/lightgrid.wgsl), as the billows shape it: the same for the clouds seen
+// from outside and for the one the camera is in, or the whole picture changes colour in the frame it crosses a surface.
+// how much of the light that has scattered often gets through an optical depth `deep` toward the sun (deepTau)
+fn soaked(deep: f32) -> f32 { return exp(-LG_MISS_K * (1.0 - LIGHT_G) * deep * LG_SIGMA / SIGMA); }
+// How the cloud faces the light at wp, d from its surface (slope: the large shapes' there): the grid's is one for a whole cell, so a bulge had as
+// much of it on its shaded side as toward the sun. Up and toward the sun: by the one or the other as the sunlight fades, the faces tore along where it does
+fn facing(wp: vec3f, d: f32, lv: i32, wLv: f32, live: f32, lod: f32, slope: vec3f, t: f32, thru: f32) -> f32 {
+  let toward = normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z));
+  let reach = max(26.0, 1.5 * t * u.pix);
+  let q = wp + toward * reach;
+  let small1 = clamp((cloudAt(q, vec3f(macroAt(q, lv), live, f32(lv)), lod, wLv) - d) / reach, -1.0, 1.0);
+  let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
+  let l1 = max(select(lv, lv + 1, wLv > 0.5), 1);
+  let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
+  // (in shade, where the light comes from all round, softer)
+  let soak = smoothstep(0.0, 0.5, thru);
+  return min(exp(0.45 * big1 + mix(0.5, 1.0, soak) * (0.4 * (mid1 - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid1))), 1.5);
+}
+// dl: the grid's light; faces: facing's; lumps: how far the skin's domes stand out there
+fn shaped(dl0: vec3f, faces: f32, lumps: f32, thru: f32, cosT: f32) -> vec3f {
+  var dl = dl0 * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * thru) * lumps);
+  dl *= faces;
+  // (never less than a part of the sky's own light: a crest thinner than the grid's cells came out as empty air, darker than the sky behind it)
+  let least = 1.2 * bAmb.up.rgb;
+  dl = 0.5 * (dl + least + sqrt((dl - least) * (dl - least) + 0.02 * least * least));
+  return dl * mix(vec3f(0.94, 1.0, 1.16), vec3f(1.0), smoothstep(0.0, 0.6, thru));
 }
 @fragment fn fs(@builtin(position) pos: vec4f) -> Out {
   let frag = pos.xy;
@@ -123,6 +151,9 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     // step out of the surface or into it changes nothing. Deeper in, none: the light has wandered in
     // from everywhere.)
     let satO = fogSat(-dCam);
+    // (how near its surface the camera lies: there it is all as a cloud seen from outside. facesO: how it faces the light, from its first sample on; < 0: not known yet)
+    let nearO = 1.0 - smoothstep(0.0, OWN_SKIN, -dCam);
+    var facesO = -1.0;
     var tauLit = 1e9;    // the optical depth since the light was last made afresh
     var gap = 0.0;       // how far clear of cloud the air it is in reaches; where it went back in, and
     var tA = 0.0;        // the last point in the air before
@@ -148,6 +179,8 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
       let lv = levelAt(wp.xz, t);
       let live = liveAt(wp, lv);
       let d = cloudSDF(wp, vec3f(macroAt(wp, lv), live, f32(lv)), lod);
+      let lumps = gLumps;
+      let slope = gSlope;
       if (d > 0.0) {
         // out in the air: the last step's part past the surface taken back, and on, by the distance,
         // until clear of every cloud by OWN_CLEAR. A ray skimming a top from just under it dips in and
@@ -182,10 +215,12 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         gap = 0.0;
         dA = -1.0;
         tauLit = 1e9;
+        facesO = -1.0;
       }
-      let R = edgeReach(wp, live);
+      let R = min(edgeReach(wp, live), 25.0);   // (as the main loop's)
       let wFr = 1.0 - smoothstep(FRAY_NEAR.x, FRAY_NEAR.y, t);
-      let dens = densityFromSDF(d, wp, 1.0, edgeW, 1.0 - smoothstep(150.0, 900.0, t), R, wFr);
+      // (the drifting mist's thick and thin come with depth: they thin the fog by a third, and the clouds seen from outside have none)
+      let dens = densityFromSDF(d, wp, 1.0, edgeW, (1.0 - nearO) * (1.0 - smoothstep(150.0, 900.0, t)), R, wFr);
       let sigma = dens * SIGMA;
       // (in the erosion's ramp, where the density rises over edgeW, steps of 0.4 of it where the ray
       // goes into or out of the cloud as fast as it goes on, up to 0.8 where it runs along the surface:
@@ -216,7 +251,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let far = tsvTau(wpL, wpL.y);
         let tau = sunTau(lp, far);
         let Ls = filmed(firstLight(sc, tau, cosT), satO);
-        Dp = filmed(deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lv), cosT), satO);
+        let deep = deepTau(tau, lp, far, lv);
+        let thru = soaked(deep);
+        if (facesO < 0.0) { facesO = mix(1.0, facing(wp, d, lv, 0.0, live, lod, slope, t, thru), max(nearO, wS)); }
+        Dp = filmed(shaped(deepLight(lightGridAt(wpL), sc, deep, cosT), facesO, lumps, thru, cosT), satO);
         let st = exp(-sigma * dt);
         let th = airT(t, h0, dir.y, u.hazeK);
         sL = T * (1.0 - st) * (Ls * th + skyHaze * (1.0 - luma(th)));
@@ -425,29 +463,14 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let far = tsvTau(wpL, wpL.y);
         let tau = sunTau(lp, far);
         var f1 = firstLight(sc, tau, cosT);
-        // (how the cloud faces the light here: the grid's is one for a whole cell, so a bulge had as much of it on its shaded side
-        // as toward the sun. Up and toward the sun: by the one or the other as the sunlight fades, the faces tore along where it does)
-        if (litN <= 1) {
-          let toward = normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z));
-          let reach = max(26.0, 1.5 * pix);
-          let q = wp + toward * reach;
-          let small1 = clamp((cloudAt(q, vec3f(macroAt(q, lv), live, f32(lv)), lod, wLv) - d) / reach, -1.0, 1.0);
-          let mid1 = clamp(dot(slope, toward) / max(length(slope), 0.2), -1.0, 1.0);
-          let l1 = max(lvL, 1);
-          let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
-          // (in shade, where the light comes from all round, softer)
-          let soak = smoothstep(0.0, 0.5, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA));
-          faces = min(exp(0.45 * big1 + mix(0.5, 1.0, soak) * (0.4 * (mid1 - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid1))), 1.5);
-        }
-        var dl = deepLight(lightGridAt(wpL), sc, deepTau(tau, lp, far, lvL), cosT) * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA)) * lumps);
-        dl *= faces;
-        // (never less than a part of the sky's own light: a crest thinner than the grid's cells came out as empty air, darker than the sky behind it)
-        let least = 1.2 * bAmb.up.rgb;
-        dl = 0.5 * (dl + least + sqrt((dl - least) * (dl - least) + 0.02 * least * least));
+        let deep = deepTau(tau, lp, far, lvL);
+        let thru = soaked(deep);
+        if (litN <= 1) { faces = facing(wp, d, lv, wLv, live, lod, slope, t, thru); }
+        var dl = shaped(deepLight(lightGridAt(wpL), sc, deep, cosT), faces, lumps, thru, cosT);
         if (DBG && u.dbgMode == 5) { dl *= 0.0; }
         if (DBG && u.dbgMode >= 6) { f1 *= 0.0; }
         let Ls = filmed(f1, CLOUD_SAT);
-        Dn = filmed(dl * mix(vec3f(0.94, 1.0, 1.16), vec3f(1.0), smoothstep(0.0, 0.6, exp(-LG_MISS_K * (1.0 - LIGHT_G) * deepTau(tau, lp, far, lvL) * LG_SIGMA / SIGMA))), CLOUD_SAT);
+        Dn = filmed(dl, CLOUD_SAT);
         Sn = vec4f(Ls, dens * wl);
       }
     }
