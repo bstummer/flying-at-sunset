@@ -1,14 +1,13 @@
 // Where the bird starts for the test views (?preset=..., ?pose=...)
 //
 // Around the start: start sun away side skim high bank fastdive humps high2 upward. At towers the
-// world generated within 200 km, picked sunlit and in clear sight: tower giant far close approach
-// inside under. presetPose runs in the
+// world generated within 200 km, picked sunlit and in clear sight (of the towers' columns, world/body.js: the clouds
+// themselves are grown later): tower giant far close approach inside. presetPose runs in the
 // world's worker (src/worker.js), and only when a preset is asked for: the search takes seconds;
 // placeBird puts the page's bird there, then at ?pose (main.js).
 
 import { lerp, PI } from '../math.js';
 import { SUN_DIR } from '../constants.js';
-import { forEachSys } from '../world/cells.js';
 import { START_UP } from './flight.js';
 import { cloudTopAt, seaTopAt, towerDistAt, towersNear } from '../world/queries.js';
 
@@ -32,15 +31,14 @@ export function presetPose(pre) {
     high2: { x: 0, z: 0, y: 5200, yaw: 0.1, gamma: -0.12 },
     upward: { x: 0, z: 0, y: sea0 + 900, yaw: -0.5, gamma: 0.42 },
   };
-  // views of generated towers near the start: from a distance with the sun to the side, close
-  // under one, inside one
+  // views of generated towers near the start: from a distance with the sun to the side, up against one, inside one
   const ts = towersNear(0, 0, 200000).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
   // walk out from a tower (from dmin on) until the air is clear of every tower by `gap` and of the
   // sea's heaps, and nothing stands between there and the tower (sight: up against its flank, the
   // flank is what is in view, and a line toward its middle runs into its own body)
   const clearOf = (t, dir, y, gap, dmin = 0, sight = true) => {
     const ym = lerp(t.y0, t.top, 0.4);
-    for (let d = Math.max(t.R0, dmin); d < t.R0 * 6 + 60000; d += 400) {
+    for (let d = Math.max(t.P, dmin); d < t.P * 6 + 60000; d += 400) {
       const x = t.x + Math.cos(dir) * d, z = t.z + Math.sin(dir) * d, yy = y === null ? seaTopAt(x, z) + 900 : y;
       if (yy < cloudTopAt(x, z) + 650 || towerDistAt(x, yy, z, Math.min(gap, 4000) + 1000) < gap) continue;
       let seen = true;
@@ -58,7 +56,7 @@ export function presetPose(pre) {
   const sunlit = t => {
     const H = t.top - t.y0;
     for (const f of [0.35, 0.6]) {
-      const x0 = t.x, y0 = t.y0 + H * f, z0 = t.z - t.R0 * 1.4;
+      const x0 = t.x, y0 = t.y0 + H * f, z0 = t.z - t.P * 1.4;
       for (let s = 2000; s < 90000; s += 1500) if (towerDistAt(x0 + SUN_DIR[0] * s, y0 + SUN_DIR[1] * s, z0 + SUN_DIR[2] * s, 2500) < 0) return false;
     }
     return true;
@@ -100,7 +98,7 @@ export function presetPose(pre) {
     const v = clearOf(g, PI / 2 + 0.08, 7000, 3000, 40000);
     if (v) { presets.far = Object.assign(v, { gamma: 0.02 }); break; }
   }
-  // up against a flank, under it, 1.5 km off its bubbles (their billows reach some hundreds of
+  // up against a flank, under it, 1.5 km off its column (its billows reach some hundreds of
   // metres out), where the sun reaches the flank in view: the nearest big tower with such a place
   const flankLit = v => {
     let d = 0, y = v.y + 600;
@@ -118,26 +116,8 @@ export function presetPose(pre) {
     if (w) presets.approach = Object.assign(w, { gamma: 0.0 });
     presets.inside = { x: bt.x, z: bt.z, y: bt.y0 + (bt.top - bt.y0) * 0.4, yaw: 0.3, gamma: 0.0 };
   }
-  // under an overhang: beneath the outer part of a big turret of a tower with clear air below it
-  // (where a tower leans out over the sea, in strongly sheared air), looking up at it and in toward
-  // the tower: of the towers nearest the start, the place with the most room (most towers have
-  // none, and some worlds: the heaps stand on their feet)
-  let under = null;
-  for (const t of ts.slice(0, 48)) {
-    forEachSys(t.x - 30000, t.z - 30000, t.x + 30000, t.z + 30000, c => {
-      for (const b of c.bub) if (b.cell === t.cell && b.rh > 600) for (let q = 0; q < 8; q++) {
-        const x = b.x + Math.cos(q * PI / 4) * 0.7 * b.rh, z = b.z + Math.sin(q * PI / 4) * 0.7 * b.rh, bottom = b.y - 0.71 * b.ryD;
-        const y = Math.max(cloudTopAt(x, z) + 600, bottom - 1000);
-        if (y > bottom - 400) continue;
-        const room = towerDistAt(x, y, z, 3500);
-        if (room > 600 && (!under || room > under.room)) under = { room, x, z, y, yaw: Math.atan2(t.x - x, -(t.z - z)), gamma: 0.42 };
-      }
-    });
-    if (under) break;
-  }
-  if (under) presets.under = under;
   // (only the table's own entries, not what every object inherits, such as "constructor")
-  const towers = ['tower', 'giant', 'far', 'close', 'approach', 'inside', 'under'];
+  const towers = ['tower', 'giant', 'far', 'close', 'approach', 'inside'];
   if (!Object.hasOwn(presets, pre)) return { refused: towers.includes(pre) ? `this world has no place for the preset "${pre}"` : `no preset "${pre}"` };
   return presets[pre];
 }

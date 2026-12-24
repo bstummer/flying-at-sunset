@@ -11,6 +11,7 @@
 // Pure, and a function of the order alone: tests/plans.test.js.
 
 import { clamp, lerp, mulberry32, PI } from '../math.js';
+import { SHEAR_MOST } from './body.js';
 import { seaCorner, SEA_W } from './sea.js';
 
 export const SEA = 1130;   // m: the sea of clouds over the simulation's ground
@@ -18,7 +19,6 @@ const HEAD = 1500;         // m of air over the head the box has at least
 // the open air: how much warmer it gets (K a km), its damp at the ground (g/kg), the height over which that falls to a third (m)
 const WARMER = 3.9, DAMP = 13.4, DAMP_H = 2400;
 const LID = 1.05;          // where the air stops the tower, of its height
-const SHEAR_MOST = 3.5;    // m/s from its foot to its head: in more, a tower hangs over
 
 // order: { seed, H: its height over the sea (m), u: how far through its life (0..1.25), shear (m/s) }
 export function plan({ seed, H, u, shear }) {

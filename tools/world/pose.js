@@ -12,7 +12,7 @@ const W = await loadWorld();
 if (process.argv[2] === '--towers') {
   const R = +(process.argv[3] || 60000);
   for (const t of W.towersNear(0, 0, R).filter(t => t.top > 6000).sort((a, b) => b.top - a.top).slice(0, 20))
-    console.log(`tower at ${t.x.toFixed(0)} ${t.z.toFixed(0)}  top ${(t.top / 1000).toFixed(1)} km  wide ${(t.wide / 1000).toFixed(1)} km  P ${t.P.toFixed(0)}`);
+    console.log(`tower at ${t.x.toFixed(0)} ${t.z.toFixed(0)}  top ${(t.top / 1000).toFixed(1)} km  P ${t.P.toFixed(0)}`);
   process.exit(0);
 }
 const [tx, tz, dist, az, yy, gam] = process.argv.slice(2).map(Number);

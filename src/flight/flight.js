@@ -6,7 +6,7 @@
 // rising air takes over its weight, so out of a dive it soars up on its speed at 30°, then lowers
 // its nose a little and climbs on for as long as it is held (~26° at 51 m/s: 22 m/s up, from the
 // cloud tops to the start's height in half a minute). Near a living tower the air rises
-// (world/queries.js, liftAt): along its flank the bird is carried up past its head in a few
+// (world/queries.js, liftAt), as near its cloud as the probe sees it: along its flank the bird is carried up past its head in a few
 // minutes. It can't crash: a soft lift as it sinks into the sea of clouds (by the probe's distance
 // to it; until the first reading by the sea's height map, world/queries.js) and a hard
 // floor under the map's top; heaps piled high and the towers can be flown through. Ceiling
@@ -75,8 +75,8 @@ export function updateFlight(b, dt, time, steer, probe) {
   const cg = Math.cos(b.gamma);
   const vel = [Math.sin(b.yaw) * cg, Math.sin(b.gamma), -Math.cos(b.yaw) * cg];
   b.pos = add(b.pos, scl(vel, b.speed * dt));
-  // the air rising around a living tower carries the bird up with it, whatever its heading
-  b.lift = liftAt(b.pos[0], b.pos[1], b.pos[2]);
+  // the air rising around a living tower carries the bird up with it, whatever its heading (never a jolt: a cloud's shape may change)
+  b.lift = damp(b.lift, liftAt(b.pos[0], b.pos[1], b.pos[2], probe ? probe[2] : null), 2, dt);
   b.pos[1] += b.lift * dt;
   // hard floor, never deep into the sea
   const hardFloor = seaTop - (seen ? 330 : 170);

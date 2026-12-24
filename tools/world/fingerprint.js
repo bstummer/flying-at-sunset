@@ -1,6 +1,6 @@
 // Fingerprint of the generated world: everything the page asks of the CPU world generator for a
-// fixed set of places (air, sea columns, column blocks of every clipmap level, bubble blocks as the
-// bakes gather them, towers, surface heights), summed per part. A refactor that keeps the world
+// fixed set of places (the air, the sea's level, its height map, its tiles, the far levels' blocks, the towers,
+// surface heights), summed per part. A refactor that keeps the world
 // the same keeps every part; any change to the generator changes some (the parts show where).
 // tests/world.test.js compares the world with tests/fixtures/world-fingerprint.json.
 //
@@ -51,19 +51,17 @@ export function fingerprint(W) {
     parts.air = summary(air);
     parts.columnFields = summary(col);
   }
-  // the sea's height map, what the simulation grows its tiles from, and what the towers' heights come from (world/group.js), near the start and in the restless air off to the
+  // the sea's height map and what the simulation grows its tiles from, near the start and in the restless air off to the
   // right of the sun where the towers stand
   {
-    const cols = [], tiles = [], bubs = [];
+    const cols = [], tiles = [];
     for (const [i, j] of [[-1, -1], [0, -2], [2, -4], [4, -2]]) {
       const out = new Float32Array(CHUNK * CHUNK * 2);
       W.fillColumns(W.SEA_CELL, 0, 32 * i, 32 * j, CHUNK, CHUNK, out);
       cols.push(...out); tiles.push(...W.seaTile(i, j));
-      W.forEachSys(i * 8192, j * 8192, (i + 1) * 8192, (j + 1) * 8192, (c) => { for (const b of c.bub) bubs.push(b.x, b.y, b.z, b.rh, b.ryU, b.ryD, b.an, b.ang, b.k); });
     }
     parts.columns = summary(cols);
     parts.sea = summary(tiles);
-    parts.bubbles = summary(bubs);
   }
   // the far levels' blocks
   for (const [k, L] of W.CLIP_LEVELS.filter((q) => q.far).entries()) {
@@ -74,7 +72,7 @@ export function fingerprint(W) {
   // the towers the test views look for, and the surface heights the flight and the views use
   {
     const ts = W.towersNear(0, 0, 120000).sort((a, b) => a.x - b.x || a.z - b.z);
-    parts.towers = summary(ts.flatMap((t) => [t.x, t.z, t.P, t.y0, t.top, t.wide, t.ceil, t.gen]));
+    parts.towers = summary(ts.flatMap((t) => [t.x, t.z, t.P, t.y0, t.top, t.shear, t.turn, t.lift, t.ceil, t.gen, t.cell.seed]));
     const s = [];
     for (let k = 0; k < 400; k++) {
       const a = k * 2.399963, d = 300 + k * 90, x = Math.sin(a) * d, z = Math.cos(a) * d, r = W.seaSurfaceAt(x, z);

@@ -1,5 +1,5 @@
 // CPU preview of what the world hands the simulation (not the clouds grown from it): sphere-traces the sea's height
-// map united with the towers' bubbles (world/group.js), blended (with a fixed slope
+// map united with the towers' columns (world/body.js), blended (with a fixed slope
 // factor), with a simple sun and sky shading. Seconds instead of minutes, and no GPU needed:
 // for judging shapes, sizes and arrangement while tuning the generator.
 //
@@ -30,28 +30,21 @@ function build(cx, cz, half, cell) {
     const fu = Math.min(Math.max(u - i, 0), 1), fv = Math.min(Math.max(v - j, 0), 1);
     return (hs[j * n + i] * (1 - fu) + hs[j * n + i + 1] * fu) * (1 - fv) + (hs[(j + 1) * n + i] * (1 - fu) + hs[(j + 1) * n + i + 1] * fu) * fv;
   };
-  // bubbles binned on a coarse 3D grid
-  const bub = [];
-  W.forEachSys(cx - half, cz - half, cx + half, cz + half, c => { for (const b of c.bub) bub.push(b); });
-  const B = 1000, nb = Math.ceil(2 * half / B), ny = 16, bins = new Array(nb * nb * ny), reach = 1200;
-  for (const b of bub) {
-    const e = b.br + reach;
-    const i0 = Math.max(0, Math.floor((b.x - e - (cx - half)) / B)), i1 = Math.min(nb - 1, Math.floor((b.x + e - (cx - half)) / B));
-    const j0 = Math.max(0, Math.floor((b.z - e - (cz - half)) / B)), j1 = Math.min(nb - 1, Math.floor((b.z + e - (cz - half)) / B));
-    const y0 = Math.max(0, Math.floor((b.y - e) / B)), y1 = Math.min(ny - 1, Math.floor((b.y + e) / B));
-    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let y = y0; y <= y1; y++) { const k = (y * nb + j) * nb + i; (bins[k] || (bins[k] = [])).push(b); }
-  }
+  // the towers binned on a coarse grid
+  const all = [], B = 4000, nb = Math.ceil(2 * half / B), bins = new Array(nb * nb), at = v => Math.max(0, Math.min(nb - 1, Math.floor(v / B)));
+  W.forEachTower(cx - half, cz - half, cx + half, cz + half, t => {
+    all.push(t);
+    const e = W.reachOf(t.H) + 1200, u = t.x - cx + half, v = t.z - cz + half;
+    for (let j = at(v - e); j <= at(v + e); j++) for (let i = at(u - e); i <= at(u + e); i++) (bins[j * nb + i] ??= []).push(t);
+  });
   const sdf = (x, y, z) => {
     const above = y - seaAt(x, z);
-    const i = Math.floor((x - (cx - half)) / B), j = Math.floor((z - (cz - half)) / B), yy = Math.floor(y / B);
+    const i = Math.floor((x - (cx - half)) / B), j = Math.floor((z - (cz - half)) / B);
     let acc = 1200;
-    if (i >= 0 && j >= 0 && i < nb && j < nb && yy >= 0 && yy < ny) {
-      const L = bins[(yy * nb + j) * nb + i];
-      if (L) for (const b of L) acc = smin(acc, W.ellDist(b, x, y, z), b.k);
-    }
+    if (i >= 0 && j >= 0 && i < nb && j < nb) for (const t of bins[j * nb + i] ?? []) acc = smin(acc, 0.9 * W.bodyDist(t, x, y, z), 600);
     return smin(above * 0.9, acc, 700 + (60 - 700) * ss(0, 1800, above));
   };
-  return { sdf, seaAt, nbub: bub.length };
+  return { sdf, seaAt, towers: all.length };
 }
 
 function render(out, pose, opt = {}) {
@@ -101,7 +94,7 @@ function render(out, pose, opt = {}) {
     for (let k = 0; k < 3; k++) img[p + k] = Math.min(255, Math.max(0, c[k] * fog + sky[k] * (1 - fog)));
   }
   savePng(out, w, h, img);
-  return { buildMs: tb, ms: Date.now() - t0, bubbles: world.nbub };
+  return { buildMs: tb, ms: Date.now() - t0, towers: world.towers };
 }
 const opt = JSON.parse(process.env.OPT || '{}');
 if (!process.argv[2] || !process.argv[3]) { console.error('usage: preview.js out.png x,y,z,yawDeg,pitchDeg  |  out.png --look tx,tz,dist,azDeg[,camY[,pitchDeg]]'); process.exit(2); }

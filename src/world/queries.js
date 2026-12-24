@@ -1,8 +1,8 @@
 // What the flight, the camera and the test views ask of the world
 //
 // seaSurfaceAt(x, z): hb, the sea's level; hs, with its domes (cloudTopAt); and the floor the bird
-// skims, min(hs, hb + 330) (seaTopAt): heaps piled higher may be flown into. towerDistAt: a rough
-// distance to the bubbles, united smoothly (where presets may go); towersNear: the towers' summaries (world/cells.js);
+// skims, min(hs, hb + 330) (seaTopAt): heaps piled higher may be flown into. towerDistAt: roughly
+// how far the nearest tower's cloud is (where presets may go); towersNear: the towers (world/cells.js);
 // liftAt: the air rising around living towers.
 // The domes come from the world's cells, grown as needed; the page, whose world grows in a worker,
 // hands over the domes it has around the bird instead (setDomeSource, core/world.js): the same ones
@@ -10,8 +10,9 @@
 
 import { smoothstep } from '../math.js';
 import { seaLevelAt } from './air.js';
-import { domeBlend, domeHeightAt, ellDist, smaxJS } from './shapes.js';
-import { forEachDome, forEachSys } from './cells.js';
+import { bodyDist } from './body.js';
+import { domeBlend, domeHeightAt, smaxJS } from './shapes.js';
+import { forEachDome, forEachTower } from './cells.js';
 
 // the sea surface the bird skims (heaps piled high above it may be entered) and the full top
 let domesAt = (x, z, fn) => forEachDome(x, z, x, z, fn);
@@ -28,50 +29,49 @@ const FREE = 330;
 export const skimTopAt = (x, z) => seaLevelAt(x, z) + FREE;
 export const seaTopAt = (x, z) => seaSurfaceAt(x, z).floor;
 export const cloudTopAt = (x, z) => seaSurfaceAt(x, z).hs;
-// a rough distance to the bubbles near a point (not the sea), united smoothly (the
-// fillets between them fill the corners a turret makes with its tower): where presets may go
-const sminJS = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
+// roughly how far the nearest tower's cloud is (m; world/body.js; 1e9: none within reach)
 export function towerDistAt(x, y, z, reach = 3000) {
   let d = 1e9;
-  forEachSys(x - reach, z - reach, x + reach, z + reach, c => { for (const b of c.bub) if (Math.abs(b.x - x) < b.br + reach && Math.abs(b.z - z) < b.br + reach) d = sminJS(d, ellDist(b, x, y, z), b.k); });
+  forEachTower(x - reach, z - reach, x + reach, z + reach, t => { d = Math.min(d, bodyDist(t, x, y, z)); });
   return d;
 }
 // The air rising around living towers (m/s), which carries the bird up their flanks and through
-// them: a tower's own (cells.js: its strength while it lives) within LIFT_REACH of its bubbles,
-// fading out over its head and under the ceiling. The page's world sends the bubbles over the
-// bird's patch (liftBubbles; setLiftSource, core/world.js), as it does the domes.
-export const LIFT_REACH = 1200;
-const liftBubble = b => ({ x: b.x, y: b.y, z: b.z, rh: b.rh, ryU: b.ryU, ryD: b.ryD, an: b.an, ang: b.ang, br: b.br, w: b.cell.lift, top: b.cell.top });
-// the bubbles of living towers whose rising air reaches into the box
-export function liftBubbles(x0, z0, x1, z1) {
-  const out = [], m = LIFT_REACH;
-  forEachSys(x0 - m, z0 - m, x1 + m, z1 + m, c => {
-    for (const b of c.bub) if (b.cell.lift > 0 && b.x + b.br + m > x0 && b.x - b.br - m < x1 && b.z + b.br + m > z0 && b.z - b.br - m < z1) out.push(liftBubble(b));
-  });
+// them: a tower's own (cells.js: its strength while it lives) in and beside its cloud, fading out
+// LIFT_REACH from it, over its head and under the ceiling. How far the cloud is the GPU's probe has
+// measured (seen: m, render/probe.js): no air rises where there is none, and all of it does where what is
+// near is the tower. The probe doesn't say what it saw: is the sea as near as that (or, a tower's head from
+// afar, the tower's cloud nowhere about), the tower's column (world/body.js) says how far that is. So it does
+// before the first reading and away from the GPU (seen: null). The page's world sends the towers over the bird's
+// patch (liftTowers; setLiftSource, core/world.js), as it does the domes.
+export const LIFT_REACH = 1200, LIFT_NEAR = 4000;   // m: how far from its cloud; how far from its column cloud may still be a tower's
+const rising = d => smoothstep(LIFT_REACH, 150, d);
+// the living towers whose rising air may reach into the box
+export function liftTowers(x0, z0, x1, z1) {
+  const out = [], m = LIFT_NEAR;
+  forEachTower(x0 - m, z0 - m, x1 + m, z1 + m, t => { if (t.lift > 0) out.push({ x: t.x, z: t.z, y0: t.y0, H: t.H, shear: t.shear, turn: t.turn, lift: t.lift }); });
   return out;
 }
-let liftsAt = (x, z, fn) => { for (const b of liftBubbles(x, z, x, z)) fn(b); };
-// fn(x, z, each): calls each(b) for (at least) every bubble liftBubbles(x, z, x, z) gives
+let liftsAt = (x, z, fn) => { for (const t of liftTowers(x, z, x, z)) fn(t); };
+// fn(x, z, each): calls each(t) for (at least) every tower liftTowers(x, z, x, z) gives
 export function setLiftSource(fn) { liftsAt = fn; }
-export function liftAt(x, y, z) {
+export function liftAt(x, y, z, seen = null) {
+  // (whether what the probe saw is not the sea: that is farther off, by 300 m)
+  const other = seen === null ? 0 : smoothstep(0, 300, y - skimTopAt(x, z) - seen);
   let w = 0;
-  liftsAt(x, z, b => {
-    if (b.w <= w || Math.abs(b.x - x) > b.br + LIFT_REACH || Math.abs(b.z - z) > b.br + LIFT_REACH || y > b.top + 300) return;
-    w = Math.max(w, b.w * smoothstep(LIFT_REACH, 150, ellDist(b, x, y, z)) * smoothstep(b.top + 300, b.top - 500, y));
+  liftsAt(x, z, t => {
+    const d = bodyDist(t, x, y, z), top = t.y0 + t.H;
+    if (t.lift <= w || d > LIFT_NEAR || y > top + 300) return;
+    const near = Math.max(rising(d), other * smoothstep(LIFT_NEAR, 0.5 * LIFT_NEAR, d));
+    w = Math.max(w, t.lift * near * smoothstep(top + 300, top - 500, y));
   });
-  return w * smoothstep(11600, 11000, y);
+  return w * (seen === null ? 1 : rising(seen)) * smoothstep(11600, 11000, y);
 }
 // What the simulation grows a tower from (render/towers.js): where it stands, its sea's height and its own over it (m), how
-// far it is through its life (0..1.25), the wind from its foot to its head (m/s) and where that blows, how wide its bubbles go
-export const towerId = c => `${c.x.toFixed(1)},${c.z.toFixed(1)}`;
-export function towerOrders(x, z, R) {
-  return towersNear(x, z, R).map(t => {
-    const A = t.cell.A, H = t.top - t.y0;
-    return { id: towerId(t), x: t.x, z: t.z, y0: t.y0, H, u: t.cell.age / t.cell.life, shear: Math.min(Math.hypot(A.ux, A.uz) * H * 0.35, 6), turn: A.turn, wide: t.wide, seed: t.cell.seed };
-  });
-}
+// far it is through its life (0..1.25), the wind from its foot to its head (m/s) and where that blows, its seed
+export const towerId = t => `${t.x.toFixed(1)},${t.z.toFixed(1)}`;
+export const towerOrders = (x, z, R) => towersNear(x, z, R).map(t => ({ id: towerId(t), x: t.x, z: t.z, y0: t.y0, H: t.H, u: t.cell.age / t.cell.life, shear: t.shear, turn: t.turn, seed: t.cell.seed }));
 export function towersNear(x, z, R) {
   const out = [];
-  forEachSys(x - R, z - R, x + R, z + R, c => { for (const t of c.towers) if (Math.hypot(t.x - x, t.z - z) < R) out.push(t); });
+  forEachTower(x - R, z - R, x + R, z + R, t => { if (Math.hypot(t.x - x, t.z - z) < R) out.push(t); });
   return out;
 }

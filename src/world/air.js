@@ -11,7 +11,7 @@
 // the sea; the strong ones grow towers out of it as high as their pulses rise, each a group of
 // turrets of different heights over a broad low body, as a cumulus is built.
 // air.js the air and the sea of clouds · thermals.js rising bubbles and what becomes of them ·
-// cells.js convective cells · group.js a tower's turrets · shapes.js domes and bubbles · noise.js
+// cells.js convective cells · body.js roughly where a tower's cloud is · shapes.js the sea's domes · noise.js
 // the seed and the noise · queries.js what the flight and the test views ask · columns.js the
 // sea as a height map · plans.js, sea.js, far.js what the simulation and the bakes on the GPU get
 //

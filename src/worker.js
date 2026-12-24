@@ -9,7 +9,7 @@
 //                   find them grown
 //   ground (a square) { ground: what the sea stands on over it (world/far.js) }
 //   patch (a box)   { domes: every dome over it, in the order the world's queries meet them; lifts:
-//                   the bubbles of living towers whose rising air reaches into it (world/queries.js) }
+//                   the living towers whose rising air may reach into it (world/queries.js) }
 //   towers (x, z, R) { towers: what the simulation grows the towers within R from (world/queries.js) }
 //   sea (i, j)      { map: what the simulation grows a tile of the sea from (world/sea.js) }
 //   far (a square)  { ground, towers: the clouds past 41 km over it (world/far.js) }
@@ -20,8 +20,8 @@
 
 import { params } from './core/params.js';
 import { CLIP_LEVELS } from './constants.js';
-import { forEachDome, forEachSys, spawnDraw, weatherOf, worldGC } from './world/cells.js';
-import { liftBubbles, seaTopAt, towerOrders } from './world/queries.js';
+import { forEachDome, growOver, spawnDraw, weatherOf, worldGC } from './world/cells.js';
+import { liftTowers, seaTopAt, towerOrders } from './world/queries.js';
 import { farBlock, groundOver } from './world/far.js';
 import { seaTile } from './world/sea.js';
 import { presetPose } from './flight/presets.js';
@@ -35,7 +35,7 @@ self.onmessage = ({ data: m }) => {
   else if (m.kind === 'patch') {
     const domes = [];
     forEachDome(m.x0, m.z0, m.x1, m.z1, d => domes.push(d));
-    reply = { domes, lifts: liftBubbles(m.x0, m.z0, m.x1, m.z1) };
+    reply = { domes, lifts: liftTowers(m.x0, m.z0, m.x1, m.z1) };
   } else if (m.kind === 'towers') reply = { towers: towerOrders(m.x, m.z, m.R) };
   else if (m.kind === 'sea') { reply = { map: seaTile(m.i, m.j) }; moved = [reply.map.buffer]; }
   else if (m.kind === 'far') { reply = farBlock(m.x0, m.z0, m.w, m.cell, m.pad); moved = [reply.ground.buffer, reply.towers.buffer]; }
@@ -55,6 +55,6 @@ function warm(x, z) {
     const h = (L.n / 2 + 4) * L.cell + L.maxD + 300;
     for (let z0 = z - h; z0 < z + h; z0 += STRETCH) todo.push([x - h, z0, x + h, Math.min(z0 + STRETCH, z + h), Boolean(L.far)]);
   }
-  const next = () => { const b = todo.shift(); if (!b) return; forEachSys(b[0], b[1], b[2], b[3], () => {}, b[4]); setTimeout(next, 0); };
+  const next = () => { const b = todo.shift(); if (!b) return; growOver(...b); setTimeout(next, 0); };
   setTimeout(next, 0);
 }

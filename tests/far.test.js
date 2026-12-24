@@ -16,13 +16,15 @@ test('a block is the same whatever was asked for before it', () => {
 
 test('neighbours have the same ground where their lattices overlap, and the same towers', () => {
   for (const L of FAR) {
-    const w = CHUNK * L.cell, n = groundSide(w, L.ground), step = w / L.ground, x0 = -2 * w, z0 = 3 * w;
+    const w = CHUNK * L.cell, n = groundSide(w, L.ground), step = w / L.ground;
     assert.ok(Number.isInteger(step), `${L.cell} m cells: a block of ${w} m on a lattice of ${L.ground}`);
-    const a = farBlock(x0, z0, w, L.ground, L.maxD), b = farBlock(x0 + w, z0, w, L.ground, L.maxD);
-    for (let j = 0; j < n; j++) for (let i = step; i < n; i++) for (const c of [0, 1]) assert.equal(a.ground[2 * (j * n + i) + c], b.ground[2 * (j * n + i - step) + c], `${i},${j}`);
-    const right = new Map(rows(b, x0 + w, z0).map((t) => [t[4], t]));
     let both = 0;
-    for (const t of rows(a, x0, z0)) if (right.has(t[4])) { both++; right.get(t[4]).forEach((v, k) => assert.ok(Math.abs(v - t[k]) < 1e-6)); }
+    for (const [i0, j0] of [[-2, 3], [1, -2], [-4, -3], [3, 3], [-5, 1], [0, -5]]) {
+      const x0 = i0 * w, z0 = j0 * w, a = farBlock(x0, z0, w, L.ground, L.maxD), b = farBlock(x0 + w, z0, w, L.ground, L.maxD);
+      for (let j = 0; j < n; j++) for (let i = step; i < n; i++) for (const c of [0, 1]) assert.equal(a.ground[2 * (j * n + i) + c], b.ground[2 * (j * n + i - step) + c], `${i},${j}`);
+      const right = new Map(rows(b, x0 + w, z0).map((t) => [t[4], t]));
+      for (const t of rows(a, x0, z0)) if (right.has(t[4])) { both++; right.get(t[4]).forEach((v, k) => assert.ok(Math.abs(v - t[k]) < 1e-6)); }
+    }
     assert.ok(both > 0);
   }
 });
@@ -33,14 +35,15 @@ test('its heaps rise from the sea\'s level, on the whole', () => {
   assert.ok(up > 0);
 });
 
-test('its towers are those the bird meets there, about as high', () => {
-  const near = new Map(towersNear(40960, -30720, 60000).map((t) => [t.cell.seed, t])), off = [];
-  for (const [x, z, , H, seed] of rows(farBlock(20480, -51200, 40960, 1280, 0), 20480, -51200)) {
+test('its towers are those the bird meets there, just as high', () => {
+  // (round the highest tower within 80 km of the start)
+  const top = towersNear(0, 0, 80000).sort((a, b) => b.H - a.H)[0], x0 = Math.floor(top.x / 10240) * 10240 - 20480, z0 = Math.floor(top.z / 10240) * 10240 - 20480;
+  const near = new Map(towersNear(x0 + 20480, z0 + 20480, 60000).map((t) => [t.cell.seed, t])); let n = 0;
+  for (const [x, z, , H, seed] of rows(farBlock(x0, z0, 40960, 1280, 0), x0, z0)) {
     const t = near.get(seed); assert.ok(t, `none at ${x | 0}, ${z | 0}`);
-    assert.ok(Math.hypot(t.x - x, t.z - z) < 1); off.push(H - (t.top - t.y0));
+    assert.ok(Math.hypot(t.x - x, t.z - z) < 1e-6); assert.equal(H, t.H); n++;
   }
-  off.sort((a, b) => a - b);
-  assert.ok(off.length > 3 && Math.abs(off[off.length >> 1]) < 250 && off.every((d) => Math.abs(d) < 900), `${off.map(Math.round)}`);
+  assert.ok(n > 3);
 });
 
 test('no block of the levels has more towers than its bake takes', () => {

@@ -8,6 +8,7 @@
 import { params } from '../core/params.js';
 import { request } from '../core/world.js';
 import { clamp } from '../math.js';
+import { reachOf as mostOf } from '../world/body.js';
 import { plan, SEA } from '../world/plans.js';
 import { drop } from './gpu.js';
 import { T } from './setup.js';
@@ -92,7 +93,7 @@ export function growTowers(room, start = false) {
 // the stock's shape a tower has until its own is grown (null: there is no stock)
 export const lentTo = (t) => (t.lent ??= shapeOf(t.o.H, t.o.seed));
 // how far a tower's cloud may go from its middle in a shape (m)
-export const reachOf = (t, s) => Math.max(t.o.wide + 1500, !s ? 0 : s.box ? 0.71 * Math.max(Math.abs(s.box[0]), s.box[2]) : 0.71 * s.size[0] * s.f);
+export const reachOf = (t, s) => (!s ? mostOf(t.o.H) : 0.71 * (s.box ? Math.max(Math.abs(s.box[0]), s.box[2]) : s.size[0] * s.f));
 // every tower whose cloud may lie within `pad` m of a box
 export function towersOver(x0, z0, x1, z1, pad) {
   const out = [];

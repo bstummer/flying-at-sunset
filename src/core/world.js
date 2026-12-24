@@ -4,7 +4,7 @@
 // request(msg) posts a request and returns its record, whose `reply` is filled in when the reply
 // comes (they come in order); busy() counts those still out (main.js waits on it); `started` awaits
 // the start's reply. The flight asks for the sea's surface and the rising air at the bird every
-// frame (world/queries.js): they are answered from a patch of domes and living towers' bubbles the
+// frame (world/queries.js): they are answered from a patch of domes and living towers the
 // worker sends, 24 km across, the next asked for once the bird is within 6 km of its edge (half a
 // minute ahead at top speed). They are the world's domes in the world's order, so the surface is
 // the same to the last bit, and the air too. Outside a patch this thread grows
@@ -14,7 +14,7 @@
 import WorldWorker from '../worker.js?worker&inline';
 import { fail } from './page.js';
 import { forEachDome, setWeather } from '../world/cells.js';
-import { liftBubbles, setDomeSource, setLiftSource } from '../world/queries.js';
+import { liftTowers, setDomeSource, setLiftSource } from '../world/queries.js';
 
 // (the page's query as the worker's name: its URL parameters, core/params.js)
 const worker = new WorldWorker({ name: location.search });
@@ -84,9 +84,9 @@ setDomeSource((x, z, each) => {
 setLiftSource((x, z, each) => {
   if (!patch || !inside(patch.box, x, z, 0)) {
     const t0 = performance.now();
-    for (const b of liftBubbles(x, z, x, z)) each(b);
+    for (const t of liftTowers(x, z, x, z)) each(t);
     patchStats.grown++; patchStats.grownMs += performance.now() - t0;
     return;
   }
-  for (const b of patch.lifts) each(b);
+  for (const t of patch.lifts) each(t);
 });

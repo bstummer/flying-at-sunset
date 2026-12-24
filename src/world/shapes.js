@@ -1,12 +1,9 @@
-// The shapes cloud is made of: domes on the sea, bubbles in the air
+// The domes small convection leaves on the sea (2D: they raise its surface)
 //
-// A dome's profile comes from a table: rounder when young (prof 0.8), to a sagging bell (1.4); lobes
-// 1.1. A bubble is an ellipsoid with separate up and down vertical radii and a horizontal stretch
-// and angle; ellDist is an approximate distance to one.
+// A dome's profile comes from a table: rounder when young (prof 0.8), to a sagging bell (1.4); lobes 1.1.
 
 import { smoothstep } from '../math.js';
 
-// ---- domes: what lies on the sea (2D: they raise its surface)
 // a dome's profile: a round cap (prof < 1) or a soft-shouldered hill (prof > 1), always with a
 // smooth foot (no cliffs where it reaches beyond what it grew from); tabulated over u^2
 const PROF = new Map();
@@ -37,17 +34,6 @@ export function domeHeightAt(d, x, z) {   // its surface above (x, z), or -1e9 o
   const a = (dx * d.ca + dz * d.sa) / d.ex, b = -dx * d.sa + dz * d.ca;
   const u2 = (a * a + b * b) / (d.r * d.r);
   return u2 >= 1 ? -1e9 : d.base + d.h * domeProfile(d.prof, u2);
-}
-
-// ---- bubbles: ellipsoids, rounder or flatter above than below (3D)
-// approximate distance from (x, y, z) to bubble b (negative inside; it keeps its angle's cosine
-// and sine on b: a tower's bubbles are asked thousands of times as it is grown)
-export function ellDist(b, x, y, z) {
-  const dx = x - b.x, dz = z - b.z, ca = b.ca ?? (b.ca = Math.cos(b.ang)), sa = b.sa ?? (b.sa = Math.sin(b.ang));
-  const qx = dx * ca + dz * sa, qz = -dx * sa + dz * ca, qy = y - b.y;
-  const rx = b.rh * b.an, rz = b.rh / b.an, ry = qy > 0 ? b.ryU : b.ryD;
-  const k0 = Math.hypot(qx / rx, qy / ry, qz / rz), k1 = Math.hypot(qx / (rx * rx), qy / (ry * ry), qz / (rz * rz));
-  return k0 * (k0 - 1) / Math.max(k1, 1e-9);
 }
 
 // smooth maximum (heaps merging into what they stand on)
