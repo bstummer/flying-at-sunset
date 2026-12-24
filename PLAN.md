@@ -61,9 +61,8 @@ The rest, in an order that made sense when written; change it freely.
    where the vision wants luminous blue. The grid's formula knows the cloud toward the sun, but nothing finer than its cells for the sky's light.
 4. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
    bird is in cloud more often. The fog should
-   thin and thicken, brighter toward the light, and show the way out. Going in changes the screen too
-   abruptly, even at an edge: much is switched by the density at the camera (`inCloud`), not by how much
-   fog lies ahead.
+   thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
+   camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)
 5. **Air and sky**: haze that knows shadow (shafts, layered distance) and keeps the towers' bases visible
    toward the sun; deeper blue overhead, rose opposite the sun; cirrus whose streaks don't all run one way.
 6. **Ice**: no tower has an anvil. It wants a thin, smooth, fibrous sheet, not more lobes.
@@ -99,6 +98,8 @@ On growing clouds (`node tools/towers.js` grows the world's own, unpicked, in se
 - The sea: air well mixed and cloud at its top, a weak lid over it, damp above (dry air there made scattered heads on a bare floor). Warm patches
   of 300 and 700 m make the deck, its heaps come from more warmth. All noise by the place in the world: neighbours grow alike, and fade into each other.
 - What grows late must reach the shadows and the light too (`lately`, `render/stream.js`): the old sea's stayed on the new one behind the bird.
+- The test mode grows every cloud first and empties the queue each frame: blocks on the wrong ground and a queue that stood still for good never showed in a capture.
+  What is about lateness needs a normal page, and one without GPU timestamps, where the bakes take longest.
 - Far towers can't be grown cheaply on larger cells: 1.5 and 2 times as large made mushrooms, and other towers than the same plans on the usual ones.
 
 On light:
@@ -146,6 +147,9 @@ On judging:
 - **Grain** in a hard turn, where the picture has only just come into the frame (3 to 5% of the pixels at far edges, 1 to 2 in level flight). Near
   clouds' rims are soft in motion. Far clouds, without their crumbly edges, look smooth.
 - **Views to re-pose** (press P in flight): `entry`, `exit`, `backlit` (now in or at the edge of a cloud). **Hills of the sea** 3 to 5 km high are part of its relief; one world of 20 has one of 6 km (`placeDome`).
+- **From the bug hunt of 2026-12-24** ([archive/bug-hunt-2026-12-24.md](archive/bug-hunt-2026-12-24.md): all that is still open, small things too): on a GPU slower than the laptop's the growing takes
+  more than its share of a frame, and without GPU timestamps a 30 fps cap can be taken for a slow GPU (both from models, never measured); the near level of the light takes 45 to 74 s to
+  bake in flight, not 15; the grown shapes have no limit of memory; some towers stand higher than the bird's ceiling.
 - **The CPU doesn't know the grown clouds**: the flight's floor comes from the GPU's probe, over the grown sea from it alone; what the CPU
   answers (`seaTopAt`, `cloudTopAt`: the presets' places, the hard floor) is the sea's height map with its domes, not what grew from it.
 - **The bird's** edges are crisp polygons that look computer-made when zoomed.
