@@ -27,8 +27,11 @@ function shaping(v, dead) {
 
 function bindInput() {
   const minDim = () => Math.min(innerWidth, innerHeight);
+  let at = [NaN, NaN];   // where the mouse was last (a browser may send a move where it lies: nobody steers by that)
   canvas.addEventListener('pointermove', e => {
     if (e.pointerType === 'mouse') {
+      if (e.clientX === at[0] && e.clientY === at[1]) return;
+      at = [e.clientX, e.clientY];
       input.mouse = { x: e.clientX, y: e.clientY }; input.still = 0;   // (still: s since it moved)
     } else if (input.touch && e.pointerId === input.touch.id) {
       const r = minDim() * 0.16;
@@ -51,9 +54,9 @@ function bindInput() {
   canvas.addEventListener('pointerup', endTouch);
   canvas.addEventListener('pointercancel', endTouch);
   // pointer left the window: level out (document mouseleave alone does not fire in every browser)
-  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') input.mouse = null; });
-  document.addEventListener('mouseleave', () => { input.mouse = null; });
-  window.addEventListener('blur', () => { input.mouse = null; input.keys.clear(); });
+  canvas.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { input.mouse = null; at = [NaN, NaN]; } });
+  document.addEventListener('mouseleave', () => { input.mouse = null; at = [NaN, NaN]; });
+  window.addEventListener('blur', () => { input.mouse = null; at = [NaN, NaN]; input.keys.clear(); });
   const keyMap = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
   window.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;   // browser and system shortcuts

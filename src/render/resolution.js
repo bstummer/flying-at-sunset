@@ -63,7 +63,7 @@ export function adaptResolution(dtMs) {
     k = tot > GPU_BUDGET ? clamp(k, DR.steps < FIRST ? 0.4 : 0.8, 0.98) : clamp(k, 1.0, 1.05);
     DR.steps++;
     if (Math.abs(k - 1) > 0.015) R.scale = clamp(R.scale * k, least(), at(MOST_SCALE));
-    if (DR.steps >= FIRST && !DR.sized && R.screen > R.maxPixels) morePixels();
+    if (DR.steps >= FIRST && !DR.sized && !DR.full && R.screen > R.maxPixels) morePixels();   // (full: lowered a while ago: recover's, first)
     // even the cheapest clouds don't fit, and the frames come late: render fewer full-resolution
     // pixels (frames on time say the GPU isn't what holds them back)
     if (R.scale <= low() && tot > GPU_BUDGET * 1.3 && DR.gapMean > 16.7 * 1.12) { if (++DR.slow > 6) downgradePixels(); } else DR.slow = 0;
@@ -134,7 +134,7 @@ function morePixels() {
 // to 0.32 of 0.7 the pixels, they cost 1.5 times what was too slow, and a phone's Mali fell behind
 // again after each step until the scale came down, leg 12)
 function downgradePixels() {
-  DR.slow = 0; DR.probe = null; DR.sized = true;
+  DR.slow = 0; DR.probe = null;
   const now = Math.min(R.maxPixels, R.w * R.h);   // (the canvas's own, in a window smaller than it may be)
   if (now <= 0.55e6) return;
   // (raised a moment ago: too soon, so the next try waits twice as long)
@@ -146,8 +146,9 @@ function downgradePixels() {
 // A heavy spell (another program on the GPU, a laptop's battery) must not cost the picture its sharpness for good: once the clouds have
 // had a third more rays than the fewest for DR.fitNeed s, the canvas gets a step of its pixels back, its rays staying as many
 function recover(dtMs) {
-  if (!DR.full || dtMs > 250) return;
+  if (dtMs > 250) return;
   DR.raised += dtMs / 1000;
+  if (!DR.full) return;
   DR.fit = R.scale > at(LEAST * 1.15) ? DR.fit + dtMs / 1000 : 0;
   if (DR.fit < DR.fitNeed) return;
   const now = R.maxPixels, n = Math.min(DR.full, R.top, now / 0.7);

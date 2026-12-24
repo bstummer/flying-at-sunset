@@ -48,6 +48,17 @@ fn roundLight(lg: GridLight, sc: vec3f, tau: f32) -> vec3f {
   return max(sc * (lg.own * exp(-LG_MISS_K * (1.0 - LIGHT_G) * tau * LG_SIGMA / SIGMA) + lg.cells) + lg.L, vec3f(0.0));
 }
 fn firstLight(sc: vec3f, tau: f32, c: f32) -> vec3f { return sc * (exp(-tau) * (HG(c, LIGHT_G) - LG_TURN * HG(c, LG_PHASE))); }
+// how much of the light that has scattered often gets through an optical depth `deep` toward the sun (chunks/cloud.wgsl, deepTau)
+fn soaked(deep: f32) -> f32 { return exp(-LG_MISS_K * (1.0 - LIGHT_G) * deep * LG_SIGMA / SIGMA); }
+// The deep light as the billows shape it. dl0: the grid's; faces: how the cloud faces the light there; lumps: how far the skin's domes stand out; up: the sky's own light
+fn shaped(dl0: vec3f, faces: f32, lumps: f32, thru: f32, cosT: f32, up: vec3f) -> vec3f {
+  var dl = dl0 * (1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * (0.2 + 1.0 * thru) * lumps);
+  dl *= faces;
+  // (never less than a part of the sky's own light: a crest thinner than the grid's cells came out as empty air, darker than the sky behind it)
+  let least = 1.2 * up;
+  dl = 0.5 * (dl + least + sqrt((dl - least) * (dl - least) + 0.02 * least * least));
+  return dl * mix(vec3f(0.94, 1.0, 1.16), vec3f(1.0), smoothstep(0.0, 0.6, thru));
+}
 // how much of level k to take at p, by itself (a: its window's first cell)
 fn gridW(p: vec3f, a: vec3f, k: i32) -> f32 {
   let h = u.lgA[k].w;

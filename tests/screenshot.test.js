@@ -177,6 +177,8 @@ test('streamed levels are compared where both windows overlap, by world cell', (
   assert.deepEqual([compareSunMaps(sun(-1), sun(-1)).max, compareSunMaps(sun(-1), sun(16 * 8 + 8)).max], [0, Infinity]);
   assert.equal(compareLight(light(-1), light(-1)).p99, 0);
   assert.equal(compareLight(light(32 * 16 + 16), light(-1)).worst, Infinity);
+  const endless = { ...light(-1), mean: base64(cells(32, -1).map((v, k) => (k === 32 * 16 + 16 ? Infinity : v))) };
+  assert.equal(compareLight(endless, light(-1)).worst, Infinity);
 });
 
 test('the cost tool: its arguments, its runs in turn, and what it makes of them', () => {

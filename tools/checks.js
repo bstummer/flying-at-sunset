@@ -644,7 +644,8 @@ export function compareLight(a, b) {
   for (let j = Math.max(a.J0, b.J0) + edge; j < Math.min(a.J0, b.J0) + a.n - edge; j++) {
     for (let i = Math.max(a.I0, b.I0) + edge; i < Math.min(a.I0, b.I0) + a.n - edge; i++) {
       const p = ma[(j - a.J0) * a.n + i - a.I0], q = mb[(j - b.J0) * b.n + i - b.I0];
-      all.push(apart(p, q) / (Math.max(p, q, 1e-6) || 1));
+      const d = apart(p, q);
+      all.push(Number.isFinite(d) ? d / Math.max(p, q, 1e-6) : Infinity);
     }
   }
   all.sort((x, y) => x - y);
@@ -740,8 +741,8 @@ async function checkTopSpeed(browser, { fail, note, problems }) {
 // The volumes' blocks wait in one queue, some of them for others in it (render/blocks.js): were two to wait for each other, the world would
 // never be baked again, without an error, and the bird fly out of it. Without GPU timestamps the bakes go by their estimate as it stands, a few a
 // frame, so the queue is long and what may meet in it does. At BAKES_SPEED (three times cruise, so that BAKES_S see many windows move) no
-// block may be out for BAKES_STOOD_S while none is done.
-const BAKES_S = 90, BAKES_SPEED = 180, BAKES_STOOD_S = 8;
+// block may be out for BAKES_STOOD_S while none is done, and no level's window lie BAKES_BEHIND of its steps behind the bird (1 to 2.3 as it should be).
+const BAKES_S = 90, BAKES_SPEED = 180, BAKES_STOOD_S = 8, BAKES_BEHIND = 4;
 async function checkBakes(browser, { fail, note, problems }) {
   const { page, done } = await openPage(browser, problems, { viewport: { width: 320, height: 180 } });
   try {
@@ -752,10 +753,12 @@ async function checkBakes(browser, { fail, note, problems }) {
     await page.goto(pageUrl({}));
     await until(page, () => window.__frame > 2 || window.__error);
     await page.evaluate((speed) => {
-      const D = window.__debug, o = window.__bakes = { stood: 0, jobs: 0, from: D.worldStats.jobs, at: performance.now(), start: [...D.bird.pos], frames: 0 };
+      const D = window.__debug, o = window.__bakes = { stood: 0, behind: [0, 0, 0, 0], jobs: 0, from: D.worldStats.jobs, at: performance.now(), start: [...D.bird.pos], frames: 0 };
       D.input.script = () => [0, 0];
       const hold = (now) => {
         D.bird.speed = speed; o.frames++;
+        // (how far each level's window lies behind the bird, in the steps it moves by)
+        D.LEVELS.forEach((L, k) => { o.behind[k] = Math.max(o.behind[k], ...[[L.gi, 0], [L.gj, 2]].map(([g, a]) => Math.abs(D.bird.pos[a] / L.cell - g - L.n / 2) / L.step)); });
         const out = [...D.LEVELS, D.TSVL].some((L) => L.pending);
         if (!out || D.worldStats.jobs !== o.jobs) { o.jobs = D.worldStats.jobs; o.at = now; }
         o.stood = Math.max(o.stood, (now - o.at) / 1000); o.pending = [...D.LEVELS, D.TSVL].map((L) => L.pending); requestAnimationFrame(hold);
@@ -767,7 +770,8 @@ async function checkBakes(browser, { fail, note, problems }) {
     const s = await page.evaluate(() => { const D = window.__debug, o = window.__bakes; return { ...o, error: window.__error ?? null, km: Math.hypot(D.bird.pos[0] - o.start[0], D.bird.pos[2] - o.start[2]) / 1000, s: performance.now() }; });
     if (s.error) return fail(`the page's note says: ${s.error}`);
     if (s.stood > BAKES_STOOD_S) return fail(`${s.km.toFixed(1)} km out the world stopped being baked: ${s.pending.join(', ')} blocks out (L0 to L3, the shadow volume) and none done for ${s.stood.toFixed(0)} s`);
-    note(`${s.km.toFixed(1)} km in ${((s.s - t0) / 1000).toFixed(0)} s, ${s.jobs - s.from} blocks; at most ${s.stood.toFixed(1)} s without one done while some were out`);
+    if (Math.max(...s.behind) > BAKES_BEHIND) fail(`a level's window stayed behind the bird, by up to ${s.behind.map((b) => b.toFixed(1)).join(', ')} of its steps (L0 to L3)`);
+    note(`${s.km.toFixed(1)} km in ${((s.s - t0) / 1000).toFixed(0)} s, windows up to ${s.behind.map((b) => b.toFixed(1)).join(', ')} steps behind, ${s.jobs - s.from} blocks; at most ${s.stood.toFixed(1)} s without one done while some were out`);
   } finally {
     await done();
   }
