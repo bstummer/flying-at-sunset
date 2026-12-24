@@ -344,10 +344,10 @@ fn sunMapAt(xz: vec2f, h: f32, in: f32) -> vec2f {
   return vec2f(-log(max(0.25 * t.x, 1e-6)), -SM_ROOT * log(max(0.25 * t.y, exp(-14.0 / SM_ROOT))));
 }
 fn sunMapW(xz: vec2f) -> f32 { return smWeight(u.smV, xz, 1500.0); }
-// the coarse level: one tap (where it is looked up, past the fine one, its texels are a few pixels
-// wide; four cost the trace 8-11%)
+// the coarse level: one tap (four cost the trace 8-11%), of the root: by the light itself the far shadows' edges were its texels' outlines,
+// blocks 40 pixels wide on a 4K screen
 fn sunMapCAt(xz: vec2f, h: f32, in: f32) -> f32 {
-  return -log(max(textureSampleLevel(tSunMapC, sRep, smUVW(u.smCA, u.smCB, xz, h, in), 0.0).r, 1e-6));
+  return -SM_ROOT * log(max(textureSampleLevel(tSunMapC, sRep, smUVW(u.smCA, u.smCB, xz, h, in), 0.0).g, exp(-14.0 / SM_ROOT)));
 }
 fn sunMapCW(xz: vec2f) -> f32 { return smWeight(u.smCV, xz, 6000.0); }
 

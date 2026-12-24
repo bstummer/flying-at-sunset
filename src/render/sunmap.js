@@ -21,8 +21,8 @@
 // wandered ~2 km off, ~5 km for the coarse one) or a cloud was grown late, a slab of its columns a frame (two, the coarse
 // one's one), all of it while none of it is valid (the first frame, a jump). Past a level's valid
 // window (fading over its last 1.5 km, the coarse one's last 6 km) the light takes the coarse
-// level, then the march's own steps and the shadow volume. Memory: 14 and 3.7 MB (rg8unorm; the
-// coarse level's root is not read), and under 1 MB of buffers. The cost (NVIDIA
+// level, then the march's own steps and the shadow volume. Memory: 14 and 3.7 MB (rg8unorm; of the
+// coarse level the root alone is read), and under 1 MB of buffers. The cost (NVIDIA
 // laptop): the fine level 0.11–0.15 ms a frame while it bakes (128 frames after its window moved),
 // its whole map 20–35 ms; the coarse one ~0.18 ms a frame (256 frames), its whole map ~45 ms (a
 // quarter as many texels, but four times as many steps where a stretch passes near a surface).
