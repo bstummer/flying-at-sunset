@@ -3,7 +3,8 @@
 // The clipmaps (render/stream.js): the clouds' constants, the level a sample uses, the distance to
 // the large shapes (shaders/cloud.js). (INV2R, a height's rise with distance on
 // the curved planet: atmo.wgsl)
-const SEA_BASE = 520.0;
+// (where the rays end: far enough under the sea's lowest level, 700 m (world/air.js), for its cloud to close, drawn in by the skin as it is)
+const SEA_BASE = 300.0;
 const LIGHT_NEAR = 1358.0;  // how far the trace's light march looks toward the sun through the billows; the far clouds' shadow starts there (lightPath's farM; past the sun map, the shadow volume's)
 const LIGHT_REACH = 6277.0; // how far it follows the cloud it is in (the large shapes alone); the shadow volume's own cloud starts there
 fn lvMargin(l: i32) -> f32 { return select(select(select(700.0, 320.0, l == 2), 260.0, l == 1), 80.0, l == 0); }   // interpolation error of each level
