@@ -3,7 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { blocksOver, nextJob, rectBlocks } from '../src/render/blocks.js';
+import { blocksOver, nextJob, rectBlocks, waiting } from '../src/render/blocks.js';
 import { CLIP_LEVELS } from '../src/constants.js';
 import { groundOver, groundSide } from '../src/world/far.js';
 
@@ -52,4 +52,15 @@ test("the queue never stands: the shadow volume's jobs wait for the coarser leve
   for (let k = 0, job; k < 20 && (job = nextJob(queue, queue.some((j) => !j.L.tsv))); k++) { assert.equal(job, queue[0]); ran.push(queue.shift()); }
   assert.deepEqual(ran.slice(0, 3), [a, b, c]);
   assert.equal(ran.length, 5);
+});
+
+test('a block that waits is not queued twice, one begun or of another level is', () => {
+  const L = { k: 0 }, b = { L, gi: 32, gj: -64, ni: 16, nj: 32 }, whole = { L, gi: 32, gj: -64, ni: 32, nj: 32 };
+  assert.equal(waiting([], b), false);
+  assert.equal(waiting([{ ...b }], b), true);
+  assert.equal(waiting([whole], b), true);      // (a larger one holds it)
+  assert.equal(waiting([b], whole), false);
+  assert.equal(waiting([{ ...whole, towers: [] }], b), false);     // (begun: its shapes are chosen)
+  assert.equal(waiting([{ ...whole, slot: [0, 0] }], b), false);   // (baked beside the level)
+  assert.equal(waiting([{ ...whole, L: { k: 1 } }], b), false);
 });

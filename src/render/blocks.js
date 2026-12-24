@@ -30,3 +30,6 @@ export function nextJob(queue, waits) {
   }
   return queue[0];
 }
+// whether block b is in the queue already, not begun: it takes the shapes that are there when it is, so once is enough. (Where many clouds came late the same
+// blocks were baked over and over, and a level's window, which waits for all of them, stayed behind the bird. slot: a block baked beside its level, render/morph.js)
+export const waiting = (queue, b) => queue.some((j) => j.L === b.L && !j.slot && !j.towers && j.gi <= b.gi && j.gj <= b.gj && j.gi + j.ni >= b.gi + b.ni && j.gj + j.nj >= b.gj + b.nj);

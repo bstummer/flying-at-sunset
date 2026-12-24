@@ -28,7 +28,7 @@ import { TEST } from '../core/params.js';
 import { forgetFar, request } from '../core/world.js';
 import { buffer, device, dispatch, enc, pass, slices, texture } from './gpu.js';
 import { bakeScale } from './bakescale.js';
-import { blocksOver, nextJob, rectBlocks } from './blocks.js';
+import { blocksOver, nextJob, rectBlocks, waiting } from './blocks.js';
 import { NOUT, TSV_ROW } from '../shaders/volumes.js';
 import { worldGC } from '../world/cells.js';
 import { SEA_TILE } from '../world/sea.js';
@@ -101,7 +101,7 @@ function again(t, kind, at, reach) {
 // blocks of a near level baked anew, once what they hold has changed (a finer shape of the same cloud too: where it stands inside the coarse
 // one's, it lay in the dark of that)
 function settle(L, blocks, spots) {
-  queueBatch(L, blocks);
+  queueBatch(L, blocks.filter((b) => !waiting(bakeQueue, b)));
   lately.sun = true; lately.spots.push(...spots.map((s) => [...s, L.k]));
 }
 const ofTower = (t) => again(t, 'towers', t.o, (s) => reachOf(t, s));
