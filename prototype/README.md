@@ -126,7 +126,8 @@ first.
    best recipe from the engine's cameras (`engine/capture.mjs`, `--views engine`), with the shelf
    and without, beside the engine's own frames in a blind review. If the recipe doesn't beat the
    engine on the world's own towers, stop and rethink before porting; if it does, these are the
-   frames each piece is held to (`tools/like.mjs`, crops). (The look the engine aims at is the best
+   frames each piece is held to (`tools/like.mjs`, crops). (The world has had no bubbles
+   to export since 2026-12-24: `engine/export-tower.mjs` and `tools/shelf.mjs` need `WSRC=` an older checkout's `src/world`.) (The look the engine aims at is the best
    cloud's, not the target's: the author, 2026-12-21, `reference/renders/`.)
    **The target: done** (2026-12-03; `out/target/`: the sheet, the review and its key; how to make
    it again under Commands). The nearest tall tower of the survey of seeds 7 and 3 (rising 9 and

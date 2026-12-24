@@ -48,7 +48,8 @@ export const VIEWS = [
   { name: 'far', params: { preset: 'far' }, brief: 'The tallest tower from 40 km or more and 7 km up, against the sun, as from an airliner: a heap of turrets in silhouette with shining rims, broad where it rises out of the sea, never a mushroom on a thin stem.' },
   { name: 'close', params: { preset: 'close' }, brief: 'Up against a tower\'s flank, under it, looking up: cloud, not pillow and not rock, soft up close but never perfectly even, its edge ragged, its shade luminous, never navy or brown.',
     crops: { domes: [0.15, 0.1, 0.25, 0.25] } },
-  { name: 'under', params: { preset: 'under' }, brief: 'Beneath an overhang, looking up at it: something to fly under, part of the tower it leans out from, nothing broken off.' },
+  // (4 km up beside the first tower, under a part of it that leans out: found among the grown shapes, 2026-12-24)
+  { name: 'under', params: { pose: '9525,5962,-7554,-0.64,0.3,0', weather: '-140797.59490859794,-104274.46903285576,-144445.178165785,-107968.63170817307' }, brief: 'Beneath an overhang, looking up at it: something to fly under, part of the tower it leans out from, nothing broken off.' },
   { name: 'inside', params: { preset: 'inside' }, brief: 'Inside a tower: surrounded by drifting mist and the light inside the cloud, not a white wall.' },
   // (the skim flight 5.4 s in, its camera about to pass a metre under the top of the billow ahead)
   { name: 'entry', params: { pose: '116.8,1307.5,-314.7,0.354,0.105,0', weather: BEFORE_14 }, brief: 'The camera crossing the top of a billow: one cloud inside and out, the clouds behind clear through its shreds, no blocks or seams.',

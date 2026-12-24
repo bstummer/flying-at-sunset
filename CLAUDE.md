@@ -143,11 +143,8 @@ lands on what was on screen. How a moment the author saw in flight reaches a ses
 press P there and paste it.
 
 The world in Node (`tools/world/`, no browser; `QS="seed=3"` for another world, `WSRC=dir` for another
-checkout's `src/world`): `stats.js` (the sea, towers by size and how flat their tops, how top-heavy
-(a tower's widest section up top against its narrowest in the middle: a mushroom) and how far
-leaning (`shape.js`, which the tests share)), `map.js`, `preview.js`
-(a CPU sphere-traced view of the large shapes in seconds), `catalog.js` (side views of the biggest
-towers, for silhouettes), `pose.js` (a camera pose looking at a point, for `?pose=`), Images go to `screenshots/world/`.
+checkout's `src/world`): `stats.js` (the start, the sea, towers by size, their winds and their rising air), `map.js`, `preview.js`
+(a CPU sphere-traced view of the sea's relief and where towers stand, as columns, in seconds; their shapes: `tools/towers.js`), `pose.js` (a camera pose looking at a point, for `?pose=`), Images go to `screenshots/world/`.
 
 **Cloud sessions** run in Linux with no GPU and no display: run `npm ci`, then once per machine
 `npx playwright install-deps chromium` (needs root). Captures fall back to SwiftShader, where the light
@@ -215,12 +212,12 @@ For every change that can affect pixels:
   and what it imports), and `tests/world.test.js` holds it to: the recorded fingerprint (a change to
   the world must be deliberate), independence from the order places are asked for (what streaming
   relies on), and invariants of properties over seeds 1–20 (a sound height map of the sea, towers
-  under the trace's ceiling, a first tower ahead of the start: the spawn draw, and towers that
-  stand on their feet: none top-heavy, none leaning off its foot, `tools/world/shape.js`).
+  under the trace's ceiling, the same near by as far off, a first tower ahead of the start: the spawn draw).
 - Invariants are properties, not specific numbers, and each seed's world runs in a worker thread of its
   own (a module graph holds one world).
 - A tower's plan is pure (`src/world/plans.js`; `tests/plans.test.js`: its box, its patches), and so is a tile of the sea's (`src/world/sea.js`;
-  `tests/sea.test.js`: neighbours agree where they overlap) and a block of the far clouds (`src/world/far.js`; `tests/far.test.js`). What the simulation makes of them is the GPU's: the
+  `tests/sea.test.js`: neighbours agree where they overlap), a block of the far clouds (`src/world/far.js`; `tests/far.test.js`), and where the air
+  rises (`tests/body.test.js`: in a tower's column, and by the probe's measure beside its cloud and nowhere else). What the simulation makes of them is the GPU's: the
   same on one GPU byte for byte (the `reproducible` check), not between GPUs; its shapes are looked at (`tools/towers.js`).
 - The flight model runs in Node too (`src/flight/flight.js` needs only the world): `tests/flight.test.js` holds
   it to its promises (top speed, the floor under the sea, the ceiling, climbs trading speed for height,
@@ -266,8 +263,8 @@ src/
   flight/             the glider (flight.js, needs only the world), the chase camera (camera.js; the start's heading
                       and the bird's place in the frame by the screen's shape), where the bird starts (presets.js: the test views, ?preset, ?pose)
   world/              the CPU world generator: the air, thermals, cells (and the spawn draw: where the weather lies
-                      against the start), what the simulation grows a tower and a tile of the sea from (plans.js, sea.js), the ground under a block and what stands past 41 km (far.js), how high a tower
-                      stands and where its air rises (group.js), shapes, what the GPU and the flight get. No DOM, no GPU
+                      against the start), what the simulation grows a tower and a tile of the sea from (plans.js, sea.js), the ground under a block and what stands past 41 km (far.js), roughly where a
+                      tower's cloud is (body.js), the sea's domes, what the GPU and the flight get, the rising air among it (queries.js). No DOM, no GPU
   render/             WebGPU: the device and pipelines (gpu.js), static resources (setup.js), streamed volumes (stream.js),
                       the towers and the sea's tiles: which are grown, when (towers.js, seatiles.js), and the simulation of moist air
                       that grows them (grow.js), the clouds past 41 km (far.js), the stock of grown shapes that those take, and any other until its own is
@@ -340,7 +337,7 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?bench` | the benchmark (§3) |
 | `?seed=N`, `?towers=K` | another world (default 7); the density of convective cells (default 1) |
 | `?weather=rx,rz,sx,sz` | where the weather (the restless air, the cells' grids) lies against the sea and the start, in place of the spawn draw's choice (`world/cells.js`; `node tools/world/stats.js` prints the draw's): the views made before leg 14 keep their world by it |
-| `?preset=start\|sun\|away\|side\|skim\|high\|bank\|fastdive\|humps\|high2\|upward\|tower\|giant\|far\|close\|approach\|inside\|under` | where the bird starts (in normal play too: `?preset=tower`); the last seven look at generated towers |
+| `?preset=start\|sun\|away\|side\|skim\|high\|bank\|fastdive\|humps\|high2\|upward\|tower\|giant\|far\|close\|approach\|inside` | where the bird starts (in normal play too: `?preset=tower`); the last six look at generated towers |
 | `?view=1..5` | cloud transmittance, raw cloud light, depth, sun rays, bloom |
 | `?dbg=1..7` | cloud debug: normals, sun visibility, the shadow volume and the sun map, march cost, then the lighting: the sun's first scattering, the rest of the light, that rest with the light grid baked by the sky's light alone |
 | `?raw` | each frame's own cloud trace, upsampled without the history: what the trace alone gives a frame (its noise and aliasing, before the temporal upsampling averages them) |
@@ -443,7 +440,7 @@ or rebuild a part when that beats tuning it, and drop what doesn't work.
 What tends to help:
 
 - A `before` capture (§4) shows where the piece falls short of the request and the vision.
-- For the world, `tools/world/` (stats, map, preview, catalog) answers in seconds, before any GPU
+- For the world, `tools/world/` (stats, map, preview) answers in seconds, before any GPU
   capture; `node tools/cost.js` shows what a change costs on the GPU (§9).
 - Judging the result as harshly as the author will: the views against their briefs and against what
   the author keeps coming back to (§1). A subagent that hasn't seen the code is a good second pair of

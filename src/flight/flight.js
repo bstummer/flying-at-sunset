@@ -76,7 +76,7 @@ export function updateFlight(b, dt, time, steer, probe) {
   const vel = [Math.sin(b.yaw) * cg, Math.sin(b.gamma), -Math.cos(b.yaw) * cg];
   b.pos = add(b.pos, scl(vel, b.speed * dt));
   // the air rising around a living tower carries the bird up with it, whatever its heading (never a jolt: a cloud's shape may change)
-  b.lift = damp(b.lift, liftAt(b.pos[0], b.pos[1], b.pos[2], probe ? probe[2] : null), 2, dt);
+  b.lift = damp(b.lift, liftAt(b.pos[0], b.pos[1], b.pos[2], probe ? probe[2] : null), 1.2, dt);
   b.pos[1] += b.lift * dt;
   // hard floor, never deep into the sea
   const hardFloor = seaTop - (seen ? 330 : 170);

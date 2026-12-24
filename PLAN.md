@@ -12,7 +12,7 @@ read it first.
 **Keep this file under about 150 lines.** Something finished or fixed comes out. A lesson goes in only if
 it would save a later session real work, in a line or two. Longer accounts go in `archive/`.
 
-## Where it stands (2026-12-23)
+## Where it stands (2026-12-24)
 
 - **Shape.** Clouds are a distance field in four nested levels (cells of 64, 256, 320 and 800 m). The towers are grown by a simulation of
   moist air on the GPU, in the background as the bird flies, each its own (`src/world/plans.js`: what feeds one; `src/render/grow.js`: the
@@ -21,7 +21,10 @@ it would save a later session real work, in a line or two. Longer accounts go in
   41 to 43.5 km, out to the horizon, stand some 2,200 towers and 2,000 tiles, too many to grow: each stands where the weather has it, as high as it says, in the
   shape of one of the 12 towers and 9 tiles grown first, turned, mirrored and stretched its own way (`src/render/stock.js`, `src/render/far.js`,
   `src/world/far.js`). So does a cloud nearer by until its own shape is grown (behind the bird, in the first minutes); out of sight it then takes that at once, in
-  sight it goes over in 8 s (`src/render/morph.js`). Nothing is drawn from the old ellipsoids and domes any more. Packed domes in five sizes are added at render time (`cloudSkin`).
+  sight it goes over in 8 s (`src/render/morph.js`). Packed domes in five sizes are added at render time (`cloudSkin`).
+- **The world** (`src/world/`) says where a tower stands, how high, how old and in what wind, and what ground the sea has; the shapes are the simulation's alone. What must know
+  about a tower's cloud without the GPU (the draw of the start, the test views) asks a column, the mean of 40 grown ones (`src/world/body.js`). The rising air goes by how far the
+  probe sees the cloud (`liftAt`), by that column only until its first reading and beside the sea.
 - **Light.** All light but the sun's first scattering comes from a light grid solved around the camera, in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
   formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches.
@@ -47,8 +50,6 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 - **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
 - **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 290 for the light, about 70 for the sea's tiles,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
-- **The flight** doesn't know the grown shapes: the rising air is felt round the ellipsoids a tower's height is worked out from (`src/world/group.js`; never drawn), whose place, height and
-  girth are about the grown tower's.
 
 The rest, in an order that made sense when written; change it freely.
 
@@ -144,8 +145,7 @@ On judging:
 - **Creases** between domes can show as thin dark rings, on the sea at a grazing angle most.
 - **Grain** in a hard turn, where the picture has only just come into the frame (3 to 5% of the pixels at far edges, 1 to 2 in level flight). Near
   clouds' rims are soft in motion. Far clouds, without their crumbly edges, look smooth.
-- **Views to re-pose** (press P in flight): `under`, `entry`, `exit`, `backlit` (now in or at the edge of a cloud); those by the towers' presets choose them
-  by the ellipsoids, not by what is grown.
+- **Views to re-pose** (press P in flight): `entry`, `exit`, `backlit` (now in or at the edge of a cloud). **Hills of the sea** 3 to 5 km high are part of its relief; one world of 20 has one of 6 km (`placeDome`).
 - **The CPU doesn't know the grown clouds**: the flight's floor comes from the GPU's probe, over the grown sea from it alone; what the CPU
   answers (`seaTopAt`, `cloudTopAt`: the presets' places, the hard floor) is the sea's height map with its domes, not what grew from it.
 - **The bird's** edges are crisp polygons that look computer-made when zoomed.
