@@ -5,6 +5,10 @@ how cloud is built ([the archived plan](../../archive/plan-2026-12-22.md), "The 
 twenty), copied here so that a session without them can see them. The numbers are the list's. All
 twenty are in `screenshots/refphotos/` (git-ignored, on the author's machine).
 
+**For shape, not for light** (the author, 2026-12-25): the piece is not to look exactly like them. They show how turrets,
+billows, edges and the deck are built. They are of the day, their clouds nearly white, while the piece is golden hour:
+for its colours, brightness and mood see [CLAUDE.md](../../CLAUDE.md) §1 and [../renders/](../renders/README.md).
+
 They are not the project's: each is from Wikimedia Commons under the licence named, by its
 photographer, scaled to 1280 pixels wide and otherwise unchanged.
 

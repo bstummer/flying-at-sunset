@@ -35,13 +35,17 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
   it: [prototype/README.md](prototype/README.md).
 
-**The look to aim for**: the author's twenty photographs of real cumulus (five in
-[reference/photos/](reference/photos/README.md), all in `screenshots/refphotos/` on the author's machine, listed in
-the archive); the frames in [reference/renders/](reference/renders/README.md) are the nearest made so far. What the photographs share:
-- several turrets of clearly different heights and girths, some leaning, with dark clefts reaching well down;
-- big billows carrying smaller ones over three or four sizes, knobbly at the tops, smoother below;
-- crisp crowns beside flanks and bases that fray and dissolve, with scraps beside them;
-- a sea that is a broken, fine-celled deck, not smooth mounds.
+**The look to aim for**, one yardstick for shape and another for light (the author, 2026-12-25: the piece is not to look exactly like the photographs; it is golden hour):
+- **Shape: the author's twenty photographs** of real cumulus (five in [reference/photos/](reference/photos/README.md), all in `screenshots/refphotos/` on the
+  author's machine, listed in the archive). What they share:
+  - several turrets of clearly different heights and girths, some leaning, with dark clefts reaching well down;
+  - big billows carrying smaller ones over three or four sizes, knobbly at the tops, smoother below;
+  - crisp crowns beside flanks and bases that fray and dissolve, with scraps beside them;
+  - a sea that is a broken, fine-celled deck, not smooth mounds.
+- **Light: the golden hour of CLAUDE.md §1**, gold against a luminous blue and violet, as beautiful as it can be and still real. How real light falls on such a
+  cloud at that hour, the path tracer shows ([reference/renders/](reference/renders/README.md): the piece's own sun and sky). The photographs are no guide to it: they are
+  of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 23 to 35 in the piece's sunny views (`start`, `sun`, `away`,
+  `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind. No photograph of the golden hour has been picked yet.
 
 ## Next
 
@@ -53,19 +57,26 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 - **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 305 for the light, about 70 for the sea's tiles, 60 for the trace's lit samples,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
-**The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real). In this order, judged that day at
-the author's screen size beside the photographs (the haze, which had no shadows in it, is done: `src/shaders/air.js`):
+**The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real; towards golden hour, not towards the
+photographs). In this order (the haze, which had no shadows in it, is done: `src/shaders/air.js`). Each step is to be plain to see, side by side, at a glance: the first try at step 1 was not.
 
-1. **The sky's light in the shade.** Broad shade is the sky's light alone (`?dbg=7`), nearly even; `shaped` (`chunks/lightgrid.wgsl`) never lets it fall under 1.2 of the
-   open sky's. With that floor at 0.15 `belly` went from a blue card to cloud, but `start`'s shade turned brownish and the bird was lost in `belly`. Wanted in its place:
-   how much of the sky a point sees: blue on what faces up, dark in the folds. Since the haze lost its glow in shadow, the flat shade shows more (`belly`, the
-   valley in `horizon`: shaded cloud and shaded air are one blue), and high up toward the sun it is nearly navy (`far`).
-2. **Colour and exposure**, once that is in: blacks a little deeper, the shade's hue from mauve (285 to 310°) to the photographs' blue (272 to 283°); by a blind review.
-3. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
+1. **Shade of two colours**: blue and violet on what faces the sky, peach on what faces sunlit cloud, the folds deeper but still luminous.
+   - Now broad shade is the sky's light alone, nearly even: `shaped` (`chunks/lightgrid.wgsl`) never lets it fall under 1.2 of the open sky's, and that floor hides the folds and the sunlit
+     clouds' warm light alike. In `belly` the whole light and the sky's alone (`?dbg=7`) are nearly one picture, though its brief asks for warm light from the sea below.
+   - Tried on 2026-12-25 (`screenshots/light-plan/shade-variants.png`: now, floor 0.15, floor 0.45 with the grid's light more saturated and no blue tint): 0.4 to 7 of 255 levels apart
+     in the mean, and the author saw no difference. Close up, the folds in `belly` and `horizon` came back, but `start`'s shade went brownish (the floor is also what makes it violet), and with the floor at 0.15
+     the bird was lost in `belly`. The floor's number alone doesn't get there.
+   - A way not tried: the light grid gathers what comes from six sides (`bLgGat`, `light-gather.wgsl`), but its texture holds only their mean, so the trace can't tell the sky's side of a billow
+     from the sunlit sea's. Handing the sides on would cost memory and some frame time (not measured).
+   - To look at with it: shaded cloud and shaded air are one blue (`belly`, the valley in `horizon`), and high up toward the sun the shade is nearly navy (`far`).
+2. **Sky**: deeper blue overhead, a warm rose band low down opposite the sun, where it is greenish now (`side`, `away`, `horizon`); cirrus whose streaks don't all run one way. Before the
+   colours are tuned, as the sky lights the shade.
+3. **Richer gold**: `away` and `mound` are close to one flat orange. Cream on the brightest tops, gold on the faces, deeper orange low down, brighter rims against the sun.
+4. **Colour and exposure**, tuned once those are in, by a blind review: gold against blue and violet, blacks a little deeper, never navy or brown.
+5. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
    bird is in cloud more often. The fog should
    thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
    camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)
-4. **Sky**: deeper blue overhead, rose opposite the sun; cirrus whose streaks don't all run one way.
 
 The rest:
 
@@ -83,7 +94,8 @@ Taste and scope, in force until the author says otherwise (those in CLAUDE.md ar
   assembled from ellipsoids and domes (2026-12-22). The sea keeps its large relief: a flat one made the towers chess pieces
   (the same day).
 - The sun stays at 7° (2026-12-01).
-- The engine should look like the photographs in `reference/photos/` (2026-12-22, in place of the ruling of the day before for `reference/renders/`); of the renders `best-s5-near-sun-beside.png` comes closest to them.
+- The piece is not to look exactly like the photographs in `reference/photos/`: they are the yardstick for how cloud is built; the light is golden hour's, as CLAUDE.md §1 has it, as
+  beautiful as it can be and still real (2026-12-25, in place of the ruling of 2026-12-22 that the engine should look like them).
 - GPU memory may be spent generously, scaled to the device (2026-12-01).
 - Not worth their cost or not missed: silver linings on far towers (2026-11-23), finer shreds near the camera (2026-11-26). No lower start (2026-11-26). Other seeds' starts don't matter (2026-11-24).
 
@@ -91,10 +103,10 @@ Taste and scope, in force until the author says otherwise (those in CLAUDE.md ar
 
 About checking the work only; how to build it is open.
 
-- Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), beside a photograph: at 960×540
+- Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), shape and sharpness beside a photograph: at 960×540
   the blur, the missing small billows and what trails in flight don't show.
 - A session's eye for its own variants has lost to blind reviewers nearly every time: neutral letters, one change a set, the last best as an
-  anchor, the photographs first, no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
+  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/renders/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
 - The test mode grows every cloud first, empties the queue each frame and holds the clouds' scale still: what comes late, and what flickers as the
   scale moves, shows on a normal page alone.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit code, so a failure can be read without running it again (the author, 2026-12-04).

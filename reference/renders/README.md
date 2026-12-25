@@ -1,8 +1,9 @@
-# The look to aim for
+# Golden-hour light on a cloud, path traced
 
-The nearest to the photographs in [../photos/](../photos/README.md), which the engine should look like (the author's
-ruling, 2026-12-22; `best-s5-near-sun-beside.png` comes closest to them). They were made by the
-prototype's path tracer and copied out of `prototype/out/` (git-ignored, on the author's machine only)
+How real light falls on a cumulus in the piece's own golden hour: the reference for its light, beside the vision in
+[CLAUDE.md](../../CLAUDE.md) §1, which decides where beauty asks for more (the author, 2026-12-25). How cloud is built is the
+photographs' to show ([../photos/](../photos/README.md)); of these frames `best-s5-near-sun-beside.png` comes closest to
+them in shape. They were made by the prototype's path tracer and copied out of `prototype/out/` (git-ignored, on the author's machine only)
 so that a session without that folder can see them. How they were judged:
 [the archived plan](../../archive/plan-2026-12-22.md).
 
