@@ -27,8 +27,8 @@ it would save a later session real work, in a line or two. Longer accounts go in
   probe sees the cloud (`liftAt`), by that column only until its first reading and beside the sea.
 - **Light.** All light but the sun's first scattering comes from a light grid solved around the camera, in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
-  formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches: the near level in 14 s, and 6 s to fade in.
-- **Sharpness.** The clouds get few rays a frame (about 100,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
+  formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches: the near level in 6 to 7 s, and 6 s to fade in.
+- **Sharpness.** The clouds get few rays a frame (about 260,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
   frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
   it: [prototype/README.md](prototype/README.md).
@@ -44,11 +44,11 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 ## Next
 
 **What is open in the grown clouds:**
-- **The start** is a wordless gradient until the towers and the sea in sight are grown: 21 s to the first picture on the laptop (3 loading, 13 growing, 4 baking and
+- **The start** is a wordless gradient until the towers and the sea in sight are grown: 14 s to the first picture on the laptop (1 loading, 10 growing, 2 baking and
   lighting; no more than 13 s of growing on any GPU, then the rest in flight). The close towers' fine ends, 2 s each and grown last, are the largest part.
   The clouds behind the bird follow over the first minute or two, in the stock's shapes till then.
 - **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
-- **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 290 for the light, about 70 for the sea's tiles,
+- **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 305 for the light, about 70 for the sea's tiles, 60 for the trace's lit samples,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
 The rest, in an order that made sense when written; change it freely.
@@ -56,7 +56,7 @@ The rest, in an order that made sense when written; change it freely.
 1. **Before a push to `main`**: `npm run verify` on the laptop's GPU. CI draws only `start`, without the light
    grid (the author, 2026-12-22): the light grid takes SwiftShader tens of minutes a page.
 2. **Weaker computers.** Integrated graphics is the target and has never been measured: ask the author for
-   `?bench` on one. At stake: over 1 GB of GPU memory and 21 s to the first picture on the NVIDIA laptop (above).
+   `?bench` on one. At stake: over 1 GB of GPU memory and 14 s to the first picture on the NVIDIA laptop (above).
 3. **Broad shade is flat and dull** (`belly`, the tower in `start`, the near sea in `giant` and `far`): grey
    where the vision wants luminous blue. The grid's formula knows the cloud toward the sun, but nothing finer than its cells for the sky's light.
 4. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
@@ -113,13 +113,15 @@ On light:
   other level's clouds, one lay bright all over where that one has open air.
 
 On cost:
-- Values carried through the trace's main loop cost every pixel, even in clear air; test with `tools/cost.js`.
+- Everything tried on 2026-12-25, when a frame got two fifths cheaper, with numbers: [archive/performance-2026-12-25.md](archive/performance-2026-12-25.md).
+- Values carried through the trace's main loop cost every pixel, even in clear air; test with `tools/cost.js`. Work that only some of its steps need (the light) belongs
+  in a list for a compute pass of its own: seven times as cheap (`src/render/trace.js`).
 - A slice of a bake can't take less than its longest ray does by itself: scaled by one number for passes dear and cheap, slices shrank to nothing or came out seven times too long.
   A scale for each kind of pass, short threads, and rays that skip open air by the grid's own cells (`light-gap.wgsl`) made the light's bakes three and a half times as cheap.
 - The trace has 12 of core WebGPU's 16 sampled textures. What no cloud needs any more must go from the shaders: the old shapes' branches and maps cost a fifth of the clouds' time.
 - What the trace costs is mostly memory: reads scattered over a tile larger than the GPU's cache (the domes' tile in one channel in
-  place of four, a mip coarser: a third off), a few long rays that hold up all those a GPU takes with them, and the size of its one
-  shader (finding the surface belongs in a pass of its own). A finer near level costs it nothing, finer far ones 7% (every far ray reads elsewhere).
+  place of four, a mip coarser: a third off; 6 cells a side, not 8: a tenth to a quarter more), and the size of a shader
+  (finding the surface belongs in a pass of its own). Packing the long rays together gained nothing. A finer near level costs it nothing, finer far ones 7% (every far ray reads elsewhere).
 - Teeth, crumbs and holes along far edges, others each frame, are strides that hop over thin rims: check that the clear spheres at a stride's ends
   meet, and how long its floor lets it be (`find.wgsl`). No history averages them away. The captures' fixed scale hides what the game's, never still, does.
 
@@ -155,6 +157,6 @@ On judging:
   answers (`seaTopAt`, `cloudTopAt`: the presets' places, the hard floor) is the sea's height map with its domes, not what grew from it.
 - **The bird's** edges are crisp polygons that look computer-made when zoomed.
 - **For the author's eyes, in motion**: the held climb (`vClimb`), the rising air (`LIFT`), the exposure in turns and at cloud edges, the camera's lag and the bird's size and place (`CAM_DIST`, `BIRD_LOW`, `CAM_SIDE`).
-- **Devices measured**: the NVIDIA laptop at the author's 4K window (60 fps, 0.16 of a canvas of 3053×1474 in the median of
+- **Devices measured**: the NVIDIA laptop at the author's 4K window (60 fps, 0.24 of a canvas of 3053×1474 in the median of
   the first minute; the GPU at 12 of 12.5 ms and 2.5 for growing). In November, before the new clouds: a desktop in Firefox (60 fps at 2173×1058) and a mid-range Mali phone.
   Never Safari.

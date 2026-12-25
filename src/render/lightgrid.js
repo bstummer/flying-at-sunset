@@ -10,15 +10,15 @@
 // that holds it, faded over at its edge, and past the last a formula (LG_PAST). A level is baked anew once the camera has
 // wandered off its middle, or clouds were grown late in its window, and begins only once the clipmaps it reads have settled.
 //
-// A bake is 0.95, 0.5, 0.35 or 0.2 s of the NVIDIA laptop's GPU: in one frame, a hitch. All four are made at once before
+// A bake is 0.45, 0.25, 0.15 or 0.1 s of the NVIDIA laptop's GPU: in one frame, a hitch. All four are made at once before
 // the first frame (main.js shows nothing until the GPU is done with them); in flight one at a time in slices, RATE ms a
 // second, the same share of the GPU at any frame rate, more once the camera has gone much farther than it may. A bake is a
 // list of passes (stepsOf), any of them cut anywhere, its cells in an order that gives every slice its share of the clouds
 // (chunks/lightsolve.wgsl, cellOf), so that COST, scaled by what the slices take on this GPU (LIGHT_BAKES), says how many
-// fit. The near level's takes ~14 s, 0.9 km of flight at cruise, every 48 s, its window laid where the camera will be by then. It goes into spare layers of the texture and
+// fit. The near level's takes ~6 s, 0.4 km of flight at cruise, every 48 s, its window laid where the camera will be by then. It goes into spare layers of the texture and
 // fades in over the old one (FADE): at once, a stretch of tower at the window's edge, 8 to 12 km off, changed by 20
 // levels and more. Then it is copied into its own.
-// Memory: the texture 81 MB (rgba16float), the solve's buffers 210 MB (the near level's: they take turns).
+// Memory: the texture 81 MB (rgba16float), the solve's buffers and its texture 226 MB (the near level's: they take turns).
 
 import { params, TEST } from '../core/params.js';
 import { COARSE } from '../core/page.js';
@@ -44,30 +44,32 @@ const LEVEL = [
 export const LIGHT = LEVEL.map((g, k) => ({ ...g, k, L0: LEVEL.slice(0, k).reduce((n, q) => n + q.NY, 0), N: NX * g.NY * NZ, glim: 509 + 2 * Math.sqrt(3) * g.h, I0: 0, J0: 0, valid: false, bakes: 0, stale: -1 }));
 // (a level baked anew goes into the texture's spare layers, as many as the near level's)
 const SPARE = LEVEL.reduce((n, g) => n + g.NY, 0), LAYERS = SPARE + LEVEL[0].NY, N = LIGHT[0].N;
-// the solve (the prototype's): sweeps of over-relaxation a solve (100 gave what 800 did), its factor, the rounds of
-// solve, source and gather
-const SWEEPS = 100, OMEGA = 1.9, ROUNDS = 3;
+// the solve (the prototype's): sweeps of over-relaxation in the first solve, its factor, and those of each round of solve, source and gather,
+// whose solves go on from the last one's answer (100 in each, twice the time, gave the same light within 0.4% in 99 cells of 100)
+const SWEEPS = 60, OMEGA = 1.9, ROUNDS = [40, 40, 60];
 
 const TU = GPUTextureUsage;
 T.light = texture(NX, NZ, 'rgba16float', { depth: LAYERS, dim: '3d', usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING | TU.COPY_SRC | TU.COPY_DST });
 // (one level's solve at a time: the near one's, the larger, sizes them)
 const B = {
-  bLgSig: buffer(N * 4), bLgBeam: buffer(N * 8), bLgPhi: buffer(N * 16), bLgSrc: buffer(N * 4), bLgGat: buffer(N * 28),
+  bLgSig: buffer(N * 4), bLgBeam: buffer(N * 8), bLgPhi: buffer(N * 16), bLgGat: buffer(N * 28),
   bLgSky: buffer(8 * 16),
 };
+// (its cells' light as a source: a texture, as the gather reads it between them)
+const emit = texture(NX, NZ, 'rgba16float', { depth: LEVEL[0].NY, dim: '3d', usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING });
 
 // A bake's steps, in order: a pass, its groups of 64 cells (any stretch of them can go in a frame of its own: none reads
 // what its own pass writes, a sweep's cells only those of the other parity), a sweep's parity
 const stepsOf = (g) => {
-  const all = g.N / 64, solve = Array.from({ length: 2 * SWEEPS }, (_, s) => ['lgSolve', all, s & 1]);
+  const all = g.N / 64, solve = (n) => Array.from({ length: 2 * n }, (_, s) => ['lgSolve', all, s & 1]);
   return [['lgSky', 1], ['lgDensity', all], ...[0, 1, 2].map((axis) => ['lgGap', all, axis]), ['lgBeam', all],
     // (the first solve takes the open sky's light alone; the sea's light it gives, then every face looking down too)
-    ...solve, ['lgDeck', 1], ...Array.from({ length: ROUNDS }, () => [...solve, ['lgSource', all], ['lgGather', all]]).flat()];
+    ...solve(SWEEPS), ['lgDeck', 1], ...ROUNDS.flatMap((n) => [...solve(n), ['lgSource', all], ['lgGather', all]])];
 };
 // What a pass costs over a level's cells (ms the NVIDIA laptop's GPU took in slices, in flight, 2026-12-25, level by level), and any dispatch
 const COST = {
-  lgSky: [0.05, 0.05, 0.05, 0.05], lgDensity: [72, 54, 40, 32], lgGap: [5, 2, 1, 0.6], lgBeam: [27, 9, 6, 4], lgSolve: [0.37, 0.22, 0.15, 0.09],
-  lgDeck: [0.03, 0.02, 0.01, 0.01], lgSource: [0.18, 0.1, 0.06, 0.03], lgGather: [171, 83, 40, 24],
+  lgSky: [0.05, 0.05, 0.05, 0.05], lgDensity: [25, 30, 24, 22], lgGap: [6, 2.6, 1, 0.6], lgBeam: [27, 9, 6, 4], lgSolve: [0.37, 0.22, 0.15, 0.09],
+  lgDeck: [0.03, 0.02, 0.01, 0.01], lgSource: [0.4, 0.13, 0.08, 0.04], lgGather: [77, 38, 20, 12],
 };
 const PASS = 0.01, MOST = 8191;   // (any dispatch; the most groups of 64 cells one of the gather takes, 8 workgroups each: there may be 65535)
 const RATE = COARSE ? 36 : 72, LATE = 4;   // ms a second (1.2 a frame at 60), and up to how many times that where a bake is late
@@ -175,7 +177,7 @@ function advance(b, room, O, common, camH, only = null) {
   const g = b.g;
   const v = Object.assign({}, common, B, {
     lgO: [...firstCell(g, b.I0, b.J0, O), g.h], lgN: [NX, g.NY, NZ, b.L0], lgLv: g.lv,
-    tSky: T.sky, oLight: T.light, camH, how2: [params.dbg === 7 ? 0 : 1, g.h / 2, g.top, g.glim],
+    tSky: T.sky, oLight: T.light, tEmit: emit, oEmit: emit, camH, how2: [params.dbg === 7 ? 0 : 1, g.h / 2, g.top, g.glim],
   });
   let est = 0;
   while (est < room && b.at < b.steps.length && (!only || b.steps[b.at][0] === only)) {

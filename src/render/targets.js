@@ -22,7 +22,7 @@ const others = [];
 export function sizedTargets(keys, make) { SIZED.push(...keys); others.push(make); }
 function freeRes() {
   for (const k of SIZED) if (T[k]) { T[k].tex.destroy(); T[k] = null; }
-  for (const k of ['hit', 'tile']) if (T[k]) { T[k].buf.destroy(); T[k] = null; }
+  for (const k of ['hit', 'tile', 'litLast']) if (T[k]) { T[k].buf.destroy(); T[k] = null; }
   for (const b of bloomLevels) b.tex.destroy();
   bloomLevels.length = 0;
   uncount(R.sizedBytes); R.sizedBytes = 0;
@@ -42,6 +42,7 @@ function allocate(w, h) {
   T.cloudDepth = texture(R.lowMaxW, R.lowMaxH, HALF4);   // (the clouds' depth, the light through the camera's own cloud, the depths of its front and its end)
   T.tile = buffer(Math.ceil(R.lowMaxW / 8) * Math.ceil(R.lowMaxH / 8) * 4);
   T.hit = buffer(R.lowMaxW * R.lowMaxH * 4);   // (where each ray first meets a cloud)
+  T.litLast = buffer(R.lowMaxW * R.lowMaxH * 4);   // (its last lit sample: render/trace.js)
   T.histA = texture(w, h, HALF4);
   T.histB = texture(w, h, HALF4);
   T.keptA = texture(w, h, HALF4);   // (what the history holds of each pixel beside its light: shaders/taau.wgsl's Out)

@@ -274,7 +274,7 @@ src/
                       that grows them (grow.js), the clouds past 41 km (far.js), the stock of grown shapes that those take, and any other until its own is
                       grown (stock.js), and its going over to that in the bird's sight (morph.js),
                       the sun map (sunmap.js; its grid, sungrid.js), the light grid (lightgrid.js: the clouds' light, solved
-                      on cells around the camera), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
+                      on cells around the camera), the clouds' trace, pass by pass (trace.js), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
                       (frame.js), dynamic resolution
   shaders/            WGSL: a .wgsl file per shader, chunks/ they include; per family (sky, textures, cloud, volumes,
                       grow, light, trace, taau, probe, mist, bird, post) a .js module with the uniforms and the shaders
@@ -289,7 +289,8 @@ Each module's header says what it does and how; `src/world/air.js` gives the ove
 `main.js` imports the modules in the order they are set up: the world's worker (`core/world.js`
 starts it; it runs the spawn draw and grows the world around the start while the rest sets up), the
 GPU device and the canvas (`render/gpu.js` awaits the device at its top level), the world's queries
-(the page may grow cells itself, `core/world.js`, in the weather the worker's start hands over), the shaders and static resources (`render/setup.js` creates every pipeline; they compile in
+(the page may grow cells itself, `core/world.js`, in the weather the worker's start hands over), the simulation that grows the clouds (`render/grow.js`: its shaders
+first, so that it begins while the others compile), the shaders and static resources (`render/setup.js` creates every pipeline; they compile in
 parallel and `main.js` waits for them before the first frame), the streamed volumes, the render
 targets, the flight, the test views, the frame, then what reads them all: the benchmark, the test
 mode, the readout. Before the first frame `main.js` waits for the pipelines, the worker's start (where

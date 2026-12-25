@@ -1,4 +1,12 @@
-// The cloud raymarch (low resolution)
+// The cloud raymarch (low resolution), in passes one after another (render/trace.js)
+//
+// - find-tiles, find: where each ray first meets a cloud;
+// - trace: the march from there on, through the clouds: what gets through, the air's light, the depths; a sample to be lit goes into a list
+//   (chunks/samples.wgsl), and as the march goes on, how much of its light the ray takes;
+// - trace-light: the light of every sample in the list; trace-face: how each cloud a ray meets faces the light (chunks/facing.wgsl), at its first;
+// - trace-sum: a ray's samples' light, each times what the ray takes of it, onto what the march made.
+// The list keeps the light's work packed: in the march itself, where rays come to their lit samples at other steps than their
+// neighbours, it took a GPU six times as long. Two traces are compiled: the one for a camera that may be in cloud (OWN) marches that cloud first.
 //
 // Up to 360 steps to 250 km or CLOUD_TOP (14 km), on a curved planet, with no jitter:
 // the same ray gives the same light, and the ray beside it nearly the
@@ -11,7 +19,7 @@
 // the rim, a third of a pixel wide on the billowy tops), a stretch's density exact between its ends
 // (the frayed edge's ramp, chunks/cloud.wgsl's rampMean) and its light the lit samples' at its
 // ends: each sample has a light march of its own until little gets through (about three a
-// cloud's face), none takes another's; it goes on until 4% of the deep light is left (DEEP_END: below). The camera's own cloud (a ray that starts in cloud, until
+// cloud's face), none takes another's; it goes on until 4% of the deep light is left (DEEP_END). The camera's own cloud (a ray that starts in cloud, until
 // it is clear of cloud) is marched first, in a loop of its own: from the camera in fine steps the
 // same for every pixel, each cut at a surface it crosses, frayed as every near cloud (shreds and
 // holes), on through the air near it (a ray skimming a top dips in and out: one cloud, lit toward
@@ -34,7 +42,7 @@
 // colour film's saturation (CLOUD_SAT); haze by optical depth (scale height 6 km: the farthest clouds the haziest).
 // ?dbg=1..7 sets DBG: normals, sun visibility, the shadow volume and the sun map (the light that gets through other
 // clouds from a point), march cost, lighting (5 the first scattering, 6 the deep light, 7 the deep light of a grid baked
-// with the sky's light alone).
+// with the sky's light alone; outside the camera's own cloud).
 
 import { U_CLIP, U_CLOUD } from './cloud.js';
 import { U_LIGHTGRID } from './light.js';
@@ -47,5 +55,8 @@ export const U_TRACE = {
 };
 // (the debug views of ?dbg=N are compiled in only when asked for: setup.js sets DBG)
 export { default as FS_TRACE } from './trace.wgsl';
+export { default as CS_TRACE_LIGHT } from './trace-light.wgsl';
+export { default as CS_TRACE_FACE } from './trace-face.wgsl';
+export { default as FS_TRACE_SUM } from './trace-sum.wgsl';
 export { default as CS_FIND } from './find.wgsl';
 export { default as CS_FIND_TILES } from './find-tiles.wgsl';

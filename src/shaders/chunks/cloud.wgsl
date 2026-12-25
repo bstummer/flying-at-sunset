@@ -66,7 +66,7 @@ const DOME_MEAN = 0.44;
 fn domeAt(rp: vec3f, k: i32, lod: f32) -> f32 {
   let o = u.domeOff[k];
   let lv = clamp(log2(max(lod * 832.0 / o.w, 1.0)), 0.0, DOME_MIPS - 1.0);
-  return textureSampleLevel(tDome, sRep, (rp / o.w + o.xyz) * 0.125, lv).r * (1.0 / 0.94);
+  return textureSampleLevel(tDome, sRep, (rp / o.w + o.xyz) * (1.0 / DOME_TILE), lv).r * (1.0 / 0.94);
 }
 // how many sizes of domes cloudSDF draws (the largest): in the
 // light's march toward the sun DOME_LITE (the prototype's domeLite), in the sun map none (in a slab baked
@@ -281,6 +281,12 @@ fn densityUnfrayed(d: f32, wp: vec3f, detailW: f32, edgeW: f32, nearW: f32) -> f
 // afar as up close, where the fray fades out (w: how much of it resolves, the trace's FRAY_NEAR),
 // and as the light's reference has it (tools/light/; holes alone made every edge thinner, lit
 // more samples, and cost the trace a tenth more).
+// The fray shows (holes and wisps around the medium's own density, metres to
+// 100 m deep) near the camera, fading out over this range (m), where its cells shrink to a few of
+// the trace's pixels and its mean is the medium's. Through the edge's frayed part steps of at most
+// 4 m + 0.008 t (finer cost the trace half again for a little less grain; without them, the grain
+// at near edges as before or worse).
+const FRAY_NEAR = vec2f(1200.0, 2500.0);
 fn frayThr(x: f32, R: f32) -> f32 { return mix(0.2, 0.5, 1.0 - saturate(x / R)); }
 fn frayMean(x: f32, R: f32) -> f32 { return 1.0 - smoothstep(0.3, 0.66, frayThr(x, R)); }
 fn fray(p: vec3f, x: f32, R: f32, w: f32) -> f32 {

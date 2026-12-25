@@ -1,7 +1,7 @@
 // The probe read back: after the probe pass (shaders/probe.js) its buffer is copied out and read
 // once the GPU is done, one copy at a time, so the flight and the camera get it a frame or two late:
 // probeData (the extinction at the camera and at the bird, the distance to the cloud at the bird,
-// the distance to the sea of clouds below it) and inCloud (smoothed: whether
+// the distance to the sea of clouds below it, the distance to the cloud at the camera) and inCloud (smoothed: whether
 // the camera is in cloud: the camera's shake and the mist puffs). In the test mode each frame waits for it (main.js), as if the GPU were
 // always that quick.
 
@@ -11,7 +11,7 @@ import { device, enc } from './gpu.js';
 import { T } from './setup.js';
 import { PROBE_AT } from '../shaders/probe.js';
 
-export let probeData = null; // async readback: [sigmaCam, sigmaBird, sdfBird, sdfSeaOnlyBird]
+export let probeData = null; // async readback: [sigmaCam, sigmaBird, sdfBird, sdfSeaOnlyBird, sdfCam]
 export let inCloud = 0;      // smoothed: is the camera inside cloud?
 const probeBuf = device.createBuffer({ label: 'probe', size: T.probe.size, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
 const MEDIUM = PROBE_AT.medium, FLOOR_D = PROBE_AT.floorD;   // (the fields read)
@@ -33,7 +33,7 @@ export function mapProbe() {
   probeState = 2;
   probeBuf.mapAsync(GPUMapMode.READ).then(() => {
     const b = new Float32Array(probeBuf.getMappedRange());
-    const d = [b[MEDIUM], b[MEDIUM + 1], b[MEDIUM + 2], b[FLOOR_D]];
+    const d = [b[MEDIUM], b[MEDIUM + 1], b[MEDIUM + 2], b[FLOOR_D], b[MEDIUM + 3]];
     probeBuf.unmap();
     if (TEST) probeNext = d; else probeData = d;
     probeState = 0;

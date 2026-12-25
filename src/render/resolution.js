@@ -1,8 +1,8 @@
 // Dynamic resolution: the clouds are traced at R.scale of the canvas (0.18–0.75, on a canvas over 2.3 Mpx as many
 // rays: render/pixels.js; 0.5 at the start, 0.36 on touch devices), adapted so frames stay within budget. With GPU timestamps it keeps the GPU
 // under 12.5 ms a frame (the span from a frame's first pass to its last: where passes overlap, as
-// on a phone's Mali, their own times summed count the overlap again), solving for the trace's
-// share; without them, or where even the span says more than the time between frames allows
+// on a phone's Mali, their own times summed count the overlap again), solving for the rays'
+// share (RAYS: the passes that take as long as there are rays); without them, or where even the span says more than the time between frames allows
 // (render/gputrust.js: then from the start's scale again), it aims for 60 fps by frame times (their
 // 75th percentile: where the GPU falls behind, frames come in bursts, and the median says all is
 // well), or for the rate the display or the browser caps at (much cheaper frames coming no faster).
@@ -29,6 +29,8 @@ export const DR = { steps: 0, own: Infinity, sized: false, acc: [], cool: 0, cei
   trust: timestampTrust(), gaps: [], spans: [], gapMean: 0,
   full: 0, fit: 0, fitNeed: 20, raised: Infinity };   // (the pixels before they were lowered, 0: they weren't; s with room to spare, how many it takes; s since they were raised)
 const START = R.scale;
+// (without the finding passes, as long as half of the trace, every step went too far, and the next back)
+const RAYS = ['find', 'trace'];
 const GPU_BUDGET = 12.5; // ms: leaves headroom for the browser at 60 Hz
 const TRUST_FRAMES = 30; // the while over which the timestamps are held to the frames (render/gputrust.js)
 export function adaptResolution(dtMs) {
@@ -51,9 +53,9 @@ export function adaptResolution(dtMs) {
     }
     if (++DR.gpuN < (DR.steps < FIRST ? 5 : 10)) return;
     DR.gpuN = 0;
-    // the frame's GPU time, and the trace's share of it as of the groups' own times
+    // the frame's GPU time, and the rays' share of it as of the groups' own times
     // (the towers' growing goes on top of the budget: render/towers.js; the frame has room for it)
-    const tot = Math.max(gpuTimer.spanMs - Math.min(gpuTimer.ms.grow || 0, 2.5), 0.1), tr = gpuTimer.sumMs > 0 ? tot * (gpuTimer.ms.trace || 0) / Math.max(gpuTimer.sumMs - (gpuTimer.ms.grow || 0), 0.1) : 0;
+    const tot = Math.max(gpuTimer.spanMs - Math.min(gpuTimer.ms.grow || 0, 2.5), 0.1), tr = gpuTimer.sumMs > 0 ? tot * RAYS.reduce((t, k) => t + (gpuTimer.ms[k] || 0), 0) / Math.max(gpuTimer.sumMs - (gpuTimer.ms.grow || 0), 0.1) : 0;
     // no fresh results for a while (always disjoint, or never available): use frame times instead
     if (!DR.gpuFresh || !tot || !tr) { DR.gpuMiss++; DR.gpuFresh = 0; return; }
     DR.gpuMiss = 0; DR.gpuFresh = 0;

@@ -6,7 +6,7 @@
 // module's U_... fields), the samplers (sLin, sNear, sRep, sVol, sMip, sShadow) and every resource
 // its code names outside comments, all registered here: textures tX, storage textures oX (a compute
 // shader's output) and storage buffers bX (a struct one holds is declared in a chunk its shaders
-// include). A compute pipeline writes the buffers named in its `writes`; everything else only
+// include). A pipeline writes the buffers named in its `writes` (a render pipeline in its fragment shader); everything else only
 // reads. `constants` sets the overrides (the trace's DBG). A pass hands over uniform values and
 // resources by those names (pass(P.sky, [T.sky], { tTrans: T.trans, ... }), dispatch(P.probe,
 // { bProbe: T.probe, ... }, [6])); a missing one throws. (So a chunk's function that reads a lookup
@@ -107,9 +107,9 @@ const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d',
   tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tFar: '3d', tStock: '3d', tDeck: '3d', tLive0: '3d', tLive1: '3d', tMorphA: '3d', tMorphB: '3d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistKept: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
-  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d',
+  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d', tEmit: '3d',
   tGrV: '3d', tGrS: '3d', tGrH: '3d', tGrMap: '2d', oGrow: 'rgba16float', oGrow2: 'rgba16float',
-  oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float',
+  oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float', oEmit: 'rgba16float',
 };
 const TEX_KINDS = {
   '2d': ['texture_2d<f32>', { sampleType: 'float' }],
@@ -125,9 +125,12 @@ const texKind = kind => TEX_KINDS[kind] ? ['texture', ...TEX_KINDS[kind]]
 // the ambient light in its hottest loop)
 const BUFFERS = { bAmb: { type: 'Ambient', uniform: true }, bExpo: { type: 'Exposure', uniform: true }, bProbe: { type: 'Probe' }, bBlock: { type: 'array<vec4f>' }, bMorph: { type: 'array<vec4f>' }, bTsv: { type: 'array<u32>' }, bSunMap: { type: 'array<u32>' },
   bSmTail: { type: 'array<vec2f>' }, bSmSeg: { type: 'array<vec2f>' },
-  bLgSig: { type: 'array<f32>' }, bLgBeam: { type: 'array<vec2f>' }, bLgPhi: { type: 'array<vec4f>' }, bLgSrc: { type: 'array<u32>' },
+  bLgSig: { type: 'array<f32>' }, bLgBeam: { type: 'array<vec2f>' }, bLgPhi: { type: 'array<vec4f>' },
   bGrP: { type: 'array<f32>' }, bGrD: { type: 'array<f32>' }, bGrOut: { type: 'array<u32>' }, bGrAt: { type: 'array<vec4f>' }, bGrTop: { type: 'array<atomic<u32>>' },
-  bHit: { type: 'array<f32>' }, bTile: { type: 'array<f32>' }, bLgGat: { type: 'array<u32>' }, bLgSky: { type: 'array<vec4f>' } };
+  bHit: { type: 'array<f32>' }, bTile: { type: 'array<f32>' },
+  // (the trace's lit samples: chunks/samples.wgsl; how many there are: counted by the one name, read by the other)
+  bLit: { type: 'array<vec4u>' }, bLitW: { type: 'array<u32>' }, bLitFirst: { type: 'array<u32>' }, bLitLast: { type: 'array<u32>' }, bLitFace: { type: 'array<u32>' }, bLitOut: { type: 'array<vec4u>' },
+  bLitN: { type: 'array<atomic<u32>>' }, bLitCount: { type: 'array<u32>' }, bLgGat: { type: 'array<u32>' }, bLgSky: { type: 'array<vec4f>' } };
 const BINDING = {};
 [...Object.keys(TEXTURES), ...Object.keys(BUFFERS)].forEach((n, k) => { BINDING[n] = 16 + k; });
 
@@ -250,19 +253,21 @@ function layoutOf(name, codes, uniforms, compute, writes = []) {
       + bufNames.filter(has).map(n => `@group(0) @binding(${BINDING[n]}) ${decl(n)} ${n}: ${BUFFERS[n].type};\n`).join('');
   };
   const vis = compute ? GPUShaderStage.COMPUTE : GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
+  // (what a render pipeline writes, its fragment shader does: a vertex shader may not)
+  const visOf = n => !compute && access(n) === 'read_write' ? GPUShaderStage.FRAGMENT : vis;
   const entries = SAMPLER_NAMES.map((n, k) => ({ binding: 1 + k, visibility: vis, sampler: { type: n === 'sShadow' ? 'comparison' : 'filtering' } }));
   if (S) entries.push({ binding: 0, visibility: vis, buffer: { type: 'uniform', hasDynamicOffset: true, minBindingSize: S.size } });
   for (const n of texNames) { const [kind, , layout] = texKind(TEXTURES[n]); entries.push({ binding: BINDING[n], visibility: vis, [kind]: layout }); }
-  for (const n of bufNames) entries.push({ binding: BINDING[n], visibility: vis, buffer: { type: { read: 'read-only-storage', read_write: 'storage', uniform: 'uniform' }[access(n)] } });
+  for (const n of bufNames) entries.push({ binding: BINDING[n], visibility: visOf(n), buffer: { type: { read: 'read-only-storage', read_write: 'storage', uniform: 'uniform' }[access(n)] } });
   const bgl = device.createBindGroupLayout({ label: name, entries });
   return { S, texNames, bufNames, header, bgl, layout: device.createPipelineLayout({ bindGroupLayouts: [bgl] }) };
 }
 // A render pipeline. vs / fs: WGSL with entry points vs / fs (no vs: the fullscreen triangle; no
 // fs: depth only); uniforms: the fields of its struct U; targets: colour formats; constants: the
-// fragment shader's overrides; the rest as in GPURenderPipelineDescriptor. Its shaders are
+// fragment shader's overrides; writes: the storage buffers it writes; the rest as in GPURenderPipelineDescriptor. Its shaders are
 // compiled in parallel: wait with pipelinesReady().
-export function pipeline(name, { vs = null, fs = null, uniforms = null, targets = [], blend, topology = 'triangle-list', depth, samples = 1, buffers = [], constants }) {
-  const L = layoutOf(name, [vs || '', fs || ''], uniforms, false);
+export function pipeline(name, { vs = null, fs = null, uniforms = null, targets = [], blend, topology = 'triangle-list', depth, samples = 1, buffers = [], constants, writes = [] }) {
+  const L = layoutOf(name, [vs || '', fs || ''], uniforms, false, writes);
   const modules = [];
   const module = (stage, code) => {
     const full = L.header(code) + code;
@@ -334,14 +339,16 @@ export function pass(P, colors, vals, o = {}) {
   rp.draw(o.count || 3, o.instances || 1);
   rp.end();
 }
-// One dispatch of compute pipeline P: groups, the workgroup counts [x, y, z]; vals as for pass().
+// One dispatch of compute pipeline P: groups, the workgroup counts [x, y, z], or where the GPU itself has written them, [a buffer, the
+// offset in it]; vals as for pass().
 export function dispatch(P, vals, groups) {
   const offsets = uniforms(P, vals);
   const bg = bindGroup(P, vals);
   const cp = enc().beginComputePass({ timestampWrites: hooks.timestamps ? hooks.timestamps() : undefined });
   cp.setPipeline(P.pipe);
   cp.setBindGroup(0, bg, offsets);
-  cp.dispatchWorkgroups(groups[0], groups[1] || 1, groups[2] || 1);
+  if (groups[0].buf) cp.dispatchWorkgroupsIndirect(groups[0].buf, groups[1]);
+  else cp.dispatchWorkgroups(groups[0], groups[1] || 1, groups[2] || 1);
   cp.end();
 }
 // fill a target with one colour

@@ -15,10 +15,10 @@ import { canvas, COARSE, fail, hintEl, refuse } from './core/page.js';
 import { busy as worldBusy, keepPatch, patchAt, patchStats, started } from './core/world.js';
 import { device, gpuBytes, gpuState, keptFailed, pipelinesReady, flush, readBuffer, readTexture } from './render/gpu.js';
 import { cloudTopAt, seaTopAt, towersNear } from './world/queries.js';
-import { generateStatic, T } from './render/setup.js';
+import { growReady, growStats } from './render/grow.js';   // (before the rest of the shaders: the start grows clouds while those compile)
+import { generateStatic, P, T } from './render/setup.js';
 import { LEVELS, morph, shiftWorld, TSVL, worldStats } from './render/stream.js';
 import { growTowers, keepTowers, towersOut, towerStats } from './render/towers.js';
-import { growReady, growStats } from './render/grow.js';
 import { seaLacks, seaStats } from './render/seatiles.js';
 import { stockReady, stockStats } from './render/stock.js';
 import { morphStats } from './render/morph.js';
@@ -62,12 +62,15 @@ const START_MOST = 13000;   // ms
 const sleep = ms => new Promise(done => { setTimeout(done, ms); });
 async function growAll() {
   const t0 = performance.now();
-  while (towersOut() && (TEST || !stockReady() || performance.now() - t0 < START_MOST)) {
+  // (two slices with the GPU at a time: with one, it stood still while the next was made ready, an eighth of the start)
+  for (let last = null; towersOut() && (TEST || !stockReady() || performance.now() - t0 < START_MOST);) {
     keepTowers(bird_.pos[0], bird_.pos[2], bird_.yaw);
-    growTowers(30, true);
+    const some = growTowers(30, true);
     flush();
-    await device.queue.onSubmittedWorkDone();
-    if (worldBusy()) await sleep(4);
+    const done = device.queue.onSubmittedWorkDone();
+    await (some ? last : done);
+    last = done;
+    if (!some && worldBusy()) await sleep(4);
   }
 }
 let waiting = true;   // for them
@@ -183,17 +186,17 @@ addEventListener('unhandledrejection', e => {
   if (!gpuState.lost && !window.__error) fail('Something went wrong — ' + (e.reason && e.reason.message || e.reason));
 });
 // The start: the shaders compile in parallel without blocking the page, while the worker grows the
-// world around the start and looks for ?preset's place; then the bird is placed, the domes around
-// it are at hand (core/world.js), the static data is generated and the flight starts. (If what the
+// world around the start and looks for ?preset's place; then the bird is placed and its clouds begin to grow; once all is compiled and the domes around
+// the bird are at hand (core/world.js), the static data is generated and the flight starts. (If what the
 // modules made as they loaded ran out of GPU memory, every frame would draw nothing: say so.)
 
-try { await pipelinesReady(); } catch (e) { fail('Shader error — ' + e.message); throw e; }
 const start = await started;
 if (start.pose?.refused) refuse(start.pose.refused);
 Object.assign(bird_, newBird(start.sea0, startYaw(screenAspect())));
 placeBird(bird_, start.pose?.refused ? null : start.pose, params.pose);
-// (the towers in sight grow meanwhile, on a GPU that has nothing else to do)
-const grown = (async () => { while (!growReady()) await sleep(20); await growAll(); })();
+// (the towers in sight grow meanwhile, on a GPU that has nothing else to do, from when the shaders for it are there: the trace's take a second longer)
+const grown = (async () => { while (!growReady() || !P.stockIn.pipe) await sleep(5); await growAll(); })();
+try { await pipelinesReady(); } catch (e) { fail('Shader error — ' + e.message); throw e; }
 await patchAt(bird_.pos[0], bird_.pos[2]);
 if (await keptFailed()) {
   fail(`Out of GPU memory: the piece needs about ${Math.round(gpuBytes() / 1e6)} MB of it to start, and more for the screen. Closing other tabs or apps may help.`);

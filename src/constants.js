@@ -27,11 +27,12 @@ export const DETAIL_N = 64, DETAIL_TILE = 512;   // the detail volume: texels a 
 // A copy of a level stretch's pattern lies ≥ 26 m above or below it within 1.5 km, ≥ 12 m within
 // 3 km (tests/constants.test.js).
 export const DETAIL_ROT = rotation(norm([0.5248, 0.8512, -0.0102]), 0.4684);
-// The skin's packed domes (chunks/cloud.wgsl): a tile of 8 cells, DOME_N texels a side and DOME_MIPS
+// The skin's packed domes (chunks/cloud.wgsl): a tile of DOME_TILE cells (8 of them, 2 MB, overflowed a GPU's cache: the trace and all that
+// marches the skin took a fifth longer), DOME_N texels a side and DOME_MIPS
 // levels, the domes of a seed in each channel (shaders/noise-dome.wgsl), looked up turned as the detail
 // volume is, at these cells (m): DOME_SIZES sizes 2.3 apart from 440 m (the prototype's surface
 // renderer's five, down to 16 m)
-export const DOME_N = 128, DOME_MIPS = 5, DOME_SIZES = 5;
+export const DOME_TILE = 6, DOME_N = 16 * DOME_TILE, DOME_MIPS = 5, DOME_SIZES = 5;
 export const DOME_CELLS = Array.from({ length: DOME_SIZES }, (_, k) => 440 / 2.3 ** k);
 // What the skin's slow fields are looked up at (m a tile of the detail volume: how strong each size of domes stands, how far they
 // are pulled aside), and the edge's reach, REACH_TILE. The render origin, turned, is added to each lookup (render/frame.js), wrapped at
@@ -87,6 +88,6 @@ export const SM_GRIDS = [
 ];
 // what the shaders get from here: render/gpu.js declares these in front of each
 export const FOR_SHADERS = {
-  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, REACH_TILE, SLOW_TILES, DETAIL_ROT, DOME_MIPS, DOME_SIZES, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
+  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, REACH_TILE, SLOW_TILES, DETAIL_ROT, DOME_TILE, DOME_MIPS, DOME_SIZES, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
   SM_NA, SM_NW, SM_PIECES, SM_ROOT, SUN_COL_N, SUN_COL_DH, CIRRUS_H, CIRRUS_TILE, LAYER_H0, LAYER_H1, LAYER_TILE,
 };

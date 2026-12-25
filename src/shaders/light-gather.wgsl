@@ -13,6 +13,10 @@
 const GATHER_K = 32u;
 const GATHER_OUT = 3.5;     // (cells: how far out in the open air)
 var<workgroup> got: array<array<array<f32, 3>, 32>, 8>;
+// the light the cells around p send a metre, and their extinction (w), blended from the eight (light-source.wgsl)
+fn emitAt(p: vec3f) -> vec4f {
+  return textureSampleLevel(tEmit, sLin, ((p - u.lgO.xyz) / u.lgO.w + 0.5).xzy / vec3f(textureDimensions(tEmit)), 0.0);
+}
 fn arriving(p: vec3f, d: vec3f) -> vec3f {
   let oneG = 1.0 - LIGHT_G;
   var T = 1.0;

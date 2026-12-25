@@ -72,7 +72,7 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
       let sc = sigmaAt(u.camPos);
       let sb = sigmaAt(bwp);
       // (how far the cloud is, for the flight: clear of it sigmaAt gives what the skipping may skip, half a kilometre less)
-      bProbe.medium = vec4f(sc.x, sb.x, max(sb.y, macroAt(bwp, 0) - skinOut(0.0, 1)), 0.0);
+      bProbe.medium = vec4f(sc.x, sb.x, max(sb.y, macroAt(bwp, 0) - skinOut(0.0, 1)), sc.y);
     }
     case 4u: {
       // the mist around the camera, as the trace's fog looking toward the bird

@@ -1,17 +1,18 @@
 #include "chunks/common.wgsl"
 
 // The skin's packed domes (chunks/cloud.wgsl's domeAt), the prototype's tile (prototype/page/shaders/
-// dome-tile.wgsl): 8 cells a side, u.size texels, a seed a channel. At a point the highest of the
+// dome-tile.wgsl): DOME_TILE cells a side, u.size texels, a seed a channel. At a point the highest of the
 // cells' domes (radius 0.34 to 0.94 cells about a random point of the cell), a rounded valley where
 // two meet; 0 to under 1 (the reader divides by 0.94).
 const VALLEY = 0.15;
 fn domesAt(p: vec3f, seed: i32) -> f32 {
+  let n = i32(DOME_TILE);
   let ip = vec3i(floor(p));
   let fp = p - floor(p);
   var m = 0.0;
   for (var k = -1; k <= 1; k++) { for (var j = -1; j <= 1; j++) { for (var i = -1; i <= 1; i++) {
     let o = vec3i(i, j, k);
-    let h = pcg3d(vec3u(((ip + o) % 8 + 8) % 8 + vec3i(seed * 1013 + 4096)));
+    let h = pcg3d(vec3u(((ip + o) % n + n) % n + vec3i(seed * 1013 + 4096)));
     let rad = 0.34 + 0.6 * f32(pcg3d(h).x) * (1.0 / 4294967296.0);
     let v = vec3f(o) + vec3f(h) * (1.0 / 4294967296.0) - fp;
     let q = 1.0 - dot(v, v) / (rad * rad);
@@ -40,10 +41,10 @@ fn vn3(p: vec3f, per: i32, seed: i32) -> vec3f {
 // about a cell), in the tile's period: rows of domes the eye would follow
 const BEND = 0.3;
 fn bent(p: vec3f, seed: i32) -> vec3f {
-  let v = vn3(p * (11.0 / 8.0), 11, seed + 1) * 0.57 + vn3(p * (21.0 / 8.0), 21, seed + 2) * 0.29 + vn3(p * (43.0 / 8.0), 43, seed + 3) * 0.14;
+  let v = vn3(p * (8.0 / DOME_TILE), 8, seed + 1) * 0.57 + vn3(p * (16.0 / DOME_TILE), 16, seed + 2) * 0.29 + vn3(p * (32.0 / DOME_TILE), 32, seed + 3) * 0.14;
   return p + 2.0 * BEND * (v - 0.5);
 }
 @compute @workgroup_size(4, 4, 4) fn cs(@builtin(global_invocation_id) id: vec3u) {
-  let p = (vec3f(id) + 0.5) * (8.0 / u.size);
+  let p = (vec3f(id) + 0.5) * (DOME_TILE / u.size);
   textureStore(oDome, id, vec4f(domesAt(bent(p, 41), 41), domesAt(bent(p, 48), 48), domesAt(bent(p, 55), 55), domesAt(bent(p, 62), 62)));
 }

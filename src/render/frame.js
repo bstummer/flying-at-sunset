@@ -5,7 +5,7 @@
 // - sky: the sky view (192×108) and the ambient light, again whenever the camera has moved 10 m up
 //   or down; light: a slice of the light grid's bake, where a level's window lies behind the camera
 //   (render/lightgrid.js); probe: light and cloud at the bird and the camera, read back later (render/probe.js);
-// - trace: the clouds at R.scale of the canvas, jittered each frame (shaders/trace.js);
+// - trace: the clouds at R.scale of the canvas, jittered each frame, in several passes (render/trace.js);
 // - taau: upsampled to full resolution over the sky, the sun's disk, the cirrus and the two high
 //   layers (shaders/taau.js); drifting mist puffs while the camera is in cloud (shaders/mist.js);
 // - bird: its shadow map and mesh, laid over the scene (render/bird.js);
@@ -16,7 +16,7 @@
 
 import { params, TEST } from '../core/params.js';
 import { dot, fmod, halton, mat3Apply, mat4Mul, perspective, PI, scl, smoothstep, sub, viewFromBasis } from '../math.js';
-import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, LAYER_TILE, REACH_TILE, SLOW_WRAP, SUN_DIR, WIND } from '../constants.js';
+import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, DOME_TILE, LAYER_TILE, REACH_TILE, SLOW_WRAP, SUN_DIR, WIND } from '../constants.js';
 import { clearPass, context, dispatch, flush, pass } from './gpu.js';
 import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
@@ -33,6 +33,7 @@ import { bird_ } from '../flight/flight.js';
 import { skimTopAt } from '../world/queries.js';
 import { cam } from '../flight/camera.js';
 import { gpuTimer, tBegin, tEnd } from './timing.js';
+import { traceClouds } from './trace.js';
 import { renderBird } from './bird.js';
 import { PROBE_FIELDS } from '../shaders/probe.js';
 
@@ -70,9 +71,9 @@ export function render(time, dtFrame) {
   // the sun map holds their billows, baked once where it lies, render/sunmap.js.)
   const turned = mat3Apply(DETAIL_ROT, O);
   const detailOff = turned.map(c => fmod(c, REACH_TILE)), slowOff = turned.map(c => fmod(c, SLOW_WRAP));
-  // the skin's dome tile the same way, at each size's cells (8 to the tile; the sizes set apart as the
+  // the skin's dome tile the same way, at each size's cells (DOME_TILE to the tile; the sizes set apart as the
   // prototype's are)
-  const domeOff = DOME_CELLS.flatMap((c, k) => [...turned.map((v, a) => fmod(v / c + [7.3, 1.7, 4.1][a] * (k + 1), 8)), c]);
+  const domeOff = DOME_CELLS.flatMap((c, k) => [...turned.map((v, a) => fmod(v / c + [7.3, 1.7, 4.1][a] * (k + 1), DOME_TILE)), c]);
   const common = Object.assign(worldUniforms(O), sunMapUniforms(O), {
     tDome: T.dome, tDetail: T.detail, tTsv: T.tsv,
     detailOff, slowOff, domeOff, sunDir: SUN_DIR, sunCol: sunColTable,
@@ -116,20 +117,11 @@ export function render(time, dtFrame) {
 
   // --- clouds (low res)
   const ray = Object.assign({}, common, {
-    tSky: T.sky, bAmb: T.amb, bHit: T.hit, bTile: T.tile, res: [R.lowW, R.lowH], jitter, camPos: camR,
+    tSky: T.sky, bAmb: T.amb, res: [R.lowW, R.lowH], jitter, camPos: camR,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
     pix: 2 * tanY / Math.max(16, h * R.shown), hazeK: HAZE_K, dbgMode: DBG_MODE,
-  }), low = { viewport: [0, 0, R.lowW, R.lowH], load: false };   // (nothing reads past it)
-  tBegin('tiles');
-  dispatch(P.findTiles, ray, [Math.ceil(R.lowW / 64), Math.ceil(R.lowH / 64)]);
-  tEnd();
-  tBegin('find');
-  dispatch(P.find, ray, [Math.ceil(R.lowW / 8), Math.ceil(R.lowH / 8)]);
-  tEnd();
-  tBegin('trace');
-  pass(P.trace, [T.cloudCol, T.cloudDepth], ray, low);
-
-  tEnd();
+  });
+  traceClouds(ray);
   // --- temporal upsample + sky composite
   tBegin('taau');
   const curVP = viewProjRot(cam.right, cam.up, cam.fwd, cam.fov, aspect);

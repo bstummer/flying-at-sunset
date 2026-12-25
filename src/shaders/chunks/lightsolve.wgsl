@@ -9,7 +9,7 @@
 //            (light-gap.wgsl)
 //   bLgBeam  how much of the sun's light it takes out of the beam in the similar cloud (x), the beam at its middle (y)
 //   bLgPhi   the light diffusing through it (fluence)
-//   bLgSrc   its light as a source, the radiance it scatters toward any direction (rgb9e5)
+//   tEmit    its light as a source, the radiance it scatters toward any direction, times its extinction; that (w)
 //   bLgGat   seven a point: the light gathered there from all round, then into each of the six faces about it, from
 //            the hemisphere each looks into (rgb9e5; 0: not gathered)
 //   bLgSky   six faces' light from the open sky (w: how much of the face looks down); [6] the open sky's mean
@@ -82,23 +82,6 @@ fn openWay(sg: f32, d: vec3f, reach: f32) -> f32 { return max(-sg - reach, 0.0) 
 fn sigNear(p: vec3f) -> f32 {
   let f = clamp((p - u.lgO.xyz) / u.lgO.w, vec3f(0.0), vec3f(lgDims() - vec3u(1u)));
   return bLgSig[idxOf(vec3u(round(f)))];
-}
-// trilinear over the cells: the extinction (w) and the source weighted by it (rgb: what the cells send a metre), so that
-// at the cloud's edge its light is the cloud's, not blended with the open air's nothing
-fn emitAt(p: vec3f) -> vec4f {
-  let n = lgDims();
-  let f = clamp((p - u.lgO.xyz) / u.lgO.w, vec3f(0.0), vec3f(n - vec3u(1u)));
-  let i0 = min(vec3u(floor(f)), n - vec3u(2u));
-  let w = f - vec3f(i0);
-  var s = vec4f(0.0);
-  for (var k = 0u; k < 8u; k++) {
-    let o = vec3u(k & 1u, (k >> 1u) & 1u, k >> 2u);
-    let wt = select(1.0 - w.x, w.x, o.x == 1u) * select(1.0 - w.y, w.y, o.y == 1u) * select(1.0 - w.z, w.z, o.z == 1u);
-    let j = idxOf(i0 + o);
-    let sg = bLgSig[j];
-    if (sg > 0.0) { s += wt * vec4f(sg * unpackLight(bLgSrc[j]), sg); }
-  }
-  return s;
 }
 // the light diffuses in a cell with any of the cloud in it as in the cloud (its domes are dense: as a thin haze of
 // their mean, their light left at once, the prototype's step 5e)

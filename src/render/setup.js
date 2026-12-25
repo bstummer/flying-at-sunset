@@ -10,7 +10,7 @@ import { sunColorAt } from './sun.js';
 import { CS_AMBIENT, FS_MULTISCAT, FS_SKYVIEW, FS_TRANSMITTANCE, U_AMBIENT, U_SKYVIEW } from '../shaders/sky.js';
 import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
 import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FAR_OUT, FS_BAKE_OUT, FS_FAR, FS_MORPH, FS_MORPH_IN, FS_SEA_IN, FS_STOCK, FS_TOWER_IN, NOUT, U_BAKE_OUT, U_FAR, U_MORPH, U_SEA_IN, U_STOCK, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV, VS_MORPH } from '../shaders/volumes.js';
-import { CS_FIND, CS_FIND_TILES, FS_TRACE, U_TRACE } from '../shaders/trace.js';
+import { CS_FIND, CS_FIND_TILES, CS_TRACE_FACE, CS_TRACE_LIGHT, FS_TRACE, FS_TRACE_SUM, U_TRACE } from '../shaders/trace.js';
 import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGAP, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
 import { FS_TAAU, U_TAAU } from '../shaders/taau.js';
 import { CS_PROBE, PROBE_FIELDS, U_PROBE } from '../shaders/probe.js';
@@ -26,13 +26,14 @@ const MIST_OVER = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' 
 const BIRD_OVER = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one-minus-src-alpha' } };
 // the bird: position and attributes (flex weight, side, panel shade), one buffer each
 const BIRD_BUFFERS = [0, 1].map(k => ({ arrayStride: 12, attributes: [{ shaderLocation: k, offset: 0, format: 'float32x3' }] }));
+const DBG = params.dbg ? 1 : 0, LIT = ['bLit', 'bLitW', 'bLitFirst', 'bLitLast', 'bLitN'];   // (what the trace's march writes: chunks/samples.wgsl)
 export const P = {
   trans: pipeline('transmittance', { fs: FS_TRANSMITTANCE, targets: [F16] }),
   ms: pipeline('multiscatter', { fs: FS_MULTISCAT, targets: [F16] }),
   sky: pipeline('skyview', { fs: FS_SKYVIEW, uniforms: U_SKYVIEW, targets: [F16] }),
   amb: compute('ambient', { cs: CS_AMBIENT, uniforms: U_AMBIENT, writes: ['bAmb'] }),
   dome: compute('noise dome', { cs: CS_DOME, uniforms: U_SIZE }),
-  domeOne: pipeline('dome one', { fs: FS_DOME_ONE, uniforms: U_SIZE, targets: ['r8unorm', 'r8unorm', 'r8unorm', 'r8unorm'] }),
+  domeOne: pipeline('dome one', { fs: FS_DOME_ONE, uniforms: U_SIZE, targets: ['r8unorm', 'r8unorm'] }),
   domeMip: compute('dome mips', { cs: CS_MIP3D, uniforms: U_SIZE }),
   detail: compute('noise detail', { cs: CS_DETAIL, uniforms: U_NOISE3D }),
   cirrus: pipeline('cirrus', { fs: FS_CIRRUS, uniforms: U_SIZE, targets: ['rgba8unorm'] }),
@@ -44,11 +45,11 @@ export const P = {
   sunScan: compute('sun map scan', { cs: CS_SUNSCAN, uniforms: U_SUNSCAN, writes: ['bSunMap'] }),
   lgSky: compute('light sky', { cs: CS_LGSKY, uniforms: U_LIGHTSOLVE, writes: ['bLgSky'] }),
   lgDensity: compute('light density', { cs: CS_LGDENSITY, uniforms: U_LIGHTSOLVE, writes: ['bLgSig', 'bLgPhi', 'bLgGat'] }),
-  lgGap: compute('light gap', { cs: CS_LGGAP, uniforms: U_LIGHTSOLVE, writes: ['bLgSig', 'bLgSrc', 'bLgGat'] }),
+  lgGap: compute('light gap', { cs: CS_LGGAP, uniforms: U_LIGHTSOLVE, writes: ['bLgSig', 'bLgGat'] }),
   lgBeam: compute('light beam', { cs: CS_LGBEAM, uniforms: U_LIGHTSOLVE, writes: ['bLgBeam'] }),
   lgSolve: compute('light solve', { cs: CS_LGSOLVE, uniforms: U_LIGHTSOLVE, writes: ['bLgPhi'] }),
   lgDeck: compute('light deck', { cs: CS_LGDECK, uniforms: U_LIGHTSOLVE, writes: ['bLgSky'] }),
-  lgSource: compute('light source', { cs: CS_LGSOURCE, uniforms: U_LIGHTSOLVE, writes: ['bLgSrc'] }),
+  lgSource: compute('light source', { cs: CS_LGSOURCE, uniforms: U_LIGHTSOLVE }),
   lgGather: compute('light gather', { cs: CS_LGGATHER, uniforms: U_LIGHTSOLVE, writes: ['bLgGat'] }),
   seaIn: pipeline('sea in', { fs: FS_SEA_IN, uniforms: U_SEA_IN, targets: Array(NOUT).fill('rg16float') }),
   towerIn: pipeline('tower in', { fs: FS_TOWER_IN, uniforms: U_TOWER_IN, targets: Array(NOUT).fill('rg16float') }),
@@ -59,7 +60,12 @@ export const P = {
   stockIn: pipeline('stock in', { fs: FS_STOCK, uniforms: U_STOCK, targets: Array(4).fill('r16float') }),
   findTiles: compute('find tiles', { cs: CS_FIND_TILES, uniforms: U_TRACE, writes: ['bTile'] }),
   find: compute('find', { cs: CS_FIND, uniforms: U_TRACE, writes: ['bHit'] }),
-  trace: pipeline('trace', { fs: FS_TRACE, constants: { DBG: params.dbg ? 1 : 0 }, uniforms: U_TRACE, targets: [F16, F16] }),
+  // (the camera in the air, and where it may be in cloud: render/frame.js)
+  trace: pipeline('trace', { fs: FS_TRACE, constants: { DBG, OWN: 0 }, uniforms: U_TRACE, targets: [F16, F16], writes: LIT }),
+  traceOwn: pipeline('trace in cloud', { fs: FS_TRACE, constants: { DBG, OWN: 1 }, uniforms: U_TRACE, targets: [F16, F16], writes: LIT }),
+  traceLight: compute('trace light', { cs: CS_TRACE_LIGHT, uniforms: U_TRACE, writes: ['bLitOut'] }),
+  traceFace: compute('trace face', { cs: CS_TRACE_FACE, uniforms: U_TRACE, writes: ['bLitFace'] }),
+  traceSum: pipeline('trace sum', { fs: FS_TRACE_SUM, constants: { DBG }, uniforms: U_TRACE, targets: [F16], blend: ADD }),
   taau: pipeline('taau', { fs: FS_TAAU, uniforms: U_TAAU, targets: [F16, F16, F16] }),
   probe: compute('probe', { cs: CS_PROBE, uniforms: U_PROBE, writes: ['bProbe'] }),
   bird: pipeline('bird', {
@@ -103,7 +109,7 @@ export function generateStatic() {
   const dm = Array.from({ length: DOME_MIPS }, (_, k) => mipLevel(T.dome4, k));
   dispatch(P.dome, { oDome: dm[0], size: DOME_N }, [DOME_N / 4, DOME_N / 4, DOME_N / 4]);
   for (let k = 1; k < DOME_MIPS; k++) { const n = DOME_N >> k; dispatch(P.domeMip, { oDome: dm[k], tSrc3: dm[k - 1], size: n }, [Math.ceil(n / 4), Math.ceil(n / 4), Math.ceil(n / 4)]); }
-  for (let k = 0; k < DOME_MIPS; k++) { const n = DOME_N >> k, one = mipLevel(T.dome, k); for (let z = 0; z < n; z += 4) pass(P.domeOne, slices(one, z, 4), { tSrc3: dm[k], size: z }); }
+  for (let k = 0; k < DOME_MIPS; k++) { const n = DOME_N >> k, one = mipLevel(T.dome, k); for (let z = 0; z < n; z += 2) pass(P.domeOne, slices(one, z, 2), { tSrc3: dm[k], size: z }); }
   dispatch(P.detail, { oDetail: T.detail, size: DETAIL_N, cells: [4, 8, 16, 24] }, [DETAIL_N / 4, DETAIL_N / 4, DETAIL_N / 4]);
   pass(P.cirrus, [T.cirrus], { size: 512 });
   // the high layers and their mip levels

@@ -15,7 +15,7 @@
 //   faces to open air, red-black over-relaxation (a parity a dispatch); a cell with any cloud in it diffuses as the
 //   cloud (its domes are dense);
 // - light-deck: the light the sea of clouds sends up, where the gather leaves the grid downward;
-// - light-source: each cell's light as a source;
+// - light-source: each cell's light as a source, into a texture the gather reads between the cells (by hand, from eight of them, it took twice the time);
 // - light-gather: what reaches a point near the cloud's surface from 32 directions, the cells' light along each as far
 //   as it gets through and the sky's or the sea's past them; into the grid's texture, the beam there beside it, and
 //   into each of the six faces about the point, which the next round's solve takes in (a crease between lit billows lit

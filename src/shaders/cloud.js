@@ -8,7 +8,7 @@
 // - cloudSDF lays the skin on them (cloudSkin), the billows finer than the levels' cells hold: packed domes in five
 //   sizes 2.3 apart from 440 m, each 0.85 of its cell high and drawn in by its mean, so they move the
 //   surface in as well as out; looked up halfway toward the nearest point of the large shapes' surface
-//   (their normal from macroGrad), in a tile of 8 cells (shaders/noise-dome.wgsl, a seed a channel,
+//   (their normal from macroGrad), in a tile of DOME_TILE cells (shaders/noise-dome.wgsl, a seed a channel,
 //   the lattice's rows bent) turned as the detail volume is (domeAt: no surface cuts it along its
 //   lattice). The smaller sit on the crowns of the larger; on young faces that look up whole, elsewhere four fifths. Each size
 //   fades to its mean as its cells shrink from 2 DOME_PX pixels to DOME_PX (lod: the trace's pixel
