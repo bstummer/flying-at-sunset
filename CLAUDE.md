@@ -188,7 +188,7 @@ For every change that can affect pixels:
   towers in clear sight, likely the best parts of the world (the author, 2026-11-26); and a
   session's eye for its own variants has lost to a reviewer who saw only images under neutral
   letters (§11, PLAN.md): rank variants that way, against the author's reference photographs
-  (`reference/photos/`: the yardstick for how cloud is built, since 2026-11-27).
+  (`reference/shape/`: the yardstick for how cloud is built, since 2026-11-27).
 - A change that can touch the flight (flight, input, camera, the probe, the world near the bird):
   `node tools/flights.js --label before` before, `--label after` after, then `--compare`.
 - Something new worth watching gets a view in `tools/views.js`, with a `brief`: one line on what the
@@ -281,7 +281,7 @@ src/
   style.css
 tools/                screenshots, measurements (measure.js, image.js) and compares, behaviour checks, the build check, the world in Node, the light's reference (light/), the Linux container, the site's folders, the browser's install
 tests/                node:test suites and their fixtures
-reference/            the look to aim for: photos/, five of the author's reference photographs with their credits (how cloud is built, not its light: they are of the day); golden-hour/, seven more, for the light, with what each is good for; renders/, the prototype's best cloud, path traced (golden-hour light)
+reference/            the look to aim for: shape/, five of the author's reference photographs with their credits (how cloud is built, not its light: they are of the day); light/, seven more, for the light, with what each is good for; renders/, the prototype's best cloud, path traced (golden-hour light)
 prototype/            (on `improve-clouds` only, never for `main`) the cloud prototype's bench: generated clouds drawn three ways, one a path tracer; not part of the piece, the build or verify (its README.md)
 ```
 

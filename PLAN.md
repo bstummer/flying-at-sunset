@@ -36,7 +36,7 @@ it would save a later session real work, in a line or two. Longer accounts go in
   it: [prototype/README.md](prototype/README.md).
 
 **The look to aim for**, one yardstick for shape and another for light (the author, 2026-12-25: the piece is not to look exactly like the photographs; it is golden hour):
-- **Shape: the author's twenty photographs** of real cumulus (five in [reference/photos/](reference/photos/README.md), all in `screenshots/refphotos/` on the
+- **Shape: the author's twenty photographs** of real cumulus (five in [reference/shape/](reference/shape/README.md), all in `screenshots/refphotos/` on the
   author's machine, listed in the archive). What they share:
   - several turrets of clearly different heights and girths, some leaning, with dark clefts reaching well down;
   - big billows carrying smaller ones over three or four sizes, knobbly at the tops, smoother below;
@@ -47,7 +47,7 @@ it would save a later session real work, in a line or two. Longer accounts go in
   beside are well lit; with the sun behind they are flat (the cloud's lightness spans 23 to 30 from its darkest to its brightest twentieth, `away` and `mound` 42 and 36), against the light the shade is grey and murky. The photographs are no guide to it: they are
   of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 23 to 35 in the piece's sunny views (`start`, `sun`, `away`,
   `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind.
-- **Seven photographs of the golden hour** the author picked (2026-12-25; none has the perfect light, to the author): [reference/golden-hour/](reference/golden-hour/README.md), with what each is good for: `golden03` the
+- **Seven photographs of the golden hour** the author picked (2026-12-25; none has the perfect light, to the author): [reference/light/](reference/light/README.md), with what each is good for: `golden03` the
   shade, `golden15` the air toward the sun, `golden52` the rims, `golden28` and `golden26` a lit tower, `golden43` its colours from top to foot, `golden22` the mood alone. They share strong light and dark, and shade that is
   deep, varied and quiet in colour. Beside them (CIELAB, a patch each; exposures differ, so a rough guide) broad shade in the piece is too bright and too even: lightness 65 in `side` and 43 in `belly`
   against 20 to 34 in five of them, its darkest and brightest twentieth 8 to 10 apart against 14 to 39 (23 in `golden03`), its chroma 15 and 26 against 4 to 15. Between lit and shaded cloud `tower` has their contrast already.
@@ -101,7 +101,7 @@ Taste and scope, in force until the author says otherwise (those in CLAUDE.md ar
   assembled from ellipsoids and domes (2026-12-22). The sea keeps its large relief: a flat one made the towers chess pieces
   (the same day).
 - The sun stays at 7° (2026-12-01).
-- The piece is not to look exactly like the photographs in `reference/photos/`: they are the yardstick for how cloud is built; the light is golden hour's, as CLAUDE.md §1 has it, as
+- The piece is not to look exactly like the photographs in `reference/shape/`: they are the yardstick for how cloud is built; the light is golden hour's, as CLAUDE.md §1 has it, as
   beautiful as it can be and still real (2026-12-25, in place of the ruling of 2026-12-22 that the engine should look like them).
 - GPU memory may be spent generously, scaled to the device (2026-12-01).
 - Not worth their cost or not missed: silver linings on far towers (2026-11-23), finer shreds near the camera (2026-11-26). No lower start (2026-11-26). Other seeds' starts don't matter (2026-11-24).
@@ -113,7 +113,7 @@ About checking the work only; how to build it is open.
 - Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), shape and sharpness beside a photograph: at 960×540
   the blur, the missing small billows and what trails in flight don't show.
 - A session's eye for its own variants has lost to blind reviewers nearly every time: neutral letters, one change a set, the last best as an
-  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/golden-hour/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
+  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/light/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
 - The test mode grows every cloud first, empties the queue each frame and holds the clouds' scale still: what comes late, and what flickers as the
   scale moves, shows on a normal page alone.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit code, so a failure can be read without running it again (the author, 2026-12-04).

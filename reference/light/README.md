@@ -3,7 +3,7 @@
 Seven photographs the author picked on 2026-12-25 out of 61 (`screenshots/goldenphotos/index.html`, git-ignored, on the
 author's machine), as the guide for the piece's **light**. None of them has the perfect light, as the author says: each
 is good at one thing, named below, and the piece is not to look like any one of them (that is [CLAUDE.md](../../CLAUDE.md) §1). How cloud is
-built is [../photos/](../photos/README.md)'s to show.
+built is [../shape/](../shape/README.md)'s to show.
 
 What they share: strong light and dark. The lit parts glow, the shade is deep and quiet in colour, and the shade itself has light and dark in it. Several were taken with the sun lower than the piece's 7°, so their orange is deeper than ours should be.
 

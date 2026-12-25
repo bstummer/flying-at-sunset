@@ -5,7 +5,7 @@ picture to aim for (that is [CLAUDE.md](../../CLAUDE.md) §1). Looked at again o
 over into cool shade, every turret round; with the sun behind they are flat, one orange glow, less light and dark on
 them than on the piece's own clouds; against the light the rims are fine, the shade under them grey and murky. They
 stand alone on an even deck, so no sunlit neighbour lights their shade. How cloud is built is the
-photographs' to show ([../photos/](../photos/README.md)); of these frames `best-s5-near-sun-beside.png` comes closest to
+photographs' to show ([../shape/](../shape/README.md)); of these frames `best-s5-near-sun-beside.png` comes closest to
 them in shape. They were made by the prototype's path tracer and copied out of `prototype/out/` (git-ignored, on the author's machine only)
 so that a session without that folder can see them. How they were judged:
 [the archived plan](../../archive/plan-2026-12-22.md).
