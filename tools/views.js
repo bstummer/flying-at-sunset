@@ -34,6 +34,9 @@ export const VIEWS = [
   // (the preset's way, 670 m over the sea's level: just over the grown sea's lower heads
   // there; the preset itself lies 170 m over it, in the cloud, where the skim flight dives through)
   { name: 'skim', params: { pose: '0,1760,0,0.35,-0.06,0', weather: BEFORE_14 }, brief: 'Just over the cloud tops: a billowy sea with large relief, and near the bird mist, not a surface: soft and smooth as in nature, but never perfectly even, its edge ragged; no sharp ridgelines.' },
+  // (the author's flight, 2026-12-25: near clouds were torn into flakes of light here, and at the author's screen size strips of the frame were black)
+  { name: 'low', params: { pose: '-544.6,1118.8,7100.1,-2.4886,0.0038,0.0074,135.2', weather: '-140797.59490859794,-104274.46903285576,-144445.178165785,-107968.63170817307' }, brief: 'Low among soft cloud tops, the sun behind: whole heaps with golden crests that go over softly into blue shade; no flakes, no hard edges of light on them.',
+    crops: { heap: [0.6, 0.4, 0.32, 0.32] } },
   // (the pose a held climb settles in, flight.js: 26° up at 51 m/s; the camera sinks behind the bird, camera.js)
   { name: 'climb', params: { pose: '0,3200,0,0.45,0.45,0,51.4' }, brief: 'In a held climb, 2 km over the sea: the bird whole in the frame, not sunk to its bottom edge, the towers rising ahead far above it, the sea falling away below.',
     crops: { bird: [0.36, 0.69, 0.28, 0.25] } },

@@ -22,7 +22,9 @@
   let lv = levelAt(wp.xz, t);
   // (where two levels mix, through the one that has more of it: where the other has open air the cloud was bright all through)
   let lvL = select(lv, lv + 1, nextLevel(wp.xz, lv, t) > 0.5);
-  gFine = select(0, i32(round(3.0 * (1.0 - smoothstep(6000.0, 10000.0, t)))), (a.z & LIT_FINE) != 0u);
+  // (through the domes, near the camera, for every sample alike: with them for a cloud's first two alone, the light jumped where a sample went
+  // from second to third: thin flakes with hard edges on near clouds, and dull crests)
+  gFine = i32(round(3.0 * (1.0 - smoothstep(6000.0, 10000.0, t))));
   let lp = lightPath(wpL, skin.x, lvL, skin.y, DETAIL_PIX * t * u.pix * (1.0 / 52.0), edge.x, 1.0 - smoothstep(FRAY_NEAR.x, FRAY_NEAR.y, t));
   let sc = sunColorAt(wp.y);
   let far = tsvTau(wpL, wpL.y);

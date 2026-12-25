@@ -21,7 +21,7 @@ override DBG = false;
     let ba = unpack2x16float(o.y);
     let takes = unpack2x16float(bLitW[i]);
     var f1 = vec3f(unpack2x16float(o.x), ba.x);
-    let faces = facing(unpack2x16float(bLitFace[a.z & ~LIT_FINE]), ba.y);
+    let faces = facing(unpack2x16float(bLitFace[a.z]), ba.y);
     var dl = filmed(shaped(vec3f(unpack2x16float(o.z), unpack2x16float(o.w).x), faces, unpack2x16float(bLit[2u * i + 1u].z).y, ba.y, cosT, bAmb.up.rgb), CLOUD_SAT);
     if (DBG && u.dbgMode == 5) { dl *= 0.0; }
     if (DBG && u.dbgMode >= 6) { f1 *= 0.0; }

@@ -118,6 +118,9 @@ On light:
   lightness across a body, the piece's mostly 9 to 15). Compare crops wholly in shade (`screenshots/session-tools/crops.py`): over whole frames, sunlit scraps read as the shade's texture.
 - Form belongs in the distance field: detail the light doesn't see looks out of focus.
 - Exposed for the highlights, darker frames won over brighter ones.
+- Nothing of a sample's light may go by its number along the ray: where one goes from second to third, the picture jumps. Domes in the light's march for a cloud's first two samples
+  alone tore near clouds into flakes with hard edges, like marbled paper; for all of them it costs 0.1 to 0.35 ms at the author's size (2026-12-25). To find such a cause, switch one thing off at
+  a time in a copy of the built page (`screenshots/session-tools/patch.mjs`), and test the explanation before building on it: the first one was wrong.
 - Where the trace goes from one level to the next, all that lights it must go with it (its march, the grid's level, the shadow volume): lit through the
   other level's clouds, one lay bright all over where that one has open air.
 
@@ -163,8 +166,9 @@ On judging:
 - **Light in the wrong places**: small bright slivers in a tower's shade (`belly`), ragged lit patches on the
   shaded sea (`tower`), the tower's brightest parts a little too bright. The small violet specks
   near the horizon are scraps of cloud under 30 km off, in a tower's shadow.
-- **Flakes** on a near cloud's face, thin layers with hard edges like marbled paper, seen by the author's bird low over soft tops (2026-12-25; the pose is the `soft-tops` check's, right of the
-  bird, plainest a second or two on). Cause not looked for.
+- **Shreds of light** at some thin sunlit edges, bright scraps with torn outlines (`backlit`, at the top in the middle). Not the flakes mended on 2026-12-25 (a sample's number), the frayed edge, `facing`, the
+  samples left unlit in holes, or where a sample's light is taken: each switched off, they stay. Finer steps along the ray (3 m) mend the small ones; twelve steps toward the sun in place of six
+  change the light there a good deal (more of it), so the six are too coarse at such edges: a place to look when the light is worked on.
 - **Creases** between domes can show as thin dark rings, on the sea at a grazing angle most.
 - **Grain** in a hard turn, where the picture has only just come into the frame (3 to 5% of the pixels at far edges, 1 to 2 in level flight). Near
   clouds' rims are soft in motion. Far clouds, without their crumbly edges, look smooth.

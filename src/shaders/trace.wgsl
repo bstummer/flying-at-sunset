@@ -435,7 +435,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
             if ((k & 63u) == 0u) { atomicAdd(&bLitN[8], 1u); }
             bLitFirst[k] = head;
           }
-          bLit[2u * next - 2u] = vec4u(u32(frag.x) | (u32(frag.y) << 16u), lit, head | select(0u, LIT_FINE, litN < 2), bitcast<u32>(t));
+          bLit[2u * next - 2u] = vec4u(u32(frag.x) | (u32(frag.y) << 16u), lit, head, bitcast<u32>(t));
           bLit[2u * next - 1u] = vec4u(bitcast<u32>(tEntry + (t - tEntry) * depthL / depthIn), pack2x16float(vec2f(small - depthL, live)),
             pack2x16float(vec2f(R, lumps)), pack2x16float(vec2f(d, slopeToward(slope))));
           litN += 1;
