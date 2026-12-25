@@ -3,6 +3,7 @@
 #include "chunks/cloud.wgsl"
 #include "chunks/lightgrid.wgsl"
 #include "chunks/facing.wgsl"
+#include "chunks/air.wgsl"
 #include "chunks/samples.wgsl"
 
 // The cloud raymarch, at low resolution: the clouds' transmittance and the air's light before them, their depth in km,
@@ -11,7 +12,7 @@
 override DBG = false;   // the debug views of ?dbg (render/setup.js)
 override OWN = true;    // whether the camera may be in cloud (render/frame.js); false leaves out all that is for its own cloud
 // (The air between the camera and a cloud: airT, chunks/atmo.wgsl, the clouds sinking into the
-// horizon sky's colour as much as it takes of their light.)
+// horizon sky's colour as much as it takes of their light, less where it lies in shadow: chunks/air.wgsl.)
 // The light is taken as at a cloud's edge this thick (m), whatever the outline's ramp (a pixel wide):
 // at a low sun the light fades within metres of a top, and lit as deep as that ramp is, the tops
 // toward the sun lost half their glare (and their light changed with the trace's resolution)
@@ -251,6 +252,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var nRef = 0;
   var tEntry = 0.0;     // where the ray entered the cloud it is in
   var side = 0;
+  var veil = vec2f(0.0);  // of what the ray takes of the clouds: how much of its light the air before it takes, and how far off it is
   var litN = 0;
   var liftS = 0.0;
   var startIn = false;
@@ -439,7 +441,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     if (Tn < T) {
       let tm = 0.5 * (tS + t);
       let th = airT(tm, h0, dir.y, u.hazeK);
-      L += (T - Tn) * skyHaze * (1.0 - luma(th));
+      veil += (T - Tn) * vec2f(1.0 - luma(th), tm);
       let w = vec2f(T - Tn, deepT(T) - deepT(Tn)) / max(aP + aN, 1e-6);
       takes += w * aP;
       taken = w * aN;
@@ -461,10 +463,13 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     fS = fr;
     t += dt;
   }
+  let took = tOwn - T;
+  let uv = (frag + u.jitter) / u.res;
+  if (took > 0.0) { L += took * airLight(uv, veil.y / took, veil.x / took, skyHaze); }
   // what of the deep light is left: deep in a cloud the last sample's goes on; out past the clouds the sky's, sent on
   // nearly straight through their thin edges
   let left = deepT(T);
-  if (T >= DEEP_END) { L += (left - T) * skyHaze; }
+  if (T >= DEEP_END) { L += (left - T) * skyThrough(uv, skyHaze); }
   else if (lit > 0u) { takes.y += left; }
   else { L += left * Dp * airT(t, h0, dir.y, u.hazeK); }
   if (done && T < 0.02) {

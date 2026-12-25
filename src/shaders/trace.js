@@ -39,7 +39,8 @@
 // the medium's optical depth, so the ray goes on past where the medium has closed, into what lies behind a billow's
 // edge. The domes' crowns get more of the deep light, the creases between them less (gLumps, to 1.5 pixels). Both taken
 // as at a cloud's edge LIGHT_SKIN thick, whatever the outline's ramp (the same at any resolution of the trace), with a
-// colour film's saturation (CLOUD_SAT); haze by optical depth (scale height 6 km: the farthest clouds the haziest).
+// colour film's saturation (CLOUD_SAT); haze by optical depth (scale height 6 km: the farthest clouds the haziest),
+// dark where it lies in the clouds' shadow (shaders/air.js).
 // ?dbg=1..7 sets DBG: normals, sun visibility, the shadow volume and the sun map (the light that gets through other
 // clouds from a point), march cost, lighting (5 the first scattering, 6 the deep light, 7 the deep light of a grid baked
 // with the sky's light alone; outside the camera's own cloud).

@@ -5,6 +5,7 @@
 // - sky: the sky view (192×108) and the ambient light, again whenever the camera has moved 10 m up
 //   or down; light: a slice of the light grid's bake, where a level's window lies behind the camera
 //   (render/lightgrid.js); probe: light and cloud at the bird and the camera, read back later (render/probe.js);
+// - air: the clouds' shadows in the haze (render/air.js);
 // - trace: the clouds at R.scale of the canvas, jittered each frame, in several passes (render/trace.js);
 // - taau: upsampled to full resolution over the sky, the sun's disk, the cirrus and the two high
 //   layers (shaders/taau.js); drifting mist puffs while the camera is in cloud (shaders/mist.js);
@@ -33,6 +34,7 @@ import { bird_ } from '../flight/flight.js';
 import { skimTopAt } from '../world/queries.js';
 import { cam } from '../flight/camera.js';
 import { gpuTimer, tBegin, tEnd } from './timing.js';
+import { shadeAir } from './air.js';
 import { traceClouds } from './trace.js';
 import { renderBird } from './bird.js';
 import { PROBE_FIELDS } from '../shaders/probe.js';
@@ -115,12 +117,15 @@ export function render(time, dtFrame) {
   tEnd();
   readProbeAsync();
 
-  // --- clouds (low res)
+  // --- the clouds' shadows in the air, then the clouds (low res)
   const ray = Object.assign({}, common, {
-    tSky: T.sky, bAmb: T.amb, res: [R.lowW, R.lowH], jitter, camPos: camR,
+    tSky: T.sky, bAmb: T.amb, tAir: T.air, res: [R.lowW, R.lowH], jitter, camPos: camR,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
     pix: 2 * tanY / Math.max(16, h * R.shown), hazeK: HAZE_K, dbgMode: DBG_MODE,
   });
+  tBegin('air');
+  shadeAir(ray);
+  tEnd();
   traceClouds(ray);
   // --- temporal upsample + sky composite
   tBegin('taau');
@@ -128,7 +133,7 @@ export function render(time, dtFrame) {
   const readA = frame % 2 === 0;
   const sunDisk = scl(sunColorAt(cam.pos[1]), 1 / (PI * 0.0052 * 0.0052) * 0.9);
   pass(P.taau, [readA ? T.histB : T.histA, T.scene, readA ? T.keptB : T.keptA], {
-    tCur: T.cloudCol, tCurDepth: T.cloudDepth, tHist: readA ? T.histA : T.histB, tHistKept: readA ? T.keptA : T.keptB, tSky: T.sky, tCirrus: T.cirrus,
+    tCur: T.cloudCol, tCurDepth: T.cloudDepth, tHist: readA ? T.histA : T.histB, tHistKept: readA ? T.keptA : T.keptB, tSky: T.sky, tCirrus: T.cirrus, tAir: T.air, bAmb: T.amb,
     lowRes: [R.lowW, R.lowH], lowTex: [R.lowMaxW, R.lowMaxH], res: [w, h], jitter,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
     prevVP: prevVP || curVP, camDelta, histFrames: RAW ? 0 : R.histFrames, sunDir: SUN_DIR, camPos: camR, hazeK: HAZE_K,

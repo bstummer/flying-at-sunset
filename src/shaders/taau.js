@@ -14,7 +14,7 @@
 // of its own): where the fog lies well outside the fog around the pixel now, the history is stale (out of a cloud's edge) and
 // gives way to the neighbourhood's mean. Behind them the
 // sky (the sky view, the cirrus veil, the sun's disk); the two high layers are sheets at their
-// heights in the clouds' air (hazed as the clouds are, chunks/atmo.wgsl), in front of or behind the
+// heights in the clouds' air (hazed as the clouds are, chunks/atmo.wgsl; sky and layers darker behind air in shadow, chunks/air.wgsl), in front of or behind the
 // clouds by depth (passing from one to the other over a tenth of the distance where they meet). Outputs: the history, the scene, whose
 // alpha (how much sky shows past the clouds) masks the sun rays, and what the history keeps.
 

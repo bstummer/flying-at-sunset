@@ -1,5 +1,6 @@
 #include "chunks/common.wgsl"
 #include "chunks/atmo.wgsl"
+#include "chunks/air.wgsl"
 
 // Temporal upsampling of the clouds and the sky composite (shaders/taau.js)
 // How near a ray must hit a pixel to count for it: its weight, exp(-HIT_K d²), d in pixels of the canvas. (Spread over a pixel of
@@ -38,9 +39,9 @@ fn sampleHist(uv: vec2f) -> vec4f {
   return clamp(r / wsum, min(min(c0, c1), min(c2, min(c3, c4))), max(max(c0, c1), max(c2, max(c3, c4))));
 }
 
-fn skyColor(dir: vec3f) -> vec3f {
+fn skyColor(dir: vec3f, uv: vec2f) -> vec3f {
   let h = u.camPos.y * 0.001;
-  var c = skyLookup(tSky, dir, u.sunDir, h);
+  var c = skyThrough(uv, skyLookup(tSky, dir, u.sunDir, h));
   // high cirrus veil
   if (dir.y > 0.003) {
     let hc = CIRRUS_H - u.camPos.y;
@@ -86,7 +87,7 @@ fn distToHeight(h0: f32, dy: f32, H: f32) -> f32 {
   return select(select(-1.0, tf, tf > 0.0), tn, tn > 0.0);
 }
 // premultiplied colour + alpha of high layer k at distance tL along dir
-fn highLayer(k: i32, dir: vec3f, tL: f32, behind: vec3f) -> vec4f {
+fn highLayer(k: i32, dir: vec3f, uv: vec2f, tL: f32, behind: vec3f) -> vec4f {
   let H = select(LAYER_H1, LAYER_H0, k == 0);
   let p = (u.camPos.xz + dir.xz * tL + u.layerOff) / LAYER_TILE;
   let slope = abs(dir.y + 2.0 * tL * INV2R);        // ray slope at the layer
@@ -105,7 +106,7 @@ fn highLayer(k: i32, dir: vec3f, tL: f32, behind: vec3f) -> vec4f {
   // layer 50–60 km off showed as a bright line across the hazed tower behind it)
   let th = airT(tL, u.camPos.y, dir.y, u.hazeK);
   let haze = skyLookup(tSky, normalize(vec3f(dir.x, max(dir.y, 0.004), dir.z)), u.sunDir, u.camPos.y * 0.001);
-  return vec4f((c * th + haze * (1.0 - luma(th))) * a, a);
+  return vec4f((c * th + airLight(uv, tL, 1.0 - luma(th), haze)) * a, a);
 }
 
 // (kept: the camera's own fog the history holds, the clouds' depth (km), the weight of the rays it holds)
@@ -225,11 +226,11 @@ struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) k
   var t1 = distToHeight(u.camPos.y, dir.y, LAYER_H1);
   // (solid cloud with no layer in front of it: nothing of them shows; most of the frame, half the pass)
   if (res.a < 0.00001 && (t0 <= 0.0 || t0 >= cd) && (t1 <= 0.0 || t1 >= cd)) { return Out(res, res, vec4f(fog, cdep.x, held, 0.0)); }
-  let sky = skyColor(dir);
+  let sky = skyColor(dir, uv);
   var l0 = vec4f(0.0);
   var l1 = vec4f(0.0);
-  if (t0 > 0.0) { l0 = highLayer(0, dir, t0, sky); }
-  if (t1 > 0.0) { l1 = highLayer(1, dir, t1, sky); }
+  if (t0 > 0.0) { l0 = highLayer(0, dir, uv, t0, sky); }
+  if (t1 > 0.0) { l1 = highLayer(1, dir, uv, t1, sky); }
   if (t1 > 0.0 && (t0 < 0.0 || t1 < t0)) { let x = l0; l0 = l1; l1 = x; let y = t0; t0 = t1; t1 = y; }  // l0 nearest
   var back = sky;
   var frontL = vec3f(0.0);

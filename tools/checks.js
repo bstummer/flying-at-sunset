@@ -31,7 +31,7 @@ export const CHECKS = [
   { name: 'reproducible', what: 'a capture renders the same, byte for byte, every time, and handing over more frames changes it not at all', run: checkReproducible },
   { name: 'out-of-memory', what: 'GPU memory running out for what never changes, at start, on a resize and for good: the page says so, retries smaller, keeps running, or says so', run: checkOutOfMemory },
   { name: 'volumes', what: 'the baked world volumes: no NaNs, no cloud cut off at a volume\'s ceiling, the sun map baked, within 0..1 and its second channel the root of its first', run: checkVolumes },
-  { name: 'light', what: 'the light grid: every level baked, its light finite and in bounds, the levels alike where they hold the same clouds', run: checkLight },
+  { name: 'light', what: 'the light grid: every level baked, its light finite and in bounds, the levels alike where they hold the same clouds; the air\'s shade: more of it the farther one looks', run: checkLight },
   { name: 'pointer-and-keys', what: 'the pointer leaving levels out; Cmd/Ctrl shortcuts don\'t steer; Meta clears held keys; P logs the moment\'s pose as a view', run: checkPointerAndKeys },
   { name: 'errors', what: 'the tools hear what nothing on screen shows: a WebGPU validation error, a lost device', run: checkErrors },
   { name: 'player', what: 'as a visitor sees it: the canvas fades in, the steering hint comes and goes, on a desktop, a phone, with ?debug and after a 12 s frame', run: checkPlayer, alone: true },
@@ -909,8 +909,21 @@ async function checkLight(browser, { fail, note, problems }) {
         const at = (q) => off[Math.floor(off.length * q)];
         pairs.push({ n: off.length, low: at(0.05), median: at(0.5), high: at(0.95) });
       }
-      return { levels: levels.map((l) => l.r), pairs };
+      // (the air's shade: what it lacks of its light up to each slice, column by column)
+      const A = D.T.air, a = await D.readTexture(A, 0, A.d), air = { bad: 0, less: 0, most: 0, shaded: 0 };
+      for (let i = 0; i < A.w * A.h; i++) for (let k = 0, was = 0; k < A.d; k++) {
+        const s = a[(k * A.w * A.h + i) * 4];
+        if (!Number.isFinite(s) || s < 0 || s > 1.001) air.bad++;
+        if (s < was - 1e-3) air.less++;
+        was = s;
+        if (k === A.d - 1) { air.most = Math.max(air.most, s); if (s > 0.02) air.shaded += 1 / (A.w * A.h); }
+      }
+      return { levels: levels.map((l) => l.r), pairs, air };
     });
+    if (res.air.bad) fail(`the air's shade: ${res.air.bad} values that are no share of its light`);
+    if (res.air.less) fail(`the air's shade: ${res.air.less} slices with less of it than the ones before them`);
+    // (at the start towers stand on both sides, and the sea lies in their shadow)
+    if (!(res.air.shaded > 0.2 && res.air.most > 0.1)) fail(`the air's shade: in ${(100 * res.air.shaded).toFixed(0)}% of the frame, at most ${res.air.most.toFixed(2)} of the light: the clouds cast no shadow in it`);
     for (const r of res.levels) {
       if (!r.baked) fail(`the ${r.cell} m cells are not baked after the first frame`);
       if (r.bad) fail(`the ${r.cell} m cells: ${r.bad} values that are not finite`);

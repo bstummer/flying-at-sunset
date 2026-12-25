@@ -86,7 +86,8 @@ fn skyLookup(skyLut: texture_2d<f32>, dir: vec3f, sunDir: vec3f, camHkm: f32) ->
 // optical depth along a ray in closed form, the planet's curvature in the height's slope. Blue fades
 // several times faster than red: distant clouds turn warm. What is seen through it sinks into a veil
 // of the horizon sky's colour that way (golden toward the sun, blue away from it), as much of it as
-// the air takes of its light: the clouds (trace.wgsl) and the high layers (taau.wgsl) alike.
+// the air takes of its light, less where that air lies in the clouds' shadow (chunks/air.wgsl): the
+// clouds (trace.wgsl) and the high layers (taau.wgsl) alike.
 const INV2R = 0.5 / (RG * 1000.0);   // a height's rise with distance (m) on the curved planet
 const HAZE_H = 6000.0;
 fn layerOD(t: f32, h0: f32, dy: f32, H: f32) -> f32 {

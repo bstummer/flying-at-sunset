@@ -107,9 +107,9 @@ const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d',
   tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tFar: '3d', tStock: '3d', tDeck: '3d', tLive0: '3d', tLive1: '3d', tMorphA: '3d', tMorphB: '3d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistKept: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
-  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d', tEmit: '3d',
+  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d', tEmit: '3d', tAir: '3d',
   tGrV: '3d', tGrS: '3d', tGrH: '3d', tGrMap: '2d', oGrow: 'rgba16float', oGrow2: 'rgba16float',
-  oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float', oEmit: 'rgba16float',
+  oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float', oEmit: 'rgba16float', oAir: 'rgba16float',
 };
 const TEX_KINDS = {
   '2d': ['texture_2d<f32>', { sampleType: 'float' }],

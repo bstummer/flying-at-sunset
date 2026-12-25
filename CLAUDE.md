@@ -231,7 +231,7 @@ For every change that can affect pixels:
   to keeping it whole through a held climb, a held dive and turns at full bank.
 - The clouds' light is a solve on the GPU (`render/lightgrid.js`), so what holds it is a check and a
   path tracer: the `light` check wants every level baked, finite, and alike to the next where both hold
-  the same clouds, and a bake in slices, as in flight, the same light bit for bit as one at once (the streaming check holds
+  the same clouds, the haze to lose more light to the clouds' shadows the farther one looks, and a bake in slices, as in flight, the same light bit for bit as one at once (the streaming check holds
   the light after 8 km of flight to a fresh start's); how near the light is to a real cloud's was measured on whole towers against the
   prototype's path tracer (`prototype/README.md`, step 5e).
   `tests/light.test.js` holds a second reference to closed forms, a Monte Carlo of simple shapes of
@@ -251,7 +251,7 @@ For every change that can affect pixels:
 ```
 index.html            source template: canvas, hint, touch ring, note, the benchmark's panel
 vite.config.js        single-file build to dist/ (the shaders' includes, their comments dropped: tools/wgsl.js; the world's worker, inlined; __BUILD__, the build id)
-PLAN.md               where the piece stands, what comes next, the lessons worth knowing, known issues; kept short
+PLAN.md               where the piece stands, what comes next, the lessons worth knowing, known issues
 archive/              the plan's full log until 2026-12-22 (what was tried, with numbers): to search, not to read first
 src/
   main.js             the start, the main loop (frameStep), the steering hint, a lost device, window.__debug
@@ -274,10 +274,10 @@ src/
                       that grows them (grow.js), the clouds past 41 km (far.js), the stock of grown shapes that those take, and any other until its own is
                       grown (stock.js), and its going over to that in the bird's sight (morph.js),
                       the sun map (sunmap.js; its grid, sungrid.js), the light grid (lightgrid.js: the clouds' light, solved
-                      on cells around the camera), the clouds' trace, pass by pass (trace.js), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
+                      on cells around the camera), the clouds' shadows in the haze (air.js), the clouds' trace, pass by pass (trace.js), size-dependent targets, the probe, timing, the sun's colours (sun.js), the bird, one frame
                       (frame.js), dynamic resolution
   shaders/            WGSL: a .wgsl file per shader, chunks/ they include; per family (sky, textures, cloud, volumes,
-                      grow, light, trace, taau, probe, mist, bird, post) a .js module with the uniforms and the shaders
+                      grow, light, air, trace, taau, probe, mist, bird, post) a .js module with the uniforms and the shaders
   style.css
 tools/                screenshots, measurements (measure.js, image.js) and compares, behaviour checks, the build check, the world in Node, the light's reference (light/), the Linux container, the site's folders, the browser's install
 tests/                node:test suites and their fixtures
@@ -430,7 +430,7 @@ timestamp queries: `render/bakescale.js`), and the light grid is baked in slices
 - The before/after `--compare` sheet has been opened and reviewed, and you can say what changed.
 - Something new worth watching has a view in `tools/views.js`.
 - This file is updated if the structure, commands, conventions or contract changed.
-- PLAN.md is updated and stays short (under about 150 lines): what is still open goes in, what got done or
+- PLAN.md is updated (it has no limit of lines: the author, 2026-12-25): what is still open goes in, what got done or
   fixed comes out, and a lesson only if it saves a later session real work, in a line or two. A longer
   account goes in `archive/`. Commit and push only when the user asks; pushing to
   `main` publishes the piece.

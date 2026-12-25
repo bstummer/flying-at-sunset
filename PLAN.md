@@ -9,10 +9,10 @@ Everything that was tried, with numbers and dates, is in
 [archive/plan-2026-12-22.md](archive/plan-2026-12-22.md): search it when a detail would help, no need to
 read it first.
 
-**Keep this file under about 150 lines.** Something finished or fixed comes out. A lesson goes in only if
+**What belongs here** (there is no limit of lines: the author, 2026-12-25). Something finished or fixed comes out. A lesson goes in only if
 it would save a later session real work, in a line or two. Longer accounts go in `archive/`.
 
-## Where it stands (2026-12-24)
+## Where it stands (2026-12-25)
 
 - **Shape.** Clouds are a distance field in four nested levels (cells of 64, 256, 320 and 800 m). The towers are grown by a simulation of
   moist air on the GPU, in the background as the bird flies, each its own (`src/world/plans.js`: what feeds one; `src/render/grow.js`: the
@@ -28,6 +28,7 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **Light.** All light but the sun's first scattering comes from a light grid solved around the camera, in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
   formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches: the near level in 6 to 7 s, and 6 s to fade in.
+  Between the clouds the haze is dark and blue where it lies in their shadow (`src/shaders/air.js`: a grid over the frame, filled once a frame; the clouds, the sky and the high layers read it).
 - **Sharpness.** The clouds get few rays a frame (about 260,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
   frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
@@ -51,21 +52,27 @@ the archive); the frames in [reference/renders/](reference/renders/README.md) ar
 - **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 305 for the light, about 70 for the sea's tiles, 60 for the trace's lit samples,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
-The rest, in an order that made sense when written; change it freely.
+**The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real). In this order, judged that day at
+the author's screen size beside the photographs (the haze, which had no shadows in it, is done: `src/shaders/air.js`):
 
-1. **Before a push to `main`**: `npm run verify` on the laptop's GPU. CI draws only `start`, without the light
-   grid (the author, 2026-12-22): the light grid takes SwiftShader tens of minutes a page.
-2. **Weaker computers.** Integrated graphics is the target and has never been measured: ask the author for
-   `?bench` on one. At stake: over 1 GB of GPU memory and 14 s to the first picture on the NVIDIA laptop (above).
-3. **Broad shade is flat and dull** (`belly`, the tower in `start`, the near sea in `giant` and `far`): grey
-   where the vision wants luminous blue. The grid's formula knows the cloud toward the sun, but nothing finer than its cells for the sky's light.
-4. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
+1. **The sky's light in the shade.** Broad shade is the sky's light alone (`?dbg=7`), nearly even; `shaped` (`chunks/lightgrid.wgsl`) never lets it fall under 1.2 of the
+   open sky's. With that floor at 0.15 `belly` went from a blue card to cloud, but `start`'s shade turned brownish and the bird was lost in `belly`. Wanted in its place:
+   how much of the sky a point sees: blue on what faces up, dark in the folds. Since the haze lost its glow in shadow, the flat shade shows more (`belly`, the
+   valley in `horizon`: shaded cloud and shaded air are one blue), and high up toward the sun it is nearly navy (`far`).
+2. **Colour and exposure**, once that is in: blacks a little deeper, the shade's hue from mauve (285 to 310°) to the photographs' blue (272 to 283°); by a blind review.
+3. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
    bird is in cloud more often. The fog should
    thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
    camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)
-5. **Air and sky**: haze that knows shadow (shafts, layered distance) and keeps the towers' bases visible
-   toward the sun; deeper blue overhead, rose opposite the sun; cirrus whose streaks don't all run one way.
-6. **Ice**: no tower has an anvil. It wants a thin, smooth, fibrous sheet, not more lobes.
+4. **Sky**: deeper blue overhead, rose opposite the sun; cirrus whose streaks don't all run one way.
+
+The rest:
+
+- **Before a push to `main`**: `npm run verify` on the laptop's GPU. CI draws only `start`, without the light
+  grid (the author, 2026-12-22): the light grid takes SwiftShader tens of minutes a page.
+- **Weaker computers.** Integrated graphics is the target and has never been measured: ask the author for
+  `?bench` on one. At stake: over 1 GB of GPU memory and 14 s to the first picture on the NVIDIA laptop (above).
+- **Ice**: no tower has an anvil. It wants a thin, smooth, fibrous sheet, not more lobes.
 
 ## The author's rulings
 
@@ -106,7 +113,9 @@ On light:
 - Bulges look like potatoes, or like nothing, when the light doesn't know which way they face: look at the bare shape (`?dbg=1&view=2`)
   before adding detail to it. From afar the large lobes must carry the light and shade, the small billows least, or it is popcorn.
 - What the eye sees of a cloud has scattered many times: a crisp shadow on every dome reads as plaster. Following the light along the
-  view ray gave billows their soft form; the shade needs its variation from billow to billow.
+  view ray gave billows their soft form.
+- The photographs' broad shade is as smooth as the piece's up close; what it has is a wide fall from a glow by the lit edge to deep blue (18 to 46 levels of
+  lightness across a body, the piece's mostly 9 to 15). Compare crops wholly in shade (`screenshots/session-tools/crops.py`): over whole frames, sunlit scraps read as the shade's texture.
 - Form belongs in the distance field: detail the light doesn't see looks out of focus.
 - Exposed for the highlights, darker frames won over brighter ones.
 - Where the trace goes from one level to the next, all that lights it must go with it (its march, the grid's level, the shadow volume): lit through the
@@ -119,6 +128,7 @@ On cost:
 - A slice of a bake can't take less than its longest ray does by itself: scaled by one number for passes dear and cheap, slices shrank to nothing or came out seven times too long.
   A scale for each kind of pass, short threads, and rays that skip open air by the grid's own cells (`light-gap.wgsl`) made the light's bakes three and a half times as cheap.
 - The trace has 12 of core WebGPU's 16 sampled textures. What no cloud needs any more must go from the shaders: the old shapes' branches and maps cost a fifth of the clouds' time.
+- What every ray would ask of the air (its shadows) belongs in a grid over the frame, filled once: 0.11 ms at the author's screen size, the trace no dearer, and no grain, as nothing in it is jittered.
 - What the trace costs is mostly memory: reads scattered over a tile larger than the GPU's cache (the domes' tile in one channel in
   place of four, a mip coarser: a third off; 6 cells a side, not 8: a tenth to a quarter more), and the size of a shader
   (finding the surface belongs in a pass of its own). Packing the long rays together gained nothing. A finer near level costs it nothing, finer far ones 7% (every far ray reads elsewhere).
@@ -141,6 +151,9 @@ On judging:
 
 ## Known issues
 
+- **Captures depend on a busy computer**: while the page waits for the world's worker, the GPU grows the towers it knows of already, those the frame doesn't wait for too
+  (`growAll`, `main.js`; `wanted`, `towers.js`). With the worker's answers 1.5 s late 38 towers were grown, not 13, and far clouds stood in other shapes. Until that is mended:
+  run nothing beside a capture that is compared, and take a difference in broad patches for this first (`screenshots/session-tools/same.mjs`, `late=1500`).
 - **Handovers between levels**: at 14.4–15.6 km the coarser level's towers are fatter. At 41–43.5 km a tower goes over from the shape it took from the stock to
   its own, as the bird comes nearer (some 30 s of flight): as high and about as broad, but other turrets.
 - **Shadows**: near the camera the sun map is a texel (64 m) coarse. A cloud 1.0–1.4 km toward the sun shades harder than a nearer one (`LIGHT_NEAR`). Past about 8 km its fine level ends, and a tower's lobes cast no sharp shadows on each other.

@@ -86,8 +86,12 @@ export const SM_GRIDS = [
   { da: 64, dv: 32, dw: 320, nv: 440, lv0: 0, steps: [6, 32], slab: 2 },
   { da: 256, dv: 128, dw: 1280, nv: 112, lv0: 1, steps: [4, 16], slab: 1 },
 ];
+// The air's shade (render/air.js): a grid of the frame, its columns across and up, its slices out to AIR_FAR (m), each farther
+// off by more (by the square: 30 m at first, 1 km at 10, 3 at 100). A column is 0.5 to 0.7° wide: the sun map's texels some 5 km off
+export const AIR_W = 128, AIR_H = 72, AIR_D = 64, AIR_FAR = 120000;
 // what the shaders get from here: render/gpu.js declares these in front of each
 export const FOR_SHADERS = {
   CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, REACH_TILE, SLOW_TILES, DETAIL_ROT, DOME_TILE, DOME_MIPS, DOME_SIZES, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
   SM_NA, SM_NW, SM_PIECES, SM_ROOT, SUN_COL_N, SUN_COL_DH, CIRRUS_H, CIRRUS_TILE, LAYER_H0, LAYER_H1, LAYER_TILE,
+  AIR_W, AIR_H, AIR_D, AIR_FAR,
 };

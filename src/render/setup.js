@@ -12,6 +12,7 @@ import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP
 import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FAR_OUT, FS_BAKE_OUT, FS_FAR, FS_MORPH, FS_MORPH_IN, FS_SEA_IN, FS_STOCK, FS_TOWER_IN, NOUT, U_BAKE_OUT, U_FAR, U_MORPH, U_SEA_IN, U_STOCK, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV, VS_MORPH } from '../shaders/volumes.js';
 import { CS_FIND, CS_FIND_TILES, CS_TRACE_FACE, CS_TRACE_LIGHT, FS_TRACE, FS_TRACE_SUM, U_TRACE } from '../shaders/trace.js';
 import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGAP, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
+import { CS_AIR, U_AIR } from '../shaders/air.js';
 import { FS_TAAU, U_TAAU } from '../shaders/taau.js';
 import { CS_PROBE, PROBE_FIELDS, U_PROBE } from '../shaders/probe.js';
 import { FS_MIST, U_MIST, VS_MIST } from '../shaders/mist.js';
@@ -58,6 +59,7 @@ export const P = {
   morph: pipeline('morph', { vs: VS_MORPH, fs: FS_MORPH, uniforms: U_MORPH, targets: Array(NOUT).fill('r16float'), topology: 'triangle-strip' }),
   far: pipeline('far bake', { fs: FS_FAR, uniforms: U_FAR, targets: Array(FAR_OUT).fill('r16float') }),
   stockIn: pipeline('stock in', { fs: FS_STOCK, uniforms: U_STOCK, targets: Array(4).fill('r16float') }),
+  air: compute('air', { cs: CS_AIR, uniforms: U_AIR }),
   findTiles: compute('find tiles', { cs: CS_FIND_TILES, uniforms: U_TRACE, writes: ['bTile'] }),
   find: compute('find', { cs: CS_FIND, uniforms: U_TRACE, writes: ['bHit'] }),
   // (the camera in the air, and where it may be in cloud: render/frame.js)
