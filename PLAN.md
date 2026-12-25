@@ -74,8 +74,13 @@ photographs). In this order (the haze, which had no shadows in it, is done: `src
    - Tried on 2026-12-25 (`screenshots/light-plan/shade-variants.png`: now, floor 0.15, floor 0.45 with the grid's light more saturated and no blue tint): 0.4 to 7 of 255 levels apart
      in the mean, and the author saw no difference. Close up, the folds in `belly` and `horizon` came back, but `start`'s shade went brownish (the floor is also what makes it violet), and with the floor at 0.15
      the bird was lost in `belly`. The floor's number alone doesn't get there.
+   - The automatic exposure works against it (`shaders/exposure.wgsl`): it lifts a frame of shade, `side` 1.66 times, `belly` 1.46, `horizon` 1.28 (`tower`, with sunlit cloud in it, comes down to 0.60),
+     going 0.7 of the way to its aim, so a darker shade is brightened again in the very views that need it (part of why the try didn't show). To be settled with this step, not left to step 4.
    - A way not tried: the light grid gathers what comes from six sides (`bLgGat`, `light-gather.wgsl`), but its texture holds only their mean, so the trace can't tell the sky's side of a billow
      from the sunlit sea's. Handing the sides on would cost memory and some frame time (not measured).
+   - To judge it by: `side`, `belly`, `under`, `horizon` (too bright and even now), `start` (its shade must not go brown), `tower` (has the contrast already: not to lose it), the bird still clear in `belly`; the photographs
+     `golden02` and `golden03`. Measured by `screenshots/session-tools/patches.py <label>` (light and dark in patches of the photographs and of a capture) and `exposure.mjs <views>` (what the exposure does), both on the
+     author's machine only.
    - To look at with it: shaded cloud and shaded air are one blue (`belly`, the valley in `horizon`), and high up toward the sun the shade is nearly navy (`far`).
 2. **Sky**: deeper blue overhead, a warm rose band low down opposite the sun, where it is greenish now (`side`, `away`, `horizon`); cirrus whose streaks don't all run one way. Before the
    colours are tuned, as the sky lights the shade.
