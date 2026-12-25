@@ -254,6 +254,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var side = 0;
   var veil = vec2f(0.0);  // of what the ray takes of the clouds: how much of its light the air before it takes, and how far off it is
   var litN = 0;
+  var had = 0;              // the ray's lit samples, in all its clouds
   var liftS = 0.0;
   var startIn = false;
   var nIter = 0.0;
@@ -420,8 +421,13 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         // (its light, by passes of their own: trace-light.wgsl, trace-face.wgsl. Taken where the ray, as far in as the light's depth,
         // would be, at the view sample's own detail: where the larger domes fade with distance a coarser march would see a face on
         // every dome's top; of the domes the march sees the two largest sizes, gSizes, where the point lies so much farther out)
-        next = atomicAdd(&bLitN[0], 1u) + 1u;
-        if (next <= LIT_MOST) {
+        // (past a ray's first few only while the others' first still fit: else the light of the one before goes on, into the next cloud too)
+        if (had < u.litKeep || atomicLoad(&bLitN[0]) < u32(u.litRoom)) { next = atomicAdd(&bLitN[0], 1u) + 1u; }
+        else {
+          atomicAdd(&bLitN[2], 1u);
+          if (aP <= 0.0) { aP = dens * wl; }
+        }
+        if (next > 0u && next <= LIT_MOST) {
           if ((next & 63u) == 1u) { atomicAdd(&bLitN[4], 1u); }
           if (litN == 0) {
             head = next - 1u;
@@ -433,6 +439,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           bLit[2u * next - 1u] = vec4u(bitcast<u32>(tEntry + (t - tEntry) * depthL / depthIn), pack2x16float(vec2f(small - depthL, live)),
             pack2x16float(vec2f(R, lumps)), pack2x16float(vec2f(d, slopeToward(slope))));
           litN += 1;
+          had += 1;
           aN = dens * wl;
         }
       }

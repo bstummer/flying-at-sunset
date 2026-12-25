@@ -22,6 +22,7 @@ import { growTowers, keepTowers, towersOut, towerStats } from './render/towers.j
 import { seaLacks, seaStats } from './render/seatiles.js';
 import { stockReady, stockStats } from './render/stock.js';
 import { morphStats } from './render/morph.js';
+import { litStats } from './render/trace.js';
 import { SUNMAPS } from './render/sunmap.js';
 import { LIGHT, LIGHT_BAKES, lightJob } from './render/lightgrid.js';
 import { R, resize, screenAspect } from './render/targets.js';
@@ -143,7 +144,7 @@ device.lost.then(async info => {
 });
 document.addEventListener('visibilitychange', () => { last = -1; });
 window.__debug = {
-  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, towerStats, seaStats, stockStats, morph, morphStats, seaLacks, growStats, device, T, readTexture,
+  bird: bird_, cam, R, seaTopAt, cloudTopAt, towersNear, input, DR, LEVELS, TSVL, SUNMAPS, LIGHT, LIGHT_BAKES, lightJob, worldStats, patchStats, towerStats, seaStats, stockStats, morph, morphStats, seaLacks, growStats, litStats, device, T, readTexture,
   // (struct Probe, each field its vec4f; struct Ambient and struct Exposure, chunks/ambient.wgsl and exposure.wgsl)
   probe: async () => {
     const b = Array.from(await readBuffer(T.probe)), a = Array.from(await readBuffer(T.amb));

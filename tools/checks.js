@@ -32,6 +32,7 @@ export const CHECKS = [
   { name: 'out-of-memory', what: 'GPU memory running out for what never changes, at start, on a resize and for good: the page says so, retries smaller, keeps running, or says so', run: checkOutOfMemory },
   { name: 'volumes', what: 'the baked world volumes: no NaNs, no cloud cut off at a volume\'s ceiling, the sun map baked, within 0..1 and its second channel the root of its first', run: checkVolumes },
   { name: 'light', what: 'the light grid: every level baked, its light finite and in bounds, the levels alike where they hold the same clouds; the air\'s shade: more of it the farther one looks', run: checkLight },
+  { name: 'soft-tops', what: 'low over soft cloud tops in a large window, where a ray leaves the most lit samples: every one gets its light, no strip of the frame stays black', run: checkSoftTops },
   { name: 'pointer-and-keys', what: 'the pointer leaving levels out; Cmd/Ctrl shortcuts don\'t steer; Meta clears held keys; P logs the moment\'s pose as a view', run: checkPointerAndKeys },
   { name: 'errors', what: 'the tools hear what nothing on screen shows: a WebGPU validation error, a lost device', run: checkErrors },
   { name: 'player', what: 'as a visitor sees it: the canvas fades in, the steering hint comes and goes, on a desktop, a phone, with ?debug and after a 12 s frame', run: checkPlayer, alone: true },
@@ -959,6 +960,24 @@ async function checkLight(browser, { fail, note, problems }) {
   } finally {
     await done();
   }
+}
+
+// The clouds' trace lights its samples out of a list, filled anew for each band of the frame (render/trace.js). Where more of
+// them come than the list holds, rays go without light: strips of the frame were black here, at the author's window's size
+// (2026-12-25: twice the samples a ray that other views have). Nothing in the piece is as dark as that.
+const SOFT_TOPS = { pose: '-394.8,1121.9,6903.6,-2.4937,-0.0275,0.0452,140.6', weather: '-140797.59490859794,-104274.46903285576,-144445.178165785,-107968.63170817307' };
+const DARK = 40, CROWDED = 8;   // luma; samples a ray: with fewer the place would prove nothing
+async function checkSoftTops(browser, { fail, note, problems }) {
+  const r = await testRender(browser, { w: '3114', h: '1445', scale: '0.24', frames: '30', ...SOFT_TOPS }, { viewport: { width: 400, height: 300 }, read: () => window.__debug.litStats });
+  problems.push(...r.problems);
+  if (!r.png) return fail('the render gave no image');
+  const { width, height, data } = decodePng(r.png), n = data.length / (width * height);
+  let dark = 0;
+  for (let i = 0; i < data.length; i += n) if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] < DARK) dark++;
+  const share = 100 * dark / (width * height);
+  if (share > 0.01) fail(`${share.toFixed(2)}% of the frame is nearly black: cloud without light`);
+  if (!(r.read?.perRay > CROWDED)) fail(`only ${r.read?.perRay?.toFixed(1)} samples a ray here now, too few to fill the list: the check needs another place`);
+  note(`${r.read?.perRay?.toFixed(1)} lit samples a ray, in ${r.read?.bands} bands; ${share.toFixed(2)}% of the frame nearly black`);
 }
 
 // ---------------------------------------------------------------- captures, the benchmark, errors

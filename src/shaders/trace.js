@@ -53,6 +53,7 @@ export const U_TRACE = {
   res: 'vec2f', jitter: 'vec2f', tanHalf: 'vec2f',
   pix: 'f32',   // how large a pixel of the trace is, 1 m off (m): the one the shapes are drawn for (render/pixels.js's steadied)
   camPos: 'vec3f', camRight: 'vec3f', hazeK: 'f32', camUp: 'vec3f', camFwd: 'vec3f', dbgMode: 'i32',
+  litKeep: 'i32', litRoom: 'i32',   // how many samples of a ray always have their place in the list, and up to how many in it the rest are taken (render/bands.js)
 };
 // (the debug views of ?dbg=N are compiled in only when asked for: setup.js sets DBG)
 export { default as FS_TRACE } from './trace.wgsl';

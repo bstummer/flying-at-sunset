@@ -125,6 +125,9 @@ On cost:
 - Everything tried on 2026-12-25, when a frame got two fifths cheaper, with numbers: [archive/performance-2026-12-25.md](archive/performance-2026-12-25.md).
 - Values carried through the trace's main loop cost every pixel, even in clear air; test with `tools/cost.js`. Work that only some of its steps need (the light) belongs
   in a list for a compute pass of its own: seven times as cheap (`src/render/trace.js`).
+- A list of a fixed size overflows where no view looks: most leave 3 to 5 lit samples a ray, a dive over soft tops 20, and the rays past its end were black strips across the
+  author's screen (2026-12-25; at 960×540 one never sees it). What a frame leaves is counted and read back, the next is cut into bands to fit (0.28 ms each at the author's
+  size), and what a pixel can't do without has its place kept (`src/render/bands.js`). Test such a limit by forcing it, in low flight at the author's size.
 - A slice of a bake can't take less than its longest ray does by itself: scaled by one number for passes dear and cheap, slices shrank to nothing or came out seven times too long.
   A scale for each kind of pass, short threads, and rays that skip open air by the grid's own cells (`light-gap.wgsl`) made the light's bakes three and a half times as cheap.
 - The trace has 12 of core WebGPU's 16 sampled textures. What no cloud needs any more must go from the shaders: the old shapes' branches and maps cost a fifth of the clouds' time.
@@ -160,6 +163,8 @@ On judging:
 - **Light in the wrong places**: small bright slivers in a tower's shade (`belly`), ragged lit patches on the
   shaded sea (`tower`), the tower's brightest parts a little too bright. The small violet specks
   near the horizon are scraps of cloud under 30 km off, in a tower's shadow.
+- **Flakes** on a near cloud's face, thin layers with hard edges like marbled paper, seen by the author's bird low over soft tops (2026-12-25; the pose is the `soft-tops` check's, right of the
+  bird, plainest a second or two on). Cause not looked for.
 - **Creases** between domes can show as thin dark rings, on the sea at a grazing angle most.
 - **Grain** in a hard turn, where the picture has only just come into the frame (3 to 5% of the pixels at far edges, 1 to 2 in level flight). Near
   clouds' rims are soft in motion. Far clouds, without their crumbly edges, look smooth.
