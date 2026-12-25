@@ -75,7 +75,7 @@ photographs). In this order (the haze, which had no shadows in it, is done: `src
      in the mean, and the author saw no difference. Close up, the folds in `belly` and `horizon` came back, but `start`'s shade went brownish (the floor is also what makes it violet), and with the floor at 0.15
      the bird was lost in `belly`. The floor's number alone doesn't get there.
    - The automatic exposure works against it (`shaders/exposure.wgsl`): it lifts a frame of shade, `side` 1.66 times, `belly` 1.46, `horizon` 1.28 (`tower`, with sunlit cloud in it, comes down to 0.60),
-     going 0.7 of the way to its aim, so a darker shade is brightened again in the very views that need it (part of why the try didn't show). To be settled with this step, not left to step 4.
+     going 0.7 of the way to its aim, so a darker shade is brightened again in the very views that need it (likely part of why the try didn't show; not tested). To be settled with this step, not left to step 4.
    - A way not tried: the light grid gathers what comes from six sides (`bLgGat`, `light-gather.wgsl`), but its texture holds only their mean, so the trace can't tell the sky's side of a billow
      from the sunlit sea's. Handing the sides on would cost memory and some frame time (not measured).
    - To judge it by: `side`, `belly`, `under`, `horizon` (too bright and even now), `start` (its shade must not go brown), `tower` (has the contrast already: not to lose it), the bird still clear in `belly`; the photographs
