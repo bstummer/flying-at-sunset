@@ -46,7 +46,11 @@ it would save a later session real work, in a line or two. Longer accounts go in
   ([reference/renders/](reference/renders/README.md): the piece's own sun and sky) are a check on whether light falls as it really would, not a picture to aim for: only the two with the sun
   beside are well lit; with the sun behind they are flat (the cloud's lightness spans 23 to 30 from its darkest to its brightest twentieth, `away` and `mound` 42 and 36), against the light the shade is grey and murky. The photographs are no guide to it: they are
   of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 23 to 35 in the piece's sunny views (`start`, `sun`, `away`,
-  `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind. No photograph of the golden hour has been picked yet: the best yardstick still missing.
+  `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind.
+- **Seven photographs of the golden hour** the author picked (2026-12-25; none has the perfect light, to the author): [reference/golden-hour/](reference/golden-hour/README.md), with what each is good for: `golden03` the
+  shade, `golden15` the air toward the sun, `golden52` the rims, `golden28` and `golden26` a lit tower, `golden43` its colours from top to foot, `golden22` the mood alone. They share strong light and dark, and shade that is
+  deep, varied and quiet in colour. Beside them (CIELAB, a patch each; exposures differ, so a rough guide) broad shade in the piece is too bright and too even: lightness 65 in `side` and 43 in `belly`
+  against 20 to 34 in five of them, its darkest and brightest twentieth 8 to 10 apart against 14 to 39 (23 in `golden03`), its chroma 15 and 26 against 4 to 15. Between lit and shaded cloud `tower` has their contrast already.
 - **Colour is the session's to judge** (the author, 2026-12-25), by measurement and blind review; what the author is shown is to be plain in light and dark too.
 
 ## Next
@@ -62,7 +66,8 @@ it would save a later session real work, in a line or two. Longer accounts go in
 **The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real; towards golden hour, not towards the
 photographs). In this order (the haze, which had no shadows in it, is done: `src/shaders/air.js`). Each step is to be plain to see, side by side, at a glance: the first try at step 1 was not.
 
-1. **Shade of two colours**: blue and violet on what faces the sky, peach on what faces sunlit cloud, the folds deeper but still luminous.
+1. **Shade of two colours, with light and dark in it**: blue and violet on what faces the sky, peach on what faces sunlit cloud, the folds deeper but still luminous. As in `golden03`: deeper and quieter in colour than now, every billow
+   readable by light and dark alone.
    - Now broad shade is the sky's light alone, nearly even: `shaped` (`chunks/lightgrid.wgsl`) never lets it fall under 1.2 of the open sky's, and that floor hides the folds and the sunlit
      clouds' warm light alike. In `belly` the whole light and the sky's alone (`?dbg=7`) are nearly one picture, though its brief asks for warm light from the sea below.
    - Tried on 2026-12-25 (`screenshots/light-plan/shade-variants.png`: now, floor 0.15, floor 0.45 with the grid's light more saturated and no blue tint): 0.4 to 7 of 255 levels apart
@@ -108,7 +113,7 @@ About checking the work only; how to build it is open.
 - Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), shape and sharpness beside a photograph: at 960×540
   the blur, the missing small billows and what trails in flight don't show.
 - A session's eye for its own variants has lost to blind reviewers nearly every time: neutral letters, one change a set, the last best as an
-  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
+  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/golden-hour/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
 - The test mode grows every cloud first, empties the queue each frame and holds the clouds' scale still: what comes late, and what flickers as the
   scale moves, shows on a normal page alone.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit code, so a failure can be read without running it again (the author, 2026-12-04).
