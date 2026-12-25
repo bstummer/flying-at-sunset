@@ -1,7 +1,10 @@
 # Golden-hour light on a cloud, path traced
 
-How real light falls on a cumulus in the piece's own golden hour: the reference for its light, beside the vision in
-[CLAUDE.md](../../CLAUDE.md) §1, which decides where beauty asks for more (the author, 2026-12-25). How cloud is built is the
+How light really falls on a cumulus in the piece's own golden hour: a check on whether the piece's light is real, not a
+picture to aim for (that is [CLAUDE.md](../../CLAUDE.md) §1). Looked at again on 2026-12-25: with the sun beside they are well lit, gold going
+over into cool shade, every turret round; with the sun behind they are flat, one orange glow, less light and dark on
+them than on the piece's own clouds; against the light the rims are fine, the shade under them grey and murky. They
+stand alone on an even deck, so no sunlit neighbour lights their shade. How cloud is built is the
 photographs' to show ([../photos/](../photos/README.md)); of these frames `best-s5-near-sun-beside.png` comes closest to
 them in shape. They were made by the prototype's path tracer and copied out of `prototype/out/` (git-ignored, on the author's machine only)
 so that a session without that folder can see them. How they were judged:

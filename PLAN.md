@@ -42,10 +42,12 @@ it would save a later session real work, in a line or two. Longer accounts go in
   - big billows carrying smaller ones over three or four sizes, knobbly at the tops, smoother below;
   - crisp crowns beside flanks and bases that fray and dissolve, with scraps beside them;
   - a sea that is a broken, fine-celled deck, not smooth mounds.
-- **Light: the golden hour of CLAUDE.md §1**, gold against a luminous blue and violet, as beautiful as it can be and still real. How real light falls on such a
-  cloud at that hour, the path tracer shows ([reference/renders/](reference/renders/README.md): the piece's own sun and sky). The photographs are no guide to it: they are
+- **Light: the golden hour of CLAUDE.md §1**, gold against a luminous blue and violet, as beautiful as it can be and still real. The path-traced clouds
+  ([reference/renders/](reference/renders/README.md): the piece's own sun and sky) are a check on whether light falls as it really would, not a picture to aim for: only the two with the sun
+  beside are well lit; with the sun behind they are flat (the cloud's lightness spans 23 to 30 from its darkest to its brightest twentieth, `away` and `mound` 42 and 36), against the light the shade is grey and murky. The photographs are no guide to it: they are
   of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 23 to 35 in the piece's sunny views (`start`, `sun`, `away`,
-  `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind. No photograph of the golden hour has been picked yet.
+  `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind. No photograph of the golden hour has been picked yet: the best yardstick still missing.
+- **Colour is the session's to judge** (the author, 2026-12-25), by measurement and blind review; what the author is shown is to be plain in light and dark too.
 
 ## Next
 
@@ -106,7 +108,7 @@ About checking the work only; how to build it is open.
 - Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), shape and sharpness beside a photograph: at 960×540
   the blur, the missing small billows and what trails in flight don't show.
 - A session's eye for its own variants has lost to blind reviewers nearly every time: neutral letters, one change a set, the last best as an
-  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/renders/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
+  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
 - The test mode grows every cloud first, empties the queue each frame and holds the clouds' scale still: what comes late, and what flickers as the
   scale moves, shows on a normal page alone.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit code, so a failure can be read without running it again (the author, 2026-12-04).
