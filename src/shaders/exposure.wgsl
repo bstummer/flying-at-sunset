@@ -8,7 +8,7 @@
 // histogram of quarter stops, read between its bins). Where that lies under HREF, the gain over the
 // base exposure lifts it GAIN_Q of the way there: a frame of shade with a few sunlit tops is lifted
 // until the tops are bright, and fog, which has no highlights, is lifted most; never the whole
-// way, so shade stays darker than sunlight and a cloud in shadow darker than a sunlit one. Where
+// way, and less than half of it, so shade stays darker than sunlight and a cloud in shadow darker than a sunlit one. Where
 // it lies over HREF the gain lowers it GAIN_QDN of the way, to GAIN_MIN: a frame of bright sunlit
 // faces is exposed for them, as a photographer exposes a sunset for its highlights (the sky deep,
 // the faces gold, the shade mauve: the prototype's blind review of exposures, step 4a, fitted). Adapted
@@ -16,7 +16,7 @@
 // lens's veiling glare (shaders/final.wgsl). One workgroup: its threads share the reads into a
 // histogram and a sum.
 const HREF = -3.1;    // ln: where the brightest tenth is brought toward (before the exposure)
-const GAIN_Q = 0.7;    // how much of the way up
+const GAIN_Q = 0.45;   // how much of the way up (at 0.7 a frame all in shade came out as bright as a sunlit one)
 const GAIN_QDN = 0.8;  // ... and down
 const GAIN_MIN = 0.6;
 const GAIN_MAX = 4.0;

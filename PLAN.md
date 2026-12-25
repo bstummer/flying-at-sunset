@@ -30,6 +30,11 @@ it would save a later session real work, in a line or two. Longer accounts go in
   four levels out to 98 km (`src/render/lightgrid.js`), read along the view ray. It replaced a per-pixel
   formula that lit every dome like a plaster ball. In flight it is baked in slices, without hitches: the near level in 6 to 7 s, and 6 s to fade in.
   Between the clouds the haze is dark and blue where it lies in their shadow (`src/shaders/air.js`: a grid over the frame, filled once a frame; the clouds, the sky and the high layers read it).
+- **Shade** (done 2026-12-26). Beside the mean light of a cell the grid keeps what of it comes in from the open, and from which side (`T.lightOpen`; `light-gather.wgsl`), and every billow takes that by the way
+  it faces (`turned`, `chunks/lightgrid.wgsl`; the way: `facesAt`): tops lit by the sky, folds dark, gold on what faces sunlit cloud. `shaped` then sets the shade as a photographer would: darker, more contrast in
+  the broad light, one quiet blue the darker it is; from 1.5 to 7 km off it goes over to the large shapes' form alone, with lighter, bluer hollows. The floor of 1.2 of the open sky's light, which had made all shade
+  one flat blue, is gone. The exposure lifts a frame of shade by 0.45 of the way in place of 0.7, and the paper bird is lit by the clouds round it too. A blind review took it over the old light in 14 views
+  of 14; what was tried on the way, and what lost: [archive/shade-2026-12-26.md](archive/shade-2026-12-26.md).
 - **Sharpness.** The clouds get few rays a frame (about 260,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
   frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
@@ -49,9 +54,9 @@ it would save a later session real work, in a line or two. Longer accounts go in
   `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind.
 - **Eight photographs of the golden hour** the author picked (2026-12-25; none has the perfect light, to the author): [reference/light/](reference/light/README.md), with what each is good for: `golden02` the sea from above, lit from the side, `golden03` the
   shade, `golden15` the air toward the sun, `golden52` the rims, `golden28` and `golden26` a lit tower, `golden43` its colours from top to foot, `golden22` the mood alone. They share strong light and dark, and shade that is
-  deep, varied and quiet in colour. Beside them (CIELAB, a patch each; exposures differ, so a rough guide) broad shade in the piece is too bright and too even: lightness 65 in `side` and 43 in `belly`
-  against 20 to 34 in five of them, its darkest and brightest twentieth 8 to 10 apart against 14 to 39 (23 in `golden03`), its chroma 15 and 26 against 4 to 15. Between lit and shaded cloud `tower` has their contrast already;
-  the near sea in `horizon`, in the towers' shadow, does not: 11 apart, the sea in `golden02` 54 (that one exposed darker than the piece should be).
+  deep, varied and quiet in colour. Beside them (CIELAB, a patch each; exposures differ, so a rough guide) the piece's broad shade is still the lighter and the more
+  colourful, but no longer even: lightness 57 in `side`, 28 to 37 in `belly`, 30 in the near sea of `horizon` (65, 43 to 48 and 38 before) against 20 to 34 in five of them; its darkest and brightest twentieth 15, 16 to 24
+  and 17 apart (10, 8 to 15 and 11) against 14 to 39; its chroma 17, 23 to 25 and 18 (15, 23 to 26 and 21) against 4 to 15.
 - **Colour is the session's to judge** (the author, 2026-12-25), by measurement and blind review; what the author is shown is to be plain in light and dark too.
 
 ## Next
@@ -61,32 +66,20 @@ it would save a later session real work, in a line or two. Longer accounts go in
   lighting; no more than 13 s of growing on any GPU, then the rest in flight). The close towers' fine ends, 2 s each and grown last, are the largest part.
   The clouds behind the bird follow over the first minute or two, in the stock's shapes till then.
 - **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
-- **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 305 for the light, about 70 for the sea's tiles, 60 for the trace's lit samples,
+- **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 385 for the light, about 70 for the sea's tiles, 60 for the trace's lit samples,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
 **The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real; towards golden hour, not towards the
-photographs). In this order (the haze, which had no shadows in it, is done: `src/shaders/air.js`). Each step is to be plain to see, side by side, at a glance: the first try at step 1 was not.
+photographs). In this order (the haze's shadows and the shade are done). Each step is to be plain to see, side by side, at a glance.
+Still open in the shade, by the last review: each shaded turret could have a light side and a dark one (the masses are nearly one value, dark in the clefts alone), and more warmth where it faces sunlit cloud;
+small dark specks in some clefts (`under`, `skim`); streaks on the shaded head in `tower`; near slabs without any form (`low`, `gap`, at the left); the great mound of `side` still lilac and bright; the pale bird against
+gold cloud (`away`).
 
-1. **Shade of two colours, with light and dark in it**: blue and violet on what faces the sky, peach on what faces sunlit cloud, the folds deeper but still luminous. As in `golden03`: deeper and quieter in colour than now, every billow
-   readable by light and dark alone.
-   - Now broad shade is the sky's light alone, nearly even: `shaped` (`chunks/lightgrid.wgsl`) never lets it fall under 1.2 of the open sky's, and that floor hides the folds and the sunlit
-     clouds' warm light alike. In `belly` the whole light and the sky's alone (`?dbg=7`) are nearly one picture, though its brief asks for warm light from the sea below.
-   - Tried on 2026-12-25 (`screenshots/light-plan/shade-variants.png`: now, floor 0.15, floor 0.45 with the grid's light more saturated and no blue tint): 0.4 to 7 of 255 levels apart
-     in the mean, and the author saw no difference. Close up, the folds in `belly` and `horizon` came back, but `start`'s shade went brownish (the floor is also what makes it violet), and with the floor at 0.15
-     the bird was lost in `belly`. The floor's number alone doesn't get there.
-   - The automatic exposure works against it (`shaders/exposure.wgsl`): it lifts a frame of shade, `side` 1.66 times, `belly` 1.46, `horizon` 1.28 (`tower`, with sunlit cloud in it, comes down to 0.60),
-     going 0.7 of the way to its aim, so a darker shade is brightened again in the very views that need it (likely part of why the try didn't show; not tested). To be settled with this step, not left to step 4.
-   - A way not tried: the light grid gathers what comes from six sides (`bLgGat`, `light-gather.wgsl`), but its texture holds only their mean, so the trace can't tell the sky's side of a billow
-     from the sunlit sea's. Handing the sides on would cost memory and some frame time (not measured).
-   - To judge it by: `side`, `belly`, `under`, `horizon` (too bright and even now), `start` (its shade must not go brown), `tower` (has the contrast already: not to lose it), the bird still clear in `belly`; the photographs
-     `golden02` and `golden03`. Measured by `screenshots/session-tools/patches.py <label>` (light and dark in patches of the photographs and of a capture) and `exposure.mjs <views>` (what the exposure does), both on the
-     author's machine only.
-   - To look at with it: shaded cloud and shaded air are one blue (`belly`, the valley in `horizon`), and high up toward the sun the shade is nearly navy (`far`).
-2. **Sky**: deeper blue overhead, a warm rose band low down opposite the sun, where it is greenish now (`side`, `away`, `horizon`); cirrus whose streaks don't all run one way. Before the
+1. **Sky**: deeper blue overhead, a warm rose band low down opposite the sun, where it is greenish now (`side`, `away`, `horizon`); cirrus whose streaks don't all run one way. Before the
    colours are tuned, as the sky lights the shade.
-3. **Richer gold**: `away` and `mound` are close to one flat orange. Cream on the brightest tops, gold on the faces, deeper orange low down, brighter rims against the sun.
-4. **Colour and exposure**, tuned once those are in, by a blind review: gold against blue and violet, blacks a little deeper, never navy or brown.
-5. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
+2. **Richer gold**: `away` and `mound` are close to one flat orange. Cream on the brightest tops, gold on the faces, deeper orange low down, brighter rims against the sun.
+3. **Colour and exposure**, tuned once those are in, by a blind review: gold against blue and violet, blacks a little deeper, never navy or brown.
+4. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
    bird is in cloud more often. The fog should
    thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
    camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)

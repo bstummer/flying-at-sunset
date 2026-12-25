@@ -122,9 +122,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
     // step out of the surface or into it changes nothing. Deeper in, none: the light has wandered in
     // from everywhere.)
     let satO = fogSat(-dCam);
-    // (how near its surface the camera lies: there it is all as a cloud seen from outside. facesO: how it faces the light, from its first sample on; < 0: not known yet)
+    // (how near its surface the camera lies: there it is all as a cloud seen from outside. facesO: how it faces the light, from its first sample on; < 0: not known yet; wayO: which way it faces)
     let nearO = 1.0 - smoothstep(0.0, OWN_SKIN, -dCam);
     var facesO = -1.0;
+    var wayO = vec3f(0.0);
     var tauLit = 1e9;    // the optical depth since the light was last made afresh
     var gap = 0.0;       // how far clear of cloud the air it is in reaches; where it went back in, and
     var tA = 0.0;        // the last point in the air before
@@ -224,8 +225,12 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let Ls = filmed(firstLight(sc, tau, cosT), satO);
         let deep = deepTau(tau, lp, far, lv);
         let thru = soaked(deep);
-        if (facesO < 0.0) { facesO = mix(1.0, facing(facesAt(wp, d, lv, 0.0, live, lod, slopeToward(slope), t), thru), max(nearO, wS)); }
-        Dp = filmed(shaped(deepLight(lightGridAt(wpL), sc, deep, cosT), facesO, lumps, thru, cosT, bAmb.up.rgb), satO);
+        if (facesO < 0.0) {
+          let f = facesAt(wp, d, lv, 0.0, live, lod, slopeToward(slope), t);
+          facesO = mix(1.0, facing(f.light, thru), max(nearO, wS));
+          wayO = f.way;
+        }
+        Dp = filmed(shaped(deepLight(turned(lightGridAt(wpL), wayO, sc, max(nearO, wS)), sc, deep, cosT), facesO, lumps, thru, cosT, bAmb.up.rgb, t), satO);
         let st = exp(-sigma * dt);
         let th = airT(t, h0, dir.y, u.hazeK);
         sL = T * (1.0 - st) * (Ls * th + skyHaze * (1.0 - luma(th)));
@@ -437,7 +442,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           }
           bLit[2u * next - 2u] = vec4u(u32(frag.x) | (u32(frag.y) << 16u), lit, head, bitcast<u32>(t));
           bLit[2u * next - 1u] = vec4u(bitcast<u32>(tEntry + (t - tEntry) * depthL / depthIn), pack2x16float(vec2f(small - depthL, live)),
-            pack2x16float(vec2f(R, lumps)), pack2x16float(vec2f(d, slopeToward(slope))));
+            pack2x16float(vec2f(R, lumps)), pack2x16float(vec2f(t - tEntry, slopeToward(slope))));
           litN += 1;
           had += 1;
           aN = dens * wl;

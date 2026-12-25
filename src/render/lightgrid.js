@@ -10,15 +10,15 @@
 // that holds it, faded over at its edge, and past the last a formula (LG_PAST). A level is baked anew once the camera has
 // wandered off its middle, or clouds were grown late in its window, and begins only once the clipmaps it reads have settled.
 //
-// A bake is 0.45, 0.25, 0.15 or 0.1 s of the NVIDIA laptop's GPU: in one frame, a hitch. All four are made at once before
+// A bake is 0.5, 0.3, 0.2 or 0.1 s of the NVIDIA laptop's GPU: in one frame, a hitch. All four are made at once before
 // the first frame (main.js shows nothing until the GPU is done with them); in flight one at a time in slices, RATE ms a
 // second, the same share of the GPU at any frame rate, more once the camera has gone much farther than it may. A bake is a
 // list of passes (stepsOf), any of them cut anywhere, its cells in an order that gives every slice its share of the clouds
 // (chunks/lightsolve.wgsl, cellOf), so that COST, scaled by what the slices take on this GPU (LIGHT_BAKES), says how many
-// fit. The near level's takes ~6 s, 0.4 km of flight at cruise, every 48 s, its window laid where the camera will be by then. It goes into spare layers of the texture and
+// fit. The near level's takes ~7 s, 0.5 km of flight at cruise, every 48 s, its window laid where the camera will be by then. It goes into spare layers of the texture and
 // fades in over the old one (FADE): at once, a stretch of tower at the window's edge, 8 to 12 km off, changed by 20
 // levels and more. Then it is copied into its own.
-// Memory: the texture 81 MB (rgba16float), the solve's buffers and its texture 226 MB (the near level's: they take turns).
+// Memory: the texture 81 MB (rgba16float), the open light's as much (rgba8snorm, twice the layers), the solve's buffers and its texture 226 MB (the near level's: they take turns).
 
 import { params, TEST } from '../core/params.js';
 import { COARSE } from '../core/page.js';
@@ -50,6 +50,8 @@ const SWEEPS = 60, OMEGA = 1.9, ROUNDS = [40, 40, 60];
 
 const TU = GPUTextureUsage;
 T.light = texture(NX, NZ, 'rgba16float', { depth: LAYERS, dim: '3d', usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING | TU.COPY_SRC | TU.COPY_DST });
+// (the open light, chunks/lightgrid.wgsl's turned: the red's in the first LAYERS layers, the blue's in as many after them)
+T.lightOpen = texture(NX, NZ, 'rgba8snorm', { depth: 2 * LAYERS, dim: '3d', usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING | TU.COPY_SRC | TU.COPY_DST });
 // (one level's solve at a time: the near one's, the larger, sizes them)
 const B = {
   bLgSig: buffer(N * 4), bLgBeam: buffer(N * 8), bLgPhi: buffer(N * 16), bLgGat: buffer(N * 28),
@@ -69,7 +71,7 @@ const stepsOf = (g) => {
 // What a pass costs over a level's cells (ms the NVIDIA laptop's GPU took in slices, in flight, 2026-12-25, level by level), and any dispatch
 const COST = {
   lgSky: [0.05, 0.05, 0.05, 0.05], lgDensity: [25, 30, 24, 22], lgGap: [6, 2.6, 1, 0.6], lgBeam: [27, 9, 6, 4], lgSolve: [0.37, 0.22, 0.15, 0.09],
-  lgDeck: [0.03, 0.02, 0.01, 0.01], lgSource: [0.4, 0.13, 0.08, 0.04], lgGather: [77, 38, 20, 12],
+  lgDeck: [0.03, 0.02, 0.01, 0.01], lgSource: [0.4, 0.13, 0.08, 0.04], lgGather: [101, 51, 27, 17],
 };
 const PASS = 0.01, MOST = 8191;   // (any dispatch; the most groups of 64 cells one of the gather takes, 8 workgroups each: there may be 65535)
 const RATE = COARSE ? 36 : 72, LATE = 4;   // ms a second (1.2 a frame at 60), and up to how many times that where a bake is late
@@ -96,7 +98,7 @@ const cellsOf = (g) => [NX, g.NY, NZ, g.L0];
 export function lightGridUniforms(O) {
   const fading = job && job.fade > 0;
   return {
-    tLight: T.light, lgA: LIGHT.flatMap(g => g.valid ? [...firstCell(g, g.I0, g.J0, O), g.h] : [0, 0, 0, 0]), lgB: LIGHT.flatMap(cellsOf), lgC: LIGHT.flatMap(g => [...g.miss, g.fade]),
+    tLight: T.light, tLightOpen: T.lightOpen, lgA: LIGHT.flatMap(g => g.valid ? [...firstCell(g, g.I0, g.J0, O), g.h] : [0, 0, 0, 0]), lgB: LIGHT.flatMap(cellsOf), lgC: LIGHT.flatMap(g => [...g.miss, g.fade]),
     lgNew: fading ? [...firstCell(job.g, job.I0, job.J0, O), smoothstep(0, 1, job.fade)] : [0, 0, 0, 0], lgNewK: fading ? [job.g.k, job.L0] : [-1, 0],
   };
 }
@@ -177,7 +179,7 @@ function advance(b, room, O, common, camH, only = null) {
   const g = b.g;
   const v = Object.assign({}, common, B, {
     lgO: [...firstCell(g, b.I0, b.J0, O), g.h], lgN: [NX, g.NY, NZ, b.L0], lgLv: g.lv,
-    tSky: T.sky, oLight: T.light, tEmit: emit, oEmit: emit, camH, how2: [params.dbg === 7 ? 0 : 1, g.h / 2, g.top, g.glim],
+    tSky: T.sky, oLight: T.light, oLightOpen: T.lightOpen, tEmit: emit, oEmit: emit, camH, how2: [params.dbg === 7 ? 0 : 1, g.h / 2, g.top, g.glim],
   });
   let est = 0;
   while (est < room && b.at < b.steps.length && (!only || b.steps[b.at][0] === only)) {
@@ -195,8 +197,11 @@ function advance(b, room, O, common, camH, only = null) {
 // the next layers of a bake that has faded in (the old one is read no more), into its level's own: through a buffer
 // (a copy within a texture isn't allowed), eight layers a frame
 function copyHome(b) {
-  const n = Math.min(8, b.g.NY - b.copied), size = [NX, NZ, n], through = { buffer: B.bLgGat.buf, bytesPerRow: NX * 8, rowsPerImage: NZ };
-  enc().copyTextureToBuffer({ texture: T.light.tex, origin: [0, 0, b.L0 + b.copied] }, through, size);
-  enc().copyBufferToTexture(through, { texture: T.light.tex, origin: [0, 0, b.g.L0 + b.copied] }, size);
+  const n = Math.min(8, b.g.NY - b.copied), size = [NX, NZ, n];
+  for (const [t, z, bytes] of [[T.light, 0, 8], [T.lightOpen, 0, 4], [T.lightOpen, LAYERS, 4]]) {
+    const through = { buffer: B.bLgGat.buf, bytesPerRow: NX * bytes, rowsPerImage: NZ };
+    enc().copyTextureToBuffer({ texture: t.tex, origin: [0, 0, z + b.L0 + b.copied] }, through, size);
+    enc().copyBufferToTexture(through, { texture: t.tex, origin: [0, 0, z + b.g.L0 + b.copied] }, size);
+  }
   b.copied += n;
 }

@@ -26,8 +26,7 @@ fn vnoise3(p: vec3f) -> f32 {
 // the sky's and the sea's light on a facet turned N (irradiance / π): the faces bAmb holds (upward;
 // upright toward and away from the sun, their upper half) and the sea's from below (ambDn), half of
 // which an upright face sees, blended by N's components squared (an ambient cube); in cloud the
-// sky's dimmed (ambUp.a). The sky's light and the shade's tints are the trace's (trace.wgsl): paper
-// in shade a little darker than a cloud in it (half as strong again, it was as pale, a ghost).
+// sky's dimmed (ambUp.a).
 fn skyOn(N: vec3f) -> vec3f {
   let occ = bProbe.ambUp.a;
   let dn = bProbe.ambDn.rgb / PI;
@@ -81,7 +80,10 @@ fn shadowAt(sp: vec4f) -> f32 {
   // round is the mist's own colour, a ghost)
   let inC = saturate(max(mist.x, mist.y) / 0.008);
   let mistOn = bProbe.mistAll.rgb * max(0.18 + 0.24 * dot(N, normalize(u.sunDir + vec3f(0.0, 0.6, 0.0))), 0.0);
-  col += albedo * mix(skyOn(N), mistOn, inC);
+  // (the light from all round, that the clouds beside the bird are lit by too, on top of the sky's: in shade twice as much, or the paper went under in
+  // front of shaded cloud; in the sun its own glow is to show)
+  let round = bProbe.mistAll.rgb * mix(1.7, 0.7, sun.a) * (0.75 + 0.6 * dot(N, normalize(u.sunDir + vec3f(0.0, 0.6, 0.0))));
+  col += albedo * mix(skyOn(N) + round, mistOn, inC);
   // faint sheen at grazing angles
   let H = normalize(V + u.sunDir);
   let spec = pow(max(dot(N, H), 0.0), 24.0) * 0.06 * max(NL, 0.0);

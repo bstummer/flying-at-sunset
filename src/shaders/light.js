@@ -17,7 +17,8 @@
 // - light-deck: the light the sea of clouds sends up, where the gather leaves the grid downward;
 // - light-source: each cell's light as a source, into a texture the gather reads between the cells (by hand, from eight of them, it took twice the time);
 // - light-gather: what reaches a point near the cloud's surface from 32 directions, the cells' light along each as far
-//   as it gets through and the sky's or the sea's past them; into the grid's texture, the beam there beside it, and
+//   as it gets through and the sky's or the sea's past them; into the grid's texture, the beam there beside it; what of it
+//   comes in from the open, and from which side, into a second one, by which a billow's faces are lit apart; and
 //   into each of the six faces about the point, which the next round's solve takes in (a crease between lit billows lit
 //   by them).
 // The solve, the source and the gather go round three times, the first round's faces taking the open sky's light.

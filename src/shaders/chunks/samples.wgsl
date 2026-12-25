@@ -2,7 +2,7 @@
 //
 // A sample: two vec4u of bLit (its pixel; the ray's sample before it, + 1; its cloud's first on this ray; how far along
 // the ray (m); where its light is taken, m along the ray, and how deep under the skin the light's march sees; the edge's
-// reach and the domes' lumps; its distance and the large shapes' slope toward the light), and how much of its light the ray takes
+// reach and the domes' lumps; how far behind it the ray came into the cloud (m), and the large shapes' slope toward the light), and how much of its light the ray takes
 // (bLitW: of the first scattering, of the deep light). bLitN: how many samples there are, how many of them a cloud's first, how many
 // found no room; from 4 and from 8 the workgroups of the passes over the first two.
 const LIT_MOST = 1048576u;      // samples a stretch of the frame may leave (render/trace.js)

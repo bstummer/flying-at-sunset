@@ -82,7 +82,7 @@ var<private> gSlope: vec3f = vec3f(0.0, 1.0, 0.0);
 // by its weight there (-0.44 to 0.56 of it), of the sizes the light's march leaves out and of what
 // fades of the rest, until a cell is LUMP_PX / 2 pixels (read at the pixel's mip, so it fades as the
 // tile's mips average the domes out, never aliasing); the trace gives the deep light so much more of it
-// (LG_LUMPS, chunks/lightgrid.wgsl). The light inside a cloud spreads ~100 m, so no march lights a
+// (shaped, chunks/lightgrid.wgsl). The light inside a cloud spreads ~100 m, so no march lights a
 // dome as a path tracer does: its crown in the light, its crease shaded by the domes around. In the
 // prototype's path tracer the generated cloud is cauliflower down to its smallest domes; here without
 // this they showed only by their outlines, dough, and faded at a few pixels, so a tower 4 km off was

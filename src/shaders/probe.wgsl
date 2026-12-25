@@ -79,7 +79,7 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
       let sc = sunColorAt(u.camPos.y);
       let tau = sunTauAt(u.camPos);
       let c = dot(normalize(u.birdRel), u.sunDir);
-      let L = firstLight(sc, tau, c) + shaped(deepLight(lightGridAt(u.camPos), sc, tau, c), 1.0, 0.0, soaked(tau), c, ambSky);
+      let L = firstLight(sc, tau, c) + shaped(deepLight(lightGridAt(u.camPos), sc, tau, c), 1.0, 0.0, soaked(tau), c, ambSky, 0.0);
       bProbe.mistL = vec4f(filmed(L, fogSat(-sigmaAt(u.camPos).y)), 1.0);
     }
     case 5u: { bProbe.mistAll = vec4f(roundLight(lightGridAt(bwp), sunColorAt(bh), sunTauAt(bwp)), 1.0); }

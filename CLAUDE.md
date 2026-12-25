@@ -231,7 +231,7 @@ For every change that can affect pixels:
   to keeping it whole through a held climb, a held dive and turns at full bank.
 - The clouds' light is a solve on the GPU (`render/lightgrid.js`), so what holds it is a check and a
   path tracer: the `light` check wants every level baked, finite, and alike to the next where both hold
-  the same clouds, the haze to lose more light to the clouds' shadows the farther one looks, and a bake in slices, as in flight, the same light bit for bit as one at once (the streaming check holds
+  the same clouds, what of the light comes in from the open a share of it (the sky's from above), the haze to lose more light to the clouds' shadows the farther one looks, and a bake in slices, as in flight, the same light bit for bit as one at once (the streaming check holds
   the light after 8 km of flight to a fresh start's); how near the light is to a real cloud's was measured on whole towers against the
   prototype's path tracer (`prototype/README.md`, step 5e).
   `tests/light.test.js` holds a second reference to closed forms, a Monte Carlo of simple shapes of

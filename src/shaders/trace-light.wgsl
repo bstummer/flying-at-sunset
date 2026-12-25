@@ -5,7 +5,8 @@
 #include "chunks/samples.wgsl"
 
 // The light of the trace's samples (shaders/trace.js): the sun's first scattering there, its shadow through every cloud the
-// march, the sun map and the shadow volume see, as far in as the medium shows; the deep light, from the grid; and how much of the
+// march, the sun map and the shadow volume see, as far in as the medium shows; the deep light, from the grid, as it falls on
+// the way its cloud faces there (trace-face.wgsl, before it); and how much of the
 // sunlight gets there (soaked), by which the billows shape the deep light (trace-sum.wgsl)
 @compute @workgroup_size(64) fn cs(@builtin(global_invocation_id) id: vec3u) {
   let i = id.x;
@@ -31,6 +32,7 @@
   let tau = sunTau(lp, far);
   let deep = deepTau(tau, lp, far, lvL);
   let f1 = filmed(firstLight(sc, tau, cosT), CLOUD_SAT);
-  let dl = deepLight(lightGridAt(wpL), sc, deep, cosT);
+  let way = unpack4x8snorm(bLitFace[2u * a.z + 1u]).xyz;
+  let dl = deepLight(turned(lightGridAt(wpL), way, sc, 1.0), sc, deep, cosT);
   bLitOut[i] = vec4u(pack2x16float(f1.rg), pack2x16float(vec2f(f1.b, soaked(deep))), pack2x16float(dl.rg), pack2x16float(vec2f(dl.b, 0.0)));
 }

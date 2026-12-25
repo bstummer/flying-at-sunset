@@ -3,7 +3,7 @@
 // - find-tiles, find: where each ray first meets a cloud;
 // - trace: the march from there on, through the clouds: what gets through, the air's light, the depths; a sample to be lit goes into a list
 //   (chunks/samples.wgsl), and as the march goes on, how much of its light the ray takes;
-// - trace-light: the light of every sample in the list; trace-face: how each cloud a ray meets faces the light (chunks/facing.wgsl), at its first;
+// - trace-light: the light of every sample in the list; trace-face, before it: how each cloud a ray meets faces the light, and which way it faces (chunks/facing.wgsl), where the ray comes in;
 // - trace-sum: a ray's samples' light, each times what the ray takes of it, onto what the march made.
 // The list keeps the light's work packed: in the march itself, where rays come to their lit samples at other steps than their
 // neighbours, it took a GPU six times as long. Two traces are compiled: the one for a camera that may be in cloud (OWN) marches that cloud first.
@@ -37,7 +37,9 @@
 // light: the light grid's (render/lightgrid.js: the sky's, the sea's and the cloud's own scattered light, solved on
 // cells around the camera) and what the grid misses within its cells, from farther in along the ray: it fades by half
 // the medium's optical depth, so the ray goes on past where the medium has closed, into what lies behind a billow's
-// edge. The domes' crowns get more of the deep light, the creases between them less (gLumps, to 1.5 pixels). Both taken
+// edge. The grid's part falls on a billow by the way it faces (turned: tops lit by the sky, folds hardly, a face toward sunlit cloud gold); its
+// domes' crowns get more of the deep light, the creases between them less (gLumps, to 1.5 pixels); and in shade all of it is set darker, with
+// more contrast and in one quiet blue violet the darker it is (shaped). Both taken
 // as at a cloud's edge LIGHT_SKIN thick, whatever the outline's ramp (the same at any resolution of the trace), with a
 // colour film's saturation (CLOUD_SAT); haze by optical depth (scale height 6 km: the farthest clouds the haziest),
 // dark where it lies in the clouds' shadow (shaders/air.js).

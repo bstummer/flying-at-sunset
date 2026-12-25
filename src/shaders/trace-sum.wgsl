@@ -21,8 +21,8 @@ override DBG = false;
     let ba = unpack2x16float(o.y);
     let takes = unpack2x16float(bLitW[i]);
     var f1 = vec3f(unpack2x16float(o.x), ba.x);
-    let faces = facing(unpack2x16float(bLitFace[a.z]), ba.y);
-    var dl = filmed(shaped(vec3f(unpack2x16float(o.z), unpack2x16float(o.w).x), faces, unpack2x16float(bLit[2u * i + 1u].z).y, ba.y, cosT, bAmb.up.rgb), CLOUD_SAT);
+    let faces = facing(unpack2x16float(bLitFace[2u * a.z]), ba.y);
+    var dl = filmed(shaped(vec3f(unpack2x16float(o.z), unpack2x16float(o.w).x), faces, unpack2x16float(bLit[2u * i + 1u].z).y, ba.y, cosT, bAmb.up.rgb, bitcast<f32>(a.w)), CLOUD_SAT);
     if (DBG && u.dbgMode == 5) { dl *= 0.0; }
     if (DBG && u.dbgMode >= 6) { f1 *= 0.0; }
     L += (takes.x * f1 + takes.y * dl) * airT(bitcast<f32>(a.w), u.camPos.y, dir.y, u.hazeK);

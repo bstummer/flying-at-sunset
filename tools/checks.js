@@ -871,7 +871,8 @@ async function checkVolumes(browser, { fail, note, problems }) {
 }
 
 // The light grid's levels (render/lightgrid.js), each a solve of its own over cells twice the last one's: finite, and no
-// darker than nothing; the light toward the sun a share; and a level against the next where both hold the same air, in
+// darker than nothing; the light toward the sun a share; the open light a share too, no more of it from one side than there
+// is, and with the sky's light alone (?dbg=7) from above; and a level against the next where both hold the same air, in
 // open air over the sea and in cloud: eight of its cells against the one they fill. Then the coarsest is baked anew
 // where it lies, as in flight (in slices, faded in from the spare layers and copied home): the same light, bit for bit.
 async function checkLight(browser, { fail, note, problems }) {
@@ -883,7 +884,7 @@ async function checkLight(browser, { fail, note, problems }) {
       const D = window.__debug, t = D.T.light, nx = t.w, nz = t.h, levels = [];
       const lum = (v, p) => 0.2126 * v[p] + 0.7152 * v[p + 1] + 0.0722 * v[p + 2];
       for (const g of D.LIGHT) {
-        const v = await D.readTexture(t, g.L0, g.NY), r = { cell: g.h, baked: g.valid, bad: 0, dark: 0, share: 0, lit: 0 };
+        const v = await D.readTexture(t, g.L0, g.NY), r = { cell: g.h, baked: g.valid, bad: 0, dark: 0, share: 0, lit: 0, open: 0 };
         for (let p = 0; p < v.length; p += 4) {
           for (let c = 0; c < 4; c++) if (!Number.isFinite(v[p + c])) r.bad++;
           if (Math.min(v[p], v[p + 1], v[p + 2]) < 0) r.dark++;
@@ -891,6 +892,11 @@ async function checkLight(browser, { fail, note, problems }) {
           if (lum(v, p) > 0) r.lit++;
         }
         r.lit /= v.length / 4;
+        // (the red's layers, the blue's; a texel's bytes are 1/127 apart)
+        for (const half of [0, D.T.lightOpen.d / 2]) {
+          const o = await D.readTexture(D.T.lightOpen, half + g.L0, g.NY);
+          for (let p = 0; p < o.length; p += 4) if (o[p + 3] < 0 || Math.hypot(o[p], o[p + 1], o[p + 2]) > o[p + 3] + 0.02) r.open++;
+        }
         levels.push({ g, v, r });
       }
       const pairs = [];
@@ -930,16 +936,36 @@ async function checkLight(browser, { fail, note, problems }) {
       if (r.bad) fail(`the ${r.cell} m cells: ${r.bad} values that are not finite`);
       if (r.dark) fail(`the ${r.cell} m cells: ${r.dark} with less light than none`);
       if (r.share) fail(`the ${r.cell} m cells: ${r.share} with a share of the sunlight outside 0..1`);
+      if (r.open) fail(`the ${r.cell} m cells' open light: ${r.open} with more of it from one side than there is`);
       if (r.lit < 0.5) fail(`the ${r.cell} m cells: only ${(r.lit * 100).toFixed(0)}% have any light`);
     }
     res.pairs.forEach((p, k) => {
       if (!(Math.abs(p.median) < 0.3 && p.low > -1.3 && p.high < 1.3)) fail(`the ${res.levels[k + 1].cell} m cells' light is not the ${res.levels[k].cell} m cells': ${p.median?.toFixed(2)} stops off at the median, ${p.low?.toFixed(2)} to ${p.high?.toFixed(2)} for nine tenths`);
     });
+    // (by the sky's light alone: a sunlit sea outshines it from below, in the blue too)
+    await page.goto(pageUrl({ test: '', frames: '2', w: '160', h: '90', dbg: '7' }));
+    await until(page, () => window.__done || window.__error);
+    const above = await page.evaluate(async () => {
+      const D = window.__debug, o = D.T.lightOpen, out = [];
+      for (const g of D.LIGHT) {
+        const v = await D.readTexture(o, o.d / 2 + g.L0, g.NY);
+        let n = 0, up = 0;
+        for (let p = 0; p < v.length; p += 4) if (v[p + 3] > 0.05) { n++; if (v[p + 1] > 0) up++; }
+        out.push(up / n);
+      }
+      return out;
+    });
+    above.forEach((q, k) => { if (!(q > 0.8)) fail(`the ${res.levels[k].cell} m cells' open light: the sky's comes from above in only ${(q * 100).toFixed(0)}% of them`); });
+    note(`the sky's own light comes from above in ${above.map((q) => `${(q * 100).toFixed(0)}%`).join(', ')} of the cells with any from the open`);
     await page.goto(pageUrl({ test: '', freeze: '', dt: '0.1', frames: '100000', w: '160', h: '90' }));
     await until(page, () => window.__frame > 1 || window.__error);
     await page.evaluate(async () => {
-      const D = window.__debug, g = D.LIGHT.at(-1), read = () => D.readTexture(D.T.light, g.L0, g.NY);
+      const D = window.__debug, g = D.LIGHT.at(-1), o = D.T.lightOpen, read = async () => [...await D.readTexture(D.T.light, g.L0, g.NY), ...await D.readTexture(o, g.L0, g.NY), ...await D.readTexture(o, o.d / 2 + g.L0, g.NY)];
       const s = window.__again = { slices: new Set(), faded: false, differ: null }, before = await read();
+      // (its own layers wiped first: what is never copied home would else be found there as it was)
+      for (const [t, z, bytes] of [[D.T.light, 0, 8], [o, 0, 4], [o, o.d / 2, 4]]) {
+        D.device.queue.writeTexture({ texture: t.tex, origin: [0, 0, z + g.L0] }, new Uint8Array(t.w * t.h * g.NY * bytes), { bytesPerRow: t.w * bytes, rowsPerImage: t.h }, [t.w, t.h, g.NY]);
+      }
       g.I0 += 1000;   // (as if the camera had left it far behind)
       const watch = async () => {
         const j = D.lightJob();

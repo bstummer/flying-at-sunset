@@ -54,7 +54,7 @@ context.configure({ device, format: CANVAS_FORMAT, alphaMode: 'opaque', usage: G
 const TU = GPUTextureUsage;
 export const RENDER = TU.TEXTURE_BINDING | TU.RENDER_ATTACHMENT;   // the usual: drawn into, then read
 let nextId = 0;
-const TEXEL_BYTES = { rgba16float: 8, rg16float: 4, r16float: 2, rgba8unorm: 4, rg8unorm: 2, r8unorm: 1, depth24plus: 4 };
+const TEXEL_BYTES = { rgba16float: 8, rg16float: 4, r16float: 2, rgba8unorm: 4, rgba8snorm: 4, rg8unorm: 2, r8unorm: 1, depth24plus: 4 };
 // a texture and its view; `id` keys the cached bind groups
 export function texture(w, h, format, { depth = 1, dim = '2d', mips = 1, samples = 1, usage = RENDER } = {}) {
   const tex = device.createTexture({ size: [w, h, depth], format, dimension: dim, mipLevelCount: mips, sampleCount: samples, usage });
@@ -107,9 +107,9 @@ const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d',
   tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tFar: '3d', tStock: '3d', tDeck: '3d', tLive0: '3d', tLive1: '3d', tMorphA: '3d', tMorphB: '3d', tBake: '3d',
   tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistKept: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
-  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d', tEmit: '3d', tAir: '3d',
+  tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d', tLightOpen: '3d', tEmit: '3d', tAir: '3d',
   tGrV: '3d', tGrS: '3d', tGrH: '3d', tGrMap: '2d', oGrow: 'rgba16float', oGrow2: 'rgba16float',
-  oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float', oEmit: 'rgba16float', oAir: 'rgba16float',
+  oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float', oLightOpen: 'rgba8snorm', oEmit: 'rgba16float', oAir: 'rgba16float',
 };
 const TEX_KINDS = {
   '2d': ['texture_2d<f32>', { sampleType: 'float' }],
@@ -370,7 +370,7 @@ export async function readBuffer(b, n = b.size / 4) {
   return out;
 }
 // the texels of slices [z, z + nz) of a texture as numbers, rows packed
-const TEXEL = { rgba16float: [8, 4, true], r16float: [2, 1, true], rg16float: [4, 2, true], rgba32float: [16, 4, false], r32float: [4, 1, false], rgba8unorm: [4, 4, false], rg8unorm: [2, 2, false], r8unorm: [1, 1, false] };
+const TEXEL = { rgba16float: [8, 4, true], r16float: [2, 1, true], rg16float: [4, 2, true], rgba32float: [16, 4, false], r32float: [4, 1, false], rgba8unorm: [4, 4, false], rgba8snorm: [4, 4, false], rg8unorm: [2, 2, false], r8unorm: [1, 1, false] };
 export async function readTexture(t, z = 0, nz = 1) {
   const [bytes, comps, isHalf] = TEXEL[t.format];
   const row = Math.ceil(t.w * bytes / 256) * 256;
@@ -383,6 +383,7 @@ export async function readTexture(t, z = 0, nz = 1) {
   const raw = buf.getMappedRange(), n = t.w * comps, out = new Float32Array(n * t.h * nz);
   for (let r = 0; r < t.h * nz; r++) {
     if (isHalf) { const h = new Uint16Array(raw, r * row, n); for (let k = 0; k < n; k++) out[r * n + k] = fromHalf(h[k]); }
+    else if (t.format.endsWith('8snorm')) { const b = new Int8Array(raw, r * row, n); for (let k = 0; k < n; k++) out[r * n + k] = Math.max(b[k] / 127, -1); }
     else if (t.format.endsWith('8unorm')) { const b = new Uint8Array(raw, r * row, n); for (let k = 0; k < n; k++) out[r * n + k] = b[k] / 255; }
     else out.set(new Float32Array(raw, r * row, n), r * n);
   }

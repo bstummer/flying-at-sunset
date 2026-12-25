@@ -17,7 +17,7 @@ import { own as SAMPLES } from '../shaders/chunks/samples.wgsl';
 
 const LIT_MOST = Number(/LIT_MOST = (\d+)u/.exec(SAMPLES)[1]);
 const NEAR_CLOUD = 60; // m: nearer to one the camera may be in it by the time the frame is drawn (the probe is some frames old)
-Object.assign(T, { lit: buffer(LIT_MOST * 32), litW: buffer(LIT_MOST * 4), litFirst: buffer(LIT_MOST * 4), litFace: buffer(LIT_MOST * 4), litOut: buffer(LIT_MOST * 16) });
+Object.assign(T, { lit: buffer(LIT_MOST * 32), litW: buffer(LIT_MOST * 4), litFirst: buffer(LIT_MOST * 4), litFace: buffer(LIT_MOST * 8), litOut: buffer(LIT_MOST * 16) });
 // how many samples there are, how many of them a cloud's first, how many found no room, and the workgroups of the passes over the first two (at LIGHT, FACE: bytes)
 const LIGHT = 16, FACE = 32, NONE = new Uint32Array([0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 1, 0]);
 T.litN = buffer(NONE.byteLength, GPUBufferUsage.INDIRECT);
