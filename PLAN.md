@@ -47,10 +47,11 @@ it would save a later session real work, in a line or two. Longer accounts go in
   beside are well lit; with the sun behind they are flat (the cloud's lightness spans 23 to 30 from its darkest to its brightest twentieth, `away` and `mound` 42 and 36), against the light the shade is grey and murky. The photographs are no guide to it: they are
   of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 23 to 35 in the piece's sunny views (`start`, `sun`, `away`,
   `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind.
-- **Seven photographs of the golden hour** the author picked (2026-12-25; none has the perfect light, to the author): [reference/light/](reference/light/README.md), with what each is good for: `golden03` the
+- **Eight photographs of the golden hour** the author picked (2026-12-25; none has the perfect light, to the author): [reference/light/](reference/light/README.md), with what each is good for: `golden02` the sea from above, lit from the side, `golden03` the
   shade, `golden15` the air toward the sun, `golden52` the rims, `golden28` and `golden26` a lit tower, `golden43` its colours from top to foot, `golden22` the mood alone. They share strong light and dark, and shade that is
   deep, varied and quiet in colour. Beside them (CIELAB, a patch each; exposures differ, so a rough guide) broad shade in the piece is too bright and too even: lightness 65 in `side` and 43 in `belly`
-  against 20 to 34 in five of them, its darkest and brightest twentieth 8 to 10 apart against 14 to 39 (23 in `golden03`), its chroma 15 and 26 against 4 to 15. Between lit and shaded cloud `tower` has their contrast already.
+  against 20 to 34 in five of them, its darkest and brightest twentieth 8 to 10 apart against 14 to 39 (23 in `golden03`), its chroma 15 and 26 against 4 to 15. Between lit and shaded cloud `tower` has their contrast already;
+  the near sea in `horizon`, in the towers' shadow, does not: 11 apart, the sea in `golden02` 54 (that one exposed darker than the piece should be).
 - **Colour is the session's to judge** (the author, 2026-12-25), by measurement and blind review; what the author is shown is to be plain in light and dark too.
 
 ## Next

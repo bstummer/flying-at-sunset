@@ -1,6 +1,6 @@
 # Golden-hour light, in photographs
 
-Seven photographs the author picked on 2026-12-25 out of 61 (`screenshots/goldenphotos/index.html`, git-ignored, on the
+Eight photographs the author picked on 2026-12-25 out of 61 (`screenshots/goldenphotos/index.html`, git-ignored, on the
 author's machine), as the guide for the piece's **light**. None of them has the perfect light, as the author says: each
 is good at one thing, named below, and the piece is not to look like any one of them (that is [CLAUDE.md](../../CLAUDE.md) §1). How cloud is
 built is [../shape/](../shape/README.md)'s to show.
@@ -9,6 +9,7 @@ What they share: strong light and dark. The lit parts glow, the shade is deep an
 
 | file | what to take from it | what not to |
 |---|---|---|
+| `golden02.jpg` | **A sea of clouds lit from the side**, from an aircraft: every heap with a bright side and a dark one, deep valleys between, smaller and paler to the horizon. For `high2`, `horizon`, `side`, `away`. | Exposed dark: its valleys are nearly black, ours stay luminous |
 | `golden03.jpg` | **Shade.** A bank of billows with no sun on it, from an aircraft, and every billow can still be read: pale tops, dark folds, hardly any colour. The yardstick for `side`, `belly`, `under`. | An old camera: grain, and a sky that looks too yellow |
 | `golden15.jpg` | **Air toward the sun.** A tower in its own shade beside bright, golden haze, its shadow a shaft through the air, thin lit edges on the small heaps, from an aircraft. For `sun`, `far`, `backlit`. | A high layer covers the sky: ours is open |
 | `golden52.jpg` | **Edges and thin cloud.** Dark heaps whose thin parts and rims glow, each rim of another width, none a drawn line. For `sun`, `backlit`, `gap`. | From the ground, so one sees the dark undersides |
@@ -22,6 +23,7 @@ otherwise unchanged. The numbers are those of the page they were picked on.
 
 | file | photographer | licence | source |
 |---|---|---|---|
+| `golden02.jpg` | Murray Foubister | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [Evening over BC on the way to YVR (11078191175).jpg](https://commons.wikimedia.org/wiki/File:Evening_over_BC_on_the_way_to_YVR_%2811078191175%29.jpg) |
 | `golden03.jpg` | NOAA | public domain | [Isidore091902-p3sunset.jpg](https://commons.wikimedia.org/wiki/File:Isidore091902-p3sunset.jpg) |
 | `golden15.jpg` | Andrzej Otrębski | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Niebo wieczor 4.jpg](https://commons.wikimedia.org/wiki/File:Niebo_wieczor_4.jpg) |
 | `golden52.jpg` | Alvesgaspar | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) | [Clouds January 2008-1.jpg](https://commons.wikimedia.org/wiki/File:Clouds_January_2008-1.jpg) |

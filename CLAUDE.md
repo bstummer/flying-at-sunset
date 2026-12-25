@@ -281,7 +281,7 @@ src/
   style.css
 tools/                screenshots, measurements (measure.js, image.js) and compares, behaviour checks, the build check, the world in Node, the light's reference (light/), the Linux container, the site's folders, the browser's install
 tests/                node:test suites and their fixtures
-reference/            the look to aim for: shape/, five of the author's reference photographs with their credits (how cloud is built, not its light: they are of the day); light/, seven more, for the light, with what each is good for; renders/, the prototype's best cloud, path traced (golden-hour light)
+reference/            the look to aim for: shape/, five of the author's reference photographs with their credits (how cloud is built, not its light: they are of the day); light/, eight more, for the light, with what each is good for; renders/, the prototype's best cloud, path traced (golden-hour light)
 prototype/            (on `improve-clouds` only, never for `main`) the cloud prototype's bench: generated clouds drawn three ways, one a path tracer; not part of the piece, the build or verify (its README.md)
 ```
 
