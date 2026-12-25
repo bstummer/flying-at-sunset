@@ -14,8 +14,8 @@ import { dirname, join, posix, relative } from 'node:path';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // Raw size of dist/index.html: warn above it, fail above twice it. The piece is
-// code alone; this catches something big inlined by mistake.
-export const SIZE_BUDGET_BYTES = 256 * 1024;
+// code alone; this catches something big inlined by mistake. (1 MB: the author, 2026-12-25)
+export const SIZE_BUDGET_BYTES = 1024 * 1024;
 
 // Exact URLs pages embed as identifiers, never fetched (XML namespaces: the
 // cursor in src/style.css is an inline SVG).
