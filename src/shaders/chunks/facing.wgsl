@@ -8,7 +8,7 @@ fn towardLight() -> vec3f { return normalize(vec3f(u.sunDir.x, 0.7, u.sunDir.z))
 // (of the large shapes' slope: chunks/cloud.wgsl, gSlope)
 fn slopeToward(slope: vec3f) -> f32 { return clamp(dot(slope, towardLight()) / max(length(slope), 0.2), -1.0, 1.0); }
 // How far off (m) the way a billow faces goes over from its domes' to the large shapes' alone: each dome lit apart, a far tower was a heap of pebbles
-const WAY_FAR = vec2f(1500.0, 7000.0);
+const WAY_FAR = vec2f(300.0, 2500.0);
 // At wp, d from its surface, mid the large shapes' slope there (slopeToward). light: the logarithm of how much more light it has (x), and what of that comes as
 // light from the one side does (y); way: which way its billow faces, over its domes (about 1 long, shorter where they are level: chunks/lightgrid.wgsl, turned)
 struct Faces { light: vec2f, way: vec3f }
@@ -29,5 +29,9 @@ fn facesAt(wp: vec3f, d: f32, lv: i32, wLv: f32, live: f32, lod: f32, mid: f32, 
   let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
   return Faces(vec2f(0.45 * big1, 0.4 * (mid - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid)), mix(g / max(length(g), 0.35), broad / max(length(broad), 1.0), smoothstep(WAY_FAR.x, WAY_FAR.y, t)));
 }
-// (thru: how much of the sunlight gets there, soaked: in shade, where the light comes from all round, softer)
-fn facing(f: vec2f, thru: f32) -> f32 { return min(exp(f.x + mix(0.5, 1.0, smoothstep(0.0, 0.5, thru)) * f.y), 1.5); }
+// (thru: how much of the sunlight gets there, soaked: in shade, where the light comes from all round, a billow's own faces are softer; near by a whole cloud there has
+// the plainer light and dark side for it (x), or its shade was one even wall. t: how far off, m)
+fn facing(f: vec2f, thru: f32, t: f32) -> f32 {
+  let broad = mix(2.0, 1.0, max(smoothstep(0.0, 0.4, thru), smoothstep(1500.0, 7000.0, t)));
+  return min(exp(broad * f.x + mix(0.3, 1.0, smoothstep(0.0, 0.5, thru)) * f.y), 1.5);
+}

@@ -227,7 +227,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let thru = soaked(deep);
         if (facesO < 0.0) {
           let f = facesAt(wp, d, lv, 0.0, live, lod, slopeToward(slope), t);
-          facesO = mix(1.0, facing(f.light, thru), max(nearO, wS));
+          facesO = mix(1.0, facing(f.light, thru, t), max(nearO, wS));
           wayO = f.way;
         }
         Dp = filmed(shaped(deepLight(turned(lightGridAt(wpL), wayO, sc, max(nearO, wS)), sc, deep, cosT), facesO, lumps, thru, cosT, bAmb.up.rgb, t), satO);

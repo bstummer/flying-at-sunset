@@ -32,9 +32,9 @@ it would save a later session real work, in a line or two. Longer accounts go in
   Between the clouds the haze is dark and blue where it lies in their shadow (`src/shaders/air.js`: a grid over the frame, filled once a frame; the clouds, the sky and the high layers read it).
 - **Shade** (done 2026-12-26). Beside the mean light of a cell the grid keeps what of it comes in from the open, and from which side (`T.lightOpen`; `light-gather.wgsl`), and every billow takes that by the way
   it faces (`turned`, `chunks/lightgrid.wgsl`; the way: `facesAt`): tops lit by the sky, folds dark, gold on what faces sunlit cloud. `shaped` then sets the shade as a photographer would: darker, more contrast in
-  the broad light, one quiet blue the darker it is; from 1.5 to 7 km off it goes over to the large shapes' form alone, with lighter, bluer hollows. The floor of 1.2 of the open sky's light, which had made all shade
-  one flat blue, is gone. The exposure lifts a frame of shade by 0.45 of the way in place of 0.7, and the paper bird is lit by the clouds round it too. A blind review took it over the old light in 14 views
-  of 14; what was tried on the way, and what lost: [archive/shade-2026-12-26.md](archive/shade-2026-12-26.md).
+  the broad light, one quiet blue the darker it is; large, calm masses with little detail (the author, 2026-12-26), each big cloud with a light side and a dark one, far off with lighter, bluer hollows. The floor of 1.2 of the open sky's light, which had made all shade
+  one flat blue, is gone. The exposure lifts a frame of shade by 0.45 of the way in place of 0.7, and the paper bird is lit by the clouds round it too. Blind reviews took it over the old light in 14 views of 14, and
+  its calmer second version over the first in 7 of 14, with 5 ties; what was tried on the way, and what lost: [archive/shade-2026-12-26.md](archive/shade-2026-12-26.md).
 - **Sharpness.** The clouds get few rays a frame (about 260,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
   frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
@@ -71,9 +71,8 @@ it would save a later session real work, in a line or two. Longer accounts go in
 
 **The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real; towards golden hour, not towards the
 photographs). In this order (the haze's shadows and the shade are done). Each step is to be plain to see, side by side, at a glance.
-Still open in the shade, by the last review: each shaded turret could have a light side and a dark one (the masses are nearly one value, dark in the clefts alone), and more warmth where it faces sunlit cloud;
-small dark specks in some clefts (`under`, `skim`); streaks on the shaded head in `tower`; near slabs without any form (`low`, `gap`, at the left); the great mound of `side` still lilac and bright; the pale bird against
-gold cloud (`away`).
+Still open in the shade, by the last reviews: the great mound of `side` is still lilac and bright; near slabs without any form (`low`, `gap`, at the left); where the shade is smooth, a cloud's outline before
+another can look pasted on (`tower`, right of the bird); the near billows of `horizon` and the wall in `high2` are still finely knobbly for deep shade; the pale bird against gold cloud (`away`).
 
 1. **Sky**: deeper blue overhead, a warm rose band low down opposite the sun, where it is greenish now (`side`, `away`, `horizon`); cirrus whose streaks don't all run one way. Before the
    colours are tuned, as the sky lights the shade.
@@ -102,6 +101,7 @@ Taste and scope, in force until the author says otherwise (those in CLAUDE.md ar
 - The sun stays at 7° (2026-12-01).
 - The piece is not to look exactly like the photographs in `reference/shape/`: they are the yardstick for how cloud is built; the light is golden hour's, as CLAUDE.md §1 has it, as
   beautiful as it can be and still real (2026-12-25, in place of the ruling of 2026-12-22 that the engine should look like them).
+- Shaded cloud shows less detail than sunlit cloud, always (2026-12-26): large, calm, dark masses. `golden03` is not that much in shade; the other seven of `reference/light/` are the guide for it.
 - GPU memory may be spent generously, scaled to the device (2026-12-01).
 - Not worth their cost or not missed: silver linings on far towers (2026-11-23), finer shreds near the camera (2026-11-26). No lower start (2026-11-26). Other seeds' starts don't matter (2026-11-24).
 

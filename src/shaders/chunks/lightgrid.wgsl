@@ -20,8 +20,8 @@
 // sky's has no such fault. And the sun's light scattered once (firstLight), by the medium's own phase, less what the deep
 // light counts of it.
 // What stands out from the domes' mean gets more of the deep light, a crease between them less (gLumps, chunks/cloud.wgsl; shaped): the march toward the
-// sun sees only the largest domes, and far off the rest have faded from the shape. In the sun whole, or towers were smooth peach; in shade a third of
-// that, and far off next to none.
+// sun sees only the largest domes, and far off the rest have faded from the shape. In the sun whole, or towers were smooth peach; in shade a
+// sixth of that near by, and none far off.
 const LG_PHASE = LIGHT_G / (1.0 + LIGHT_G);
 const LG_TURN = 1.0 - LIGHT_G * LIGHT_G;
 // Past the last level: what reaches a point there, of the sunlight what the cloud toward the sun lets by (x: as own) and
@@ -70,16 +70,19 @@ fn turned(lg: GridLight, n: vec3f, sc: vec3f, part: f32) -> GridLight {
 }
 // The deep light as the billows shape it. dl0: the grid's; faces: how the cloud faces the light there; lumps: how far the skin's domes stand out; up: the sky's own light;
 // t: how far off (m)
-// In shade (thru: how much of the sunlight gets there) it is set as a photographer would have it: darker than it is (SHADE_LEVEL), with more between its light
-// and dark, in the broad light alone, never in the creases (SHADE_CON, about the sky's own light); its hollows lifted a little, by a share of the sky's light
-// that fades out as they brighten (SHADE_LIFT: a floor made one flat patch of a valley); and the darker, the more in one blue (SHADE_COOL, SHADE_HUE): what is
-// left in a deep fold is the sun's light that came through the cloud, and dark, that is brown. Far off (SHADE_FAR; x: near, y: far) its billows are softer, its
-// hollows lighter and bluer: as sharp there as near by, a tower was a heap of pebbles with black seams.
+// In shade (thru: how much of the sunlight gets there) it is set as a photographer would have it: large, calm, dark masses, less detail in them than in what the sun
+// lights (the photographs in reference/light/: a quarter to six tenths of it; the author, 2026-12-26). Darker than it is (SHADE_LEVEL), with more between its light
+// and dark, in the broad light alone, hardly any in the creases (SHADE_CON, about the sky's own light); near by, where little sunlight gets (SHADE_DEEP), what is
+// brighter than the sky's light held back (SHADE_TOP); its hollows lifted a little, by a share of the sky's light that fades out as they brighten (SHADE_LIFT: a floor
+// made one flat patch of a valley); and the darker, the more in one blue (SHADE_COOL, SHADE_HUE): what is left in a deep fold is the sun's light that came through the
+// cloud, and dark, that is brown. Far off (SHADE_FAR; x: near, y: far) its hollows are lighter and bluer.
 const SHADE_FAR = vec2f(1500.0, 7000.0);
-const SHADE_LUMPS = vec2f(0.34, 0.05);
+const SHADE_LUMPS = vec2f(0.22, 0.0);
 const SHADE_LEVEL = vec2f(0.74, 0.7);
 const SHADE_CON = 0.45;
-const SHADE_LIFT = vec2f(0.12, 0.3);
+const SHADE_TOP = 0.12;
+const SHADE_DEEP = 0.4;     // (fading out up to so much sunlight: up to 0.05 of it, ragged dark patches with hard edges)
+const SHADE_LIFT = vec2f(0.14, 0.3);
 const SHADE_COOL = vec2f(0.85, 0.9);
 const SHADE_HUE = array<vec3f, 2>(vec3f(0.786, 0.972, 1.912), vec3f(0.62, 0.98, 2.33));   // (of luma 1)
 fn shaped(dl0: vec3f, faces: f32, lumps: f32, thru: f32, cosT: f32, up: vec3f, t: f32) -> vec3f {
@@ -87,6 +90,7 @@ fn shaped(dl0: vec3f, faces: f32, lumps: f32, thru: f32, cosT: f32, up: vec3f, t
   let shade = 1.0 - smoothstep(0.0, 0.6, thru);
   let sky = luma(up);
   var dl = dl0 * mix(1.0, mix(SHADE_LEVEL.x, SHADE_LEVEL.y, far) * pow(clamp(luma(dl0) / sky, 0.1, 1.15), SHADE_CON), shade);
+  dl *= pow(max(luma(dl0) / sky, 1.0), -SHADE_TOP * (1.0 - far) * (1.0 - smoothstep(0.0, SHADE_DEEP, thru)));
   dl *= faces * max(1.0 + mix(0.45, 1.0, smoothstep(-0.95, -0.2, cosT)) * mix(mix(SHADE_LUMPS.x, SHADE_LUMPS.y, far), 1.2, thru) * lumps, 0.3);
   let hue = mix(SHADE_HUE[0], SHADE_HUE[1], far);
   let lift = mix(SHADE_LIFT.x, SHADE_LIFT.y, far) * sky;
