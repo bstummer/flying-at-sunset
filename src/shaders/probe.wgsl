@@ -3,6 +3,7 @@
 #include "chunks/cloud.wgsl"
 #include "chunks/lightgrid.wgsl"
 #include "chunks/probe.wgsl"
+#include "chunks/exposure.wgsl"
 
 // The probe: the light and cloud at the bird and around the camera (shaders/probe.js)
 
@@ -37,7 +38,7 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
   let p = p0 + d * t;
   let l = levelAt(p.xz, t);
   let lp = lightPath(p, sceneSDF(p, l, 0.3), l, liveAt(p, l), 0.3, REACH.y, 0.0);
-  return filmed(deepLight(lightGridAt(p), sunColorAt(p.y), sunTau(lp, tsvTau(p, p.y)), dot(d, u.sunDir)), CLOUD_SAT);
+  return filmed(deepLight(lightGridAt(p), sunColorAt(p.y), sunTau(lp, tsvTau(p, p.y)), dot(d, u.sunDir), rimAt(t)), CLOUD_SAT);
 }
 // One workgroup per field of Probe: they cost very differently, and none waits for another.
 @compute @workgroup_size(32) fn cs(@builtin(workgroup_id) wg: vec3u, @builtin(local_invocation_index) li: u32) {
@@ -79,8 +80,9 @@ fn fromBelow(p0: vec3f, k: u32) -> vec3f {
       let sc = sunColorAt(u.camPos.y);
       let tau = sunTauAt(u.camPos);
       let c = dot(normalize(u.birdRel), u.sunDir);
-      let L = firstLight(sc, tau, c) + shaped(deepLight(lightGridAt(u.camPos), sc, tau, c), 1.0, 0.0, soaked(tau), c, ambSky, 0.0);
-      bProbe.mistL = vec4f(filmed(L, fogSat(-sigmaAt(u.camPos).y)), 1.0);
+      let L = firstLight(sc, tau, c, 1.0) + shaped(deepLight(lightGridAt(u.camPos), sc, tau, c, 1.0), 1.0, 0.0, soaked(tau), c, ambSky, 0.0);
+      let deep = -sigmaAt(u.camPos).y;
+      bProbe.mistL = vec4f(filmed(L * mix(goldenBy(L, u.camPos.y, c, bExpo.gain, 0.0), vec3f(1.0), smoothstep(0.0, OWN_SKIN, deep)), fogSat(deep)), 1.0);
     }
     case 5u: { bProbe.mistAll = vec4f(roundLight(lightGridAt(bwp), sunColorAt(bh), sunTauAt(bwp)), 1.0); }
     default: {

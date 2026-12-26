@@ -118,14 +118,14 @@ export function render(time, dtFrame) {
   tBegin('probe');
   const birdRel = sub(bird_.pos, cam.pos);
   dispatch(P.probe, Object.assign({}, common, {
-    bAmb: T.amb, bProbe: T.probe, camPos: camR, birdRel, skimTop: skimTopAt(bird_.pos[0], bird_.pos[2]),
+    bAmb: T.amb, bProbe: T.probe, bExpo: T.expo, camPos: camR, birdRel, skimTop: skimTopAt(bird_.pos[0], bird_.pos[2]),
   }), [PROBE_FIELDS]);
   tEnd();
   readProbeAsync();
 
   // --- the clouds' shadows in the air, then the clouds (low res)
   const ray = Object.assign({}, common, {
-    tSky: T.skySeen, bAmb: T.amb, tAir: T.air, res: [R.lowW, R.lowH], jitter, camPos: camR,
+    tSky: T.skySeen, bAmb: T.amb, bExpo: T.expo, tAir: T.air, res: [R.lowW, R.lowH], jitter, camPos: camR,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
     pix: 2 * tanY / Math.max(16, h * R.shown), hazeK: HAZE_K, dbgMode: DBG_MODE,
   });

@@ -39,7 +39,9 @@
 // the medium's optical depth, so the ray goes on past where the medium has closed, into what lies behind a billow's
 // edge. The grid's part falls on a billow by the way it faces (turned: tops lit by the sky, folds hardly, a face toward sunlit cloud gold); its
 // domes' crowns get more of the deep light, the creases between them less (gLumps, to 1.5 pixels); and in shade all of it is set darker, with
-// more contrast and in one quiet blue violet the darker it is (shaped). Both taken
+// more contrast and in one quiet blue violet the darker it is (shaped). Against the sun a cloud's edges glow, as wide as they are thin (RIM_GLOW,
+// RIM_DEEP). And the sun's part of a ray's light, all its samples together, has the colours a photograph of the hour gives it, rose, orange, gold and
+// cream by how bright it is, and more light and dark (golden, trace-sum.wgsl). Both taken
 // as at a cloud's edge LIGHT_SKIN thick, whatever the outline's ramp (the same at any resolution of the trace), with a
 // colour film's saturation (CLOUD_SAT); haze by optical depth (scale height 6 km: the farthest clouds the haziest),
 // dark where it lies in the clouds' shadow (shaders/air.js).

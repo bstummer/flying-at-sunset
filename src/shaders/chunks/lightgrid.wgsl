@@ -32,20 +32,31 @@ const LG_PAST = vec3f(0.25, 0.0145, 1.25);
 // the fog around the camera, less the deeper it lies in cloud (depth: m): there the light has wandered in from everywhere
 const CLOUD_SAT = 1.05;
 fn filmed(c: vec3f, sat: f32) -> vec3f { return max(mix(vec3f(luma(c)), c, sat), vec3f(0.0)); }
+const OWN_SKIN = 80.0;    // m: so deep under its surface the camera's own cloud goes over from the light of the clouds seen from outside to a fog's
 fn fogSat(depth: f32) -> f32 { return mix(CLOUD_SAT, 1.0, smoothstep(0.0, 30.0, depth)); }
 struct GridLight { L: vec3f, own: f32, cells: f32, openR: vec4f, openB: vec4f }   // (the open light: turned)
 fn deepT(T: f32) -> f32 { return pow(T, LG_TURN * LG_SIGMA / SIGMA); }
+// Against the sun a cloud's edge glows, as far in as the light gets through it: more than the two phases above give, whose light is a thin, even line
+// close around the sun and next to nothing 20 degrees off it. A wider lobe (RIM_GLOW of the sunlight, by RIM_G) that fades more slowly with the depth
+// (RIM_FADE), and more of the deep light's straight part (RIM_DEEP), so that a rim is as wide as its edge is thin. Far off, where a rim is thinner than
+// a pixel, less of both (rimAt, RIM_FAR: from and to, m, and how much is left): it only flickered.
+const RIM_GLOW = 0.5;
+const RIM_FADE = 0.45;
+const RIM_G = 0.7;
+const RIM_DEEP = 1.2;
+const RIM_FAR = vec3f(4000.0, 16000.0, 0.45);
+fn rimAt(t: f32) -> f32 { return mix(1.0, RIM_FAR.z, smoothstep(RIM_FAR.x, RIM_FAR.y, t)); }
 // (sc: the sunlight there, tau: the optical depth toward the sun, chunks/cloud.wgsl's sunTau, c: the cosine between the ray
-// and the sun)
-fn deepLight(lg: GridLight, sc: vec3f, tau: f32, c: f32) -> vec3f {
+// and the sun, rim: how much of the rims' glow, by how far off the point is)
+fn deepLight(lg: GridLight, sc: vec3f, tau: f32, c: f32, rim: f32) -> vec3f {
   let t = tau * LG_SIGMA / SIGMA;
-  return max(sc * (exp(-LG_TURN * t) * HG(c, LG_PHASE) + lg.own * exp(-LG_MISS_K * (1.0 - LIGHT_G) * t) + lg.cells) + lg.L, vec3f(0.0));
+  return max(sc * ((1.0 + rim * RIM_DEEP * smoothstep(0.35, 0.98, c)) * exp(-LG_TURN * t) * HG(c, LG_PHASE) + lg.own * exp(-LG_MISS_K * (1.0 - LIGHT_G) * t) + lg.cells) + lg.L, vec3f(0.0));
 }
 // ... what of it reaches the point from all round (a thing in the cloud there is lit by it: the bird)
 fn roundLight(lg: GridLight, sc: vec3f, tau: f32) -> vec3f {
   return max(sc * (lg.own * exp(-LG_MISS_K * (1.0 - LIGHT_G) * tau * LG_SIGMA / SIGMA) + lg.cells) + lg.L, vec3f(0.0));
 }
-fn firstLight(sc: vec3f, tau: f32, c: f32) -> vec3f { return sc * (exp(-tau) * (HG(c, LIGHT_G) - LG_TURN * HG(c, LG_PHASE))); }
+fn firstLight(sc: vec3f, tau: f32, c: f32, rim: f32) -> vec3f { return sc * (exp(-tau) * (HG(c, LIGHT_G) - LG_TURN * HG(c, LG_PHASE)) + rim * RIM_GLOW * exp(-RIM_FADE * tau) * HG(c, RIM_G)); }
 // how much of the light that has scattered often gets through an optical depth `deep` toward the sun (chunks/cloud.wgsl, deepTau)
 fn soaked(deep: f32) -> f32 { return exp(-LG_MISS_K * (1.0 - LIGHT_G) * deep * LG_SIGMA / SIGMA); }
 // The grid's light on a billow that faces the way n (chunks/facing.wgsl; 1 long where that is plain). The grid's own is a mean from all round, over cells
@@ -99,6 +110,51 @@ fn shaped(dl0: vec3f, faces: f32, lumps: f32, thru: f32, cosT: f32, up: vec3f, t
   dl = mix(dl, y * hue, shade * mix(SHADE_COOL.x, SHADE_COOL.y, far) * (1.0 - smoothstep(0.1, 3.0, y / sky)));
   return dl * mix(vec3f(1.0), vec3f(0.94, 0.97, 1.16), shade);
 }
+// The sunlight on a cloud as a photograph of the hour has it: rose where the last of it falls, orange in the hollows, gold on the faces, cream on the
+// brightest tops. Lit by one colour, a face from crown to foot was one flat orange. The sun's colour is taken to a power, as if through more air or
+// less (GOLD_AIR, for its red and green and for its blue), by how bright the sun's share of the light is (GOLD_AT, of the sunlight), a little more low
+// down and less high up (GOLD_LOW, GOLD_HIGH: over GOLD_UP, m), but never redder than GOLD_RED (its red over its green: low down, with the sky's blue on
+// top, that was salmon); where next to none falls, in shade, it is left as it is. Bright is what is bright in the picture, as on film: exposed for more than
+// a sunlit frame is (GOLD_GAIN), what the sun lights counts for more (GOLD_FILM), or the tops seen from above, lit at a grazing angle, were pink. And near by a dim
+// surface is mist, whose light has wandered in from everywhere: less of all this there (GOLD_NEAR: from and to, m, and how much is left), or it was a flat card of salmon.
+// And that light has more between its light and dark (GOLD_CON, about GOLD_FULL; from GOLD_DIM of that down no more of it, or it goes over into the shade through
+// brown). The brightest is held back, so that it keeps its billows: over GOLD_HOLD but for rims against the sun (GOLD_TOP), over GOLD_GLARE all of it (GOLD_OVER): a rim there
+// is white on the screen long before, and one many times brighter than white flickers where a ray now meets it and now doesn't.
+// C: a cloud's light, all of it, before the air (as a whole cloud's: a thin edge's over how much it covers); h: its height; c: the cosine between the ray and the sun; gain: the exposure's (bExpo, of the frame before); t: how far off (m)
+const GOLD_AT = array<f32, 5>(log2(0.02), log2(0.06), log2(0.13), log2(0.24), log2(0.5));
+const GOLD_AIR = array<vec2f, 5>(vec2f(1.0, 1.0), vec2f(1.55, 1.1), vec2f(1.6, 1.45), vec2f(1.3, 1.8), vec2f(0.62, 1.0));
+const GOLD_LOW = vec2f(1.08, 1.2);
+const GOLD_HIGH = vec2f(0.95, 0.95);
+const GOLD_UP = vec2f(1500.0, 7500.0);
+const GOLD_RED = 2.6;
+const GOLD_GAIN = 0.55;
+const GOLD_FILM = 0.7;
+const GOLD_NEAR = vec3f(150.0, 1800.0, 0.3);
+const GOLD_FULL = 0.28;
+const GOLD_DIM = 0.55;
+const GOLD_CON = 0.6;
+const GOLD_HOLD = 0.4;
+const GOLD_TOP = 0.4;
+const GOLD_GLARE = 0.7;
+const GOLD_OVER = 0.85;
+fn golden(C: vec3f, h: f32, c: f32, gain: f32, t: f32) -> vec3f {
+  let sc = sunColorAt(h);
+  let sky = bAmb.up.rgb;
+  let w = max((sky.r * C.b - C.r * sky.b) / min(sky.r * sc.b - sc.r * sky.b, -1e-9), 0.0);   // (the sun's share: as in turned)
+  let x = log2(max(w, 1e-4)) + smoothstep(0.05, 0.12, w) * GOLD_FILM * log2(clamp(gain / GOLD_GAIN, 1.0, 3.0));
+  var k = GOLD_AIR[0];
+  for (var i = 1; i < 5; i++) { k = mix(k, GOLD_AIR[i], saturate((x - GOLD_AT[i - 1]) / (GOLD_AT[i] - GOLD_AT[i - 1]))); }
+  k *= mix(GOLD_LOW, GOLD_HIGH, smoothstep(GOLD_UP.x, GOLD_UP.y, h));
+  k.x = min(k.x, log(GOLD_RED) / log(sc.r / sc.g));
+  k = mix(vec2f(1.0), k, max(mix(GOLD_NEAR.z, 1.0, smoothstep(GOLD_NEAR.x, GOLD_NEAR.y, t)), smoothstep(0.15, 0.35, w)));
+  let y = luma(sc);
+  let hue = pow(sc / y, k.xxy);
+  let top = GOLD_TOP * (1.0 - smoothstep(0.2, 0.9, c));
+  let lit = pow(clamp(w, GOLD_DIM * GOLD_FULL, GOLD_HOLD) / GOLD_FULL, GOLD_CON) * pow(max(w / GOLD_HOLD, 1.0), -top) * pow(max(w / GOLD_GLARE, 1.0), top - GOLD_OVER);
+  return max(C + w * (mix(1.0, lit, smoothstep(0.03, 0.1, w)) * y / luma(hue) * hue - sc), 0.05 * C);
+}
+// (what it makes of C, as a factor of its colours)
+fn goldenBy(C: vec3f, h: f32, c: f32, gain: f32, t: f32) -> vec3f { return golden(C, h, c, gain, t) / max(C, vec3f(1e-9)); }
 // how much of level k to take at p, by itself (a: its window's first cell)
 fn gridW(p: vec3f, a: vec3f, k: i32) -> f32 {
   let h = u.lgA[k].w;

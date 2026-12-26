@@ -29,9 +29,10 @@ fn facesAt(wp: vec3f, d: f32, lv: i32, wLv: f32, live: f32, lod: f32, mid: f32, 
   let big1 = clamp((macroAt(wp + toward * 320.0, l1) - macroAt(wp, l1)) / 320.0, -1.0, 1.0);
   return Faces(vec2f(0.45 * big1, 0.4 * (mid - big1) + 0.3 * (1.0 - 0.5 * smoothstep(5000.0, 14000.0, t)) * (small1 - mid)), mix(g / max(length(g), 0.35), broad / max(length(broad), 1.0), smoothstep(WAY_FAR.x, WAY_FAR.y, t)));
 }
-// (thru: how much of the sunlight gets there, soaked: in shade, where the light comes from all round, a billow's own faces are softer; near by a whole cloud there has
+// (thru: how much of the sunlight gets there, soaked: in the sun each billow has a light side and a dark one, with the sun behind one too, or a great face is one flat
+// glow; in shade, where the light comes from all round, a billow's own faces are softer; near by a whole cloud there has
 // the plainer light and dark side for it (x), or its shade was one even wall. t: how far off, m)
 fn facing(f: vec2f, thru: f32, t: f32) -> f32 {
   let broad = mix(2.0, 1.0, max(smoothstep(0.0, 0.4, thru), smoothstep(1500.0, 7000.0, t)));
-  return min(exp(broad * f.x + mix(0.3, 1.0, smoothstep(0.0, 0.5, thru)) * f.y), 1.5);
+  return min(exp(broad * f.x + mix(0.3, 1.7, smoothstep(0.0, 0.5, thru)) * f.y), 1.8);
 }

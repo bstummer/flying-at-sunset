@@ -18,7 +18,7 @@
 const HREF = -3.1;    // ln: where the brightest tenth is brought toward (before the exposure)
 const GAIN_Q = 0.45;   // how much of the way up (at 0.7 a frame all in shade came out as bright as a sunlit one)
 const GAIN_QDN = 0.8;  // ... and down
-const GAIN_MIN = 0.6;
+const GAIN_MIN = 0.45;
 const GAIN_MAX = 4.0;
 const RATE_UP = 1.5;   // 1/s: brighter over a second or so
 const RATE_DOWN = 3.0; // 1/s: darker twice as fast (into the sun)

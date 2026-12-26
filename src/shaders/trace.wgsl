@@ -5,6 +5,7 @@
 #include "chunks/facing.wgsl"
 #include "chunks/air.wgsl"
 #include "chunks/samples.wgsl"
+#include "chunks/exposure.wgsl"
 
 // The cloud raymarch, at low resolution: the clouds' transmittance and the air's light before them, their depth in km,
 // how much light gets through the camera's own cloud, and which samples are lit (chunks/samples.wgsl), whose light the passes after it add
@@ -60,7 +61,6 @@ struct Out { @location(0) col: vec4f, @location(1) depth: vec4f }
 // back, until the ray is clear of cloud.
 const OWN_TAU = 0.12;
 const OWN_CLEAR = 12.0;   // m
-const OWN_SKIN = 80.0;    // m
 // a step of optical depth tau from a point at distance d0 < 0 (inside) to one at d1 > 0 (outside):
 // (the share of its light to take back, the transmittance to give back) for its part past the
 // surface, where the distance crosses zero between its ends
@@ -222,7 +222,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
         let sc = sunColorAt(h);
         let far = tsvTau(wpL, wpL.y);
         let tau = sunTau(lp, far);
-        let Ls = filmed(firstLight(sc, tau, cosT), satO);
+        var Ls = filmed(firstLight(sc, tau, cosT, rimAt(t)), satO);
         let deep = deepTau(tau, lp, far, lv);
         let thru = soaked(deep);
         if (facesO < 0.0) {
@@ -230,7 +230,10 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
           facesO = mix(1.0, facing(f.light, thru, t), max(nearO, wS));
           wayO = f.way;
         }
-        Dp = filmed(shaped(deepLight(turned(lightGridAt(wpL), wayO, sc, max(nearO, wS)), sc, deep, cosT), facesO, lumps, thru, cosT, bAmb.up.rgb, t), satO);
+        Dp = filmed(shaped(deepLight(turned(lightGridAt(wpL), wayO, sc, max(nearO, wS)), sc, deep, cosT, rimAt(t)), facesO, lumps, thru, cosT, bAmb.up.rgb, t), satO);
+        let gold = mix(vec3f(1.0), goldenBy(Ls + Dp, h, cosT, bExpo.gain, t), max(nearO, wS));
+        Ls *= gold;
+        Dp *= gold;
         let st = exp(-sigma * dt);
         let th = airT(t, h0, dir.y, u.hazeK);
         sL = T * (1.0 - st) * (Ls * th + skyHaze * (1.0 - luma(th)));

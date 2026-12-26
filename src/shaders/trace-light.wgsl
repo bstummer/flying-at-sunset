@@ -31,8 +31,8 @@
   let far = tsvTau(wpL, wpL.y);
   let tau = sunTau(lp, far);
   let deep = deepTau(tau, lp, far, lvL);
-  let f1 = filmed(firstLight(sc, tau, cosT), CLOUD_SAT);
+  let f1 = filmed(firstLight(sc, tau, cosT, rimAt(t)), CLOUD_SAT);
   let way = unpack4x8snorm(bLitFace[2u * a.z + 1u]).xyz;
-  let dl = deepLight(turned(lightGridAt(wpL), way, sc, 1.0), sc, deep, cosT);
+  let dl = deepLight(turned(lightGridAt(wpL), way, sc, 1.0), sc, deep, cosT, rimAt(t));
   bLitOut[i] = vec4u(pack2x16float(f1.rg), pack2x16float(vec2f(f1.b, soaked(deep))), pack2x16float(dl.rg), pack2x16float(vec2f(dl.b, 0.0)));
 }

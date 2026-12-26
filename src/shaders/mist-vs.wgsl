@@ -25,7 +25,7 @@ const CELL = 180.0;
     let sc = sunColorAt(h);
     let tau = sunTau(lp, tsvTau(wp, h));
     let cosT = dot(rel / max(dist, 1e-3), u.sunDir);
-    col = firstLight(sc, tau, cosT) + deepLight(lightGridAt(wp), sc, tau, cosT);
+    col = firstLight(sc, tau, cosT, 1.0) + deepLight(lightGridAt(wp), sc, tau, cosT, 1.0);
   }
   let c = vec2f(f32(vi & 1u), f32(vi >> 1u)) * 2.0 - 1.0;
   let size = mix(9.0, 26.0, h4.x);
