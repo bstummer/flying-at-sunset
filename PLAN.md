@@ -68,29 +68,52 @@ it would save a later session real work, in a line or two. Longer accounts go in
 
 ## Next
 
+**What the clouds lack to be taken for a photograph**, the most important first (the author, 2026-12-26). From a blind review of all the views, six of them at the author's screen size, beside the
+photographs: light and colour 7 of 10, form and surface 5. A third of the frames pass at thumbnail size, none at full size, where they look like a very good painting: the masses, the light and the
+composition are right, the matter is smooth closed lumps, not vapour. Nearest to a photograph: `high2`, `climb`, `giant`; farthest: `inside`, `backlit`, `exit`. One reviewer's opinion, borne out by the session's own look. The frames: `screenshots/real-review/` on the author's
+machine (`big/`: the six; `big.mjs` renders them again).
+
+1. **The finest billows, and lumps that fuse into one body** (most frames; what gives nearly every full-size view away, and with it the scale: without small knobs a tower kilometres high looks like a model).
+   - Real: every crown breaks into smaller knobs, down to a crumbly outline, with soft changes of tone between them; in shade the billows sink into one mass (`golden26`, `golden03`, `golden02`, `photo17`, `photo06`).
+   - Ours: the breaking up stops one or two sizes too early. Each billow is a smooth pebble with an unbroken outline and nearly one tone, laid over the next like cut paper (`horizon` at the lower right, `giant` in its lower half, the tower at the right of `side`, `away` at the upper left, the dome of `mound`).
+   - Done when a billow 150 pixels wide at full size has a visibly crumbled outline, and one in shade can't be traced all the way round. The shade stays as calm as it is (rulings). To watch: flicker in flight.
+2. **Thin cloud** (nearly all frames).
+   - Real: one cloud has hard crowns and also torn, half transparent flanks, veils, loose scraps, dark shreds before lit cloud (`photo04`, `photo06` at the lower left, `photo10`, `golden26`, `golden43` at the left edge).
+   - Ours: cloud is either solid or absent, and nearly every edge equally closed; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved; the few scraps are solid chips (`mound`, right of the bird). `down` comes closest.
+   - Done when most frames have some cloud one can see through, and the edges of a single cloud differ plainly in softness.
+3. **Near cloud has no substance** (`past`, `under`, `mound` and `exit` at the right, `gap` at the left, `tower` in the middle, `low`, `skim`, `backlit`, `side`, `entry`).
+   - Real: the closer, the more there is to see: filaments, uneven density, depth through the edge.
+   - Ours: the closer, the emptier, a balloon with a blurred rim, less detailed than the middle distance, and the sense of size goes with it.
+   - Done when a near cloud that fills a third of the frame shows soft wisps and uneven density at several sizes, without looking hard. (Finer shreds near the camera were not missed on 2026-11-26, in the clouds of that day: rulings.)
+4. **Rims against the sun look drawn** (`sun`, `start`, `skim`, `seed3`, `backlit`, `entry`; least in `high2`).
+   - Real: the bright edge is thin, broken and knobbly, widens to a glow only where the cloud is thin, and goes through orange into shade (`golden15`, `golden52`).
+   - Ours: a cream band of nearly one width along a smooth outline, dropping quickly to flat mauve. The reviewer guesses that 1 and 2 would mend half of it: look again after them.
+5. **The sea is all of one kind** (`giant`, `horizon`, `far`, `down`; less sure than the others).
+   - Real: clusters, ridges, flat sheets, finely grained parts and dark gaps in one view (`golden02`, `golden22`, `photo10`).
+   - Ours: like round lumps, edge to edge out to the horizon, with hardly any flat part or opening, and in `horizon` lone stubby pillars along the skyline.
+6. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
+   bird is in cloud more often. `under` has creases that look like rock or cloth. The fog should
+   thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
+   camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)
+
+Not to be lost on the way: the large masses of light and dark, the shadows from cloud to cloud, the slate shade, gold going over to rose, the haze and shafts toward the sun, the irregular towers.
+
 **What is open in the grown clouds:**
 - **The start** is a wordless gradient until the towers and the sea in sight are grown: 14 s to the first picture on the laptop (1 loading, 10 growing, 2 baking and
   lighting; no more than 13 s of growing on any GPU, then the rest in flight). The close towers' fine ends, 2 s each and grown last, are the largest part.
   The clouds behind the bird follow over the first minute or two, in the stock's shapes till then.
-- **Edges** are all equally crisp; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved.
 - **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 385 for the light, about 70 for the sea's tiles, 60 for the trace's lit samples,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
-**The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real; towards golden hour, not towards the
-photographs). One step is left (the haze's shadows, the shade, the sky, the gold, and colour and exposure are done). Each step is to be plain to see, side by side, at a glance.
+**What is open in the light.** Its steps are done (the haze's shadows, the shade, the sky, the gold, colour and exposure) but for the light in cloud (6 above). It goes towards golden hour, not towards the photographs (the author, 2026-12-25). A step is to be plain to see, side by side, at a glance.
 Still open in the shade: near slabs without any form (`low`, `gap`, at the left); where the shade is smooth, a cloud's outline before
 another can look pasted on (`tower`, right of the bird); the near billows of `horizon` and the wall in `high2` are still finely knobbly for deep shade; against the sun the deepest shade is close to neutral, with hardly any form in it (`sun`, `start`, `climb`);
 from above, shaded sea is close to ash and wants a little of its blue back (`horizon`, `giant`), while cloud all in shade is still indigo (`under`, `belly` at the left).
-Still open in the sky: patches of the high cloud end in a smooth, rounded edge where real cirrus frays (`horizon` at the top, `belly`, `giant`, `climb`); its threads are too even in places (`gap`, `tower`); the veil's lower edge near the sun is nearly level (`high2`), and the haze there
+Still open in the sky: the veil's lower edge near the sun is nearly level (`high2`), and the haze there
 khaki where it lies over blue shade (`high2`, `climb` at the left).
 Still open in the gold: large sunlit faces sit at one pale cream, their billows faint (`tower`, `away`); near cloud in half light is a flat card, tan or flesh (`exit` and `mound` at the right, `low`); rims on near clouds are too even in width, with a hard inner edge (`gap`, `skim` at the left);
 single warm patches look lamp-lit (`low`). Bright rims flicker more than the dull ones did (the numbers: archive).
 Still open in the exposure: `side` has little sunlight to hold on to, and stays an even middle grey. The bird is cold and pale before warm cloud (`away`, `low`, `close`).
-
-1. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
-   bird is in cloud more often. The fog should
-   thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
-   camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)
 
 The rest:
 
@@ -113,6 +136,7 @@ Taste and scope, in force until the author says otherwise (those in CLAUDE.md ar
 - Shaded cloud shows less detail than sunlit cloud, always (2026-12-26): large, calm, dark masses. `golden03` is not that much in shade; the other seven of `reference/light/` are the guide for it.
 - GPU memory may be spent generously, scaled to the device (2026-12-01).
 - Not worth their cost or not missed: silver linings on far towers (2026-11-23), finer shreds near the camera (2026-11-26). No lower start (2026-11-26). Other seeds' starts don't matter (2026-11-24).
+  Nor (2026-12-26) the brushed look of the high cloud, and small faults the author doesn't see at full size: a dot pattern in lit patches of `side` (upper left), a square and a round hole and a straight edge in `giant`.
 
 ## Lessons
 
