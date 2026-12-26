@@ -20,7 +20,7 @@
 //              also render/setup.js), raw (each frame's own trace, upsampled without the history:
 //              what a frame alone gives), nobird (the world without the bird: the prototype's
 //              frames to set beside its path tracer's), tm (1: hue-preserving filmic, 0: ACES),
-//              con (1: contrast), haze (2.6e-5), exp (14: the base exposure), rays (0.18), veil (0.05:
+//              con (1.07: contrast), haze (2.6e-5), exp (14: the base exposure), rays (0.18), veil (0.03:
 //              the lens's veiling glare), bloom (0.09), bloomw (0.6: each coarser level's weight),
 //              bclamp (3000): render/frame.js
 //   benchmark  benchSeconds (8), benchWarmup (2): core/benchmark.js

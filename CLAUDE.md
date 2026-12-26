@@ -356,7 +356,7 @@ header; outside the test mode one the page can't read is a console warning, and 
 | `?allgrown` | with `?test`: every tower and tile of the sea the clipmaps' windows hold is grown before a frame, not only those in sight (the streaming check) |
 | `?nobird` | the world without the bird: the prototype's frames of the piece, set beside its path tracer's (`prototype/engine/capture.mjs`) |
 | `?sun=D` | the sun's height in degrees (default 7) |
-| `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
+| `?exp ?veil ?con ?haze ?bloom ?bloomw ?bclamp ?rays ?tm` | the base exposure (the meter lifts it where a frame is dull and lowers it where its sunlit faces are bright, or its middle is light: `shaders/exposure.wgsl`), the lens's veiling glare, contrast, haze density, bloom, sun rays, tone curve |
 | `?cpuprof` | with `?test`: `window.__gpu` sums the per-pass GPU times over the run (timestamp queries; `--profile`) |
 
 ## 8. Conventions

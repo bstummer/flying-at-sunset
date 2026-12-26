@@ -33,14 +33,16 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **Shade** (done 2026-12-26). Beside the mean light of a cell the grid keeps what of it comes in from the open, and from which side (`T.lightOpen`; `light-gather.wgsl`), and every billow takes that by the way
   it faces (`turned`, `chunks/lightgrid.wgsl`; the way: `facesAt`): tops lit by the sky, folds dark, gold on what faces sunlit cloud. `shaped` then sets the shade as a photographer would: darker, more contrast in
   the broad light, one quiet blue the darker it is; large, calm masses with little detail (the author, 2026-12-26), each big cloud with a light side and a dark one, far off with lighter, bluer hollows. The floor of 1.2 of the open sky's light, which had made all shade
-  one flat blue, is gone. The exposure lifts a frame of shade by 0.45 of the way in place of 0.7, and the paper bird is lit by the clouds round it too. Blind reviews took it over the old light in 14 views of 14, and
+  one flat blue, is gone. The paper bird is lit by the clouds round it too. Blind reviews took it over the old light in 14 views of 14, and
   its calmer second version over the first in 7 of 14, with 5 ties; what was tried on the way, and what lost: [archive/shade-2026-12-26.md](archive/shade-2026-12-26.md).
 - **Sky** (done 2026-12-26). Blue overhead, paling into a band of peach along the whole horizon, gold around the sun, some rose opposite it; no green (`skyview.wgsl`: more ozone, and the light an evening's haze adds). Where it is seen, not where it
   lights the clouds, it has a film's saturation (`SKY_SAT`, `taau.wgsl`). The high cloud is a thin veil whose threads follow a wind that turns, in two sheets of one texture (`highcloud.wgsl`), lit cream. How it was judged, and what lost: [archive/sky-2026-12-26.md](archive/sky-2026-12-26.md).
 - **Gold** (done 2026-12-26). Sunlit cloud has the colours a photograph of the hour gives it, by how bright the sun's share of its light is: rose where the last of it falls, orange in the hollows, gold on the faces, cream on the brightest
-  tops (`golden`, `chunks/lightgrid.wgsl`; per ray, `trace-sum.wgsl`). Its billows have plainer light and dark sides, with the sun behind the viewer too (`facing`), and against the sun the edges glow, as wide as they are thin (`RIM_GLOW`, `RIM_DEEP`). A frame of bright faces is
-  exposed darker (`GAIN_MIN`). What is bright counts as it is in the picture, so the ramp reads the exposure; dim cloud near by, which is mist, has little of it. It costs no time.
+  tops (`golden`, `chunks/lightgrid.wgsl`; per ray, `trace-sum.wgsl`). Its billows have plainer light and dark sides, with the sun behind the viewer too (`facing`), and against the sun the edges glow, as wide as they are thin (`RIM_GLOW`, `RIM_DEEP`). What is bright counts as it is in the picture, so the ramp reads the exposure; dim cloud near by, which is mist, has little of it. It costs no time.
   How it was judged, and what lost: [archive/gold-2026-12-26.md](archive/gold-2026-12-26.md).
+- **Colour and exposure** (done 2026-12-26). The shade is slate in place of lilac: quieter in colour wherever a little sunlight mixes into the sky's blue (`QUIET`, in `golden`). Half tones go through rose, and the brightest faces are less lemon. The exposure goes by two things: the
+  frame's brightest tenth, and its middle, which holds back a frame of half-lit cloud that has nothing dark in it (`GAIN_MID`, `exposure.wgsl`). The shade is deeper, the gold as bright as it was (`CON_AT`, `final.wgsl`; less glare, `VEIL`). Blind reviews took it over the light before in 17 of 18 views, and the final build's captures in 16 of 16; a first version
+  had lost 11 of 18. How it was judged, what lost, and a lab that tries colour and exposure on all the views in seconds, without the GPU: [archive/colour-2026-12-26.md](archive/colour-2026-12-26.md).
 - **Sharpness.** The clouds get few rays a frame (about 260,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
   frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
@@ -56,13 +58,12 @@ it would save a later session real work, in a line or two. Longer accounts go in
 - **Light: the golden hour of CLAUDE.md §1**, gold against a luminous blue and violet, as beautiful as it can be and still real. The path-traced clouds
   ([reference/renders/](reference/renders/README.md): the piece's own sun and sky) are a check on whether light falls as it really would, not a picture to aim for: only the two with the sun
   beside are well lit; with the sun behind they are flat (the cloud's lightness spans 23 to 30 from its darkest to its brightest twentieth, `away` and `mound` 42 and 36), against the light the shade is grey and murky. The photographs are no guide to it: they are
-  of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 27 to 44 in the piece's sunny views (`start`, `sun`, `away`,
+  of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 25 to 42 in the piece's sunny views (`start`, `sun`, `away`,
   `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind.
 - **Eight photographs of the golden hour** the author picked (2026-12-25; none has the perfect light, to the author): [reference/light/](reference/light/README.md), with what each is good for: `golden02` the sea from above, lit from the side, `golden03` the
   shade, `golden15` the air toward the sun, `golden52` the rims, `golden28` and `golden26` a lit tower, `golden43` its colours from top to foot, `golden22` the mood alone. They share strong light and dark, and shade that is
-  deep, varied and quiet in colour. Beside them (CIELAB, a patch each; exposures differ, so a rough guide) the piece's broad shade is still the lighter and the more
-  colourful, but no longer even: lightness 57 in `side`, 28 to 37 in `belly`, 30 in the near sea of `horizon` (65, 43 to 48 and 38 before) against 20 to 34 in five of them; its darkest and brightest twentieth 15, 16 to 24
-  and 17 apart (10, 8 to 15 and 11) against 14 to 39; its chroma 17, 23 to 25 and 18 (15, 23 to 26 and 21) against 4 to 15.
+  deep, varied and quiet in colour. Beside them (CIELAB, a patch each; exposures differ, so a rough guide) the piece's broad shade is as dark and nearly as quiet, but for `side` (still light) and `belly` (still blue): lightness 52 in `side`, 27 in `belly`
+  and in the near sea of `horizon`, against 20 to 34 in five of them; its darkest and brightest twentieth 15, 18 and 16 apart, against 14 to 39; its chroma 15, 23 and 10, against 4 to 15. (Before the colour step: 59, 30 and 30; 16, 25 and 16.)
 - **Colour is the session's to judge** (the author, 2026-12-25), by measurement and blind review; what the author is shown is to be plain in light and dark too.
 
 ## Next
@@ -76,17 +77,17 @@ it would save a later session real work, in a line or two. Longer accounts go in
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
 **The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real; towards golden hour, not towards the
-photographs). In this order (the haze's shadows, the shade, the sky and the gold are done). Each step is to be plain to see, side by side, at a glance.
-Still open in the shade, by the last reviews: the great mound of `side` is still lilac and bright; near slabs without any form (`low`, `gap`, at the left); where the shade is smooth, a cloud's outline before
-another can look pasted on (`tower`, right of the bird); the near billows of `horizon` and the wall in `high2` are still finely knobbly for deep shade; the pale bird against gold cloud (`away`).
-Still open in the sky: patches of the high cloud end in a smooth, rounded edge where real cirrus frays (`horizon` at the top, `belly`, `giant`, `climb`); its threads are too even in places (`gap`, `tower`); the veil's lower edge near the sun is nearly level and the haze there a little beige (`high2`).
+photographs). One step is left (the haze's shadows, the shade, the sky, the gold, and colour and exposure are done). Each step is to be plain to see, side by side, at a glance.
+Still open in the shade: near slabs without any form (`low`, `gap`, at the left); where the shade is smooth, a cloud's outline before
+another can look pasted on (`tower`, right of the bird); the near billows of `horizon` and the wall in `high2` are still finely knobbly for deep shade; against the sun the deepest shade is close to neutral, with hardly any form in it (`sun`, `start`, `climb`);
+from above, shaded sea is close to ash and wants a little of its blue back (`horizon`, `giant`), while cloud all in shade is still indigo (`under`, `belly` at the left).
+Still open in the sky: patches of the high cloud end in a smooth, rounded edge where real cirrus frays (`horizon` at the top, `belly`, `giant`, `climb`); its threads are too even in places (`gap`, `tower`); the veil's lower edge near the sun is nearly level (`high2`), and the haze there
+khaki where it lies over blue shade (`high2`, `climb` at the left).
+Still open in the gold: large sunlit faces sit at one pale cream, their billows faint (`tower`, `away`); near cloud in half light is a flat card, tan or flesh (`exit` and `mound` at the right, `low`); rims on near clouds are too even in width, with a hard inner edge (`gap`, `skim` at the left);
+single warm patches look lamp-lit (`low`). Bright rims flicker more than the dull ones did (the numbers: archive).
+Still open in the exposure: `side` has little sunlight to hold on to, and stays an even middle grey. The bird is cold and pale before warm cloud (`away`, `low`, `close`).
 
-Still open in the gold: the brightest faces are lemon more than amber, close to white (`tower`, `close`, `away`); folds and half tones pass through mustard and brown on their way into the shade, where a photograph's go through rose (`close`, `away`, `mound`: all three blind reviews
-named it); rims on near clouds are too even in width, with a hard inner edge (`gap`, `skim` at the left); single warm patches look lamp-lit (`side`, `low`). Bright rims flicker more than the dull ones did (the numbers: archive).
-
-1. **Colour and exposure**, tuned now that those are in, by a blind review: gold against blue and violet, blacks a little deeper, never navy or brown.
-   The reviewers of the sky kept naming the clouds' shade: one flat violet over large areas (`belly`, `side`, `tower`), where the photographs' is greyer and varies more; the lens's glare greys what is dark (`VEIL`).
-2. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
+1. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
    bird is in cloud more often. The fog should
    thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
    camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)
@@ -120,7 +121,7 @@ About checking the work only; how to build it is open.
 - Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), shape and sharpness beside a photograph: at 960×540
   the blur, the missing small billows and what trails in flight don't show.
 - A session's eye for its own variants has lost to blind reviewers nearly every time: neutral letters, one change a set, the last best as an
-  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/light/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement.
+  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/light/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement. Write the prompt carefully.
 - The test mode grows every cloud first, empties the queue each frame and holds the clouds' scale still: what comes late, and what flickers as the
   scale moves, shows on a normal page alone.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit code, so a failure can be read without running it again (the author, 2026-12-04).

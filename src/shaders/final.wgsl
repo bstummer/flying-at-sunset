@@ -4,7 +4,7 @@
 
 // The final image: bloom and sun rays added, the lens's veiling glare (the frame's mean light,
 // bExpo.mean), the exposure (bExpo, shaders/exposure.wgsl) and contrast, the tone curve (tm 1: filmic,
-// hue-preserving through the mid-tones, only the brightest faces rolling off toward cream as on
+// hue-preserving, only the brightest faces rolling off a little toward cream as on
 // film, with a golden-hour split tone; 0: ACES), vignette, sRGB and grain, its rows turned
 // top-down for the canvas; view 1..5 shows what goes into it
 
@@ -19,6 +19,11 @@ fn aces(c0: vec3f) -> vec3f {
   return saturate(c);
 }
 fn toSRGB(c: vec3f) -> vec3f { return mix(c * 12.92, 1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, step(vec3f(0.0031308), c)); }
+const CON_AT = 0.4;    // the light the contrast turns about: that of sunlit cloud
+const CREAM = 0.45;    // how much of the per-channel curve in the highlights (at 0.6 the brightest faces were lemon)
+// the split tone, of what is dark and of what is bright
+const COOL = vec3f(0.925, 0.973, 1.105);
+const WARM = vec3f(1.05, 0.99, 0.9);
 @fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   // the canvas's rows run top-down: count them from the bottom, as every texture is laid out
   let frag = vec2f(pos.x, u.res.y - pos.y);
@@ -47,9 +52,9 @@ fn toSRGB(c: vec3f) -> vec3f { return mix(c * 12.92, 1.055 * pow(c, vec3f(1.0 / 
   c += textureSampleLevel(tRays, sLin, uv, 0.0).rgb * u.rayCol;
   c += bExpo.mean.rgb * u.veil;   // the lens's veiling glare
   c *= exposure;
-  // gentle contrast around middle grey (pre-curve)
+  // gentle contrast (pre-curve), it deepens the shade and leaves the gold as bright as it is
   let lc = max(luma(c), 1e-6);
-  c *= pow(lc / 0.18, u.contrast - 1.0);
+  c *= pow(lc / CON_AT, u.contrast - 1.0);
   if (u.tm == 0) {
     let l = luma(c);
     c = mix(c, c * vec3f(0.95, 0.985, 1.07), 0.35 * (1.0 - saturate(l * 2.0)));
@@ -65,10 +70,10 @@ fn toSRGB(c: vec3f) -> vec3f { return mix(c * 12.92, 1.055 * pow(c, vec3f(1.0 / 
     // keep saturated highlights in gamut by desaturating toward luminance as needed
     let mx = max(hp.r, max(hp.g, hp.b));
     if (mx > 1.0) { hp = mix(vec3f(lt), hp, (1.0 - lt) / max(mx - lt, 1e-4)); }
-    c = mix(hp, a, mix(0.05, 0.6, smoothstep(0.7, 1.0, lt)));
+    c = mix(hp, a, mix(0.05, CREAM, smoothstep(0.7, 1.0, lt)));
     // golden hour split tone: warm highlights, cool violet shadows
     let t = saturate(lt * 1.4);
-    c *= mix(vec3f(0.95, 0.96, 1.07), vec3f(1.05, 0.99, 0.9), t);
+    c *= mix(COOL, WARM, t);
     c = saturate(c);
   }
   // vignette

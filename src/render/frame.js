@@ -227,13 +227,13 @@ export function captureNext(fn) { capture = fn; }
 
 // The look, each tunable with its URL parameter for trying values (core/params.js)
 const EXPOSURE = params.exp ?? 14.0;
-const TONEMAP = params.tm ?? 1, CONTRAST = params.con ?? 1.0;
+const TONEMAP = params.tm ?? 1, CONTRAST = params.con ?? 1.07;
 const VIEW = params.view ?? 0, DBG_MODE = params.dbg ?? 0;   // what goes into the final image (1..5), the cloud debug views (1..7)
 const RAW = params.raw;        // each frame's own trace, upsampled without the history: what the trace alone gives a frame
 const NO_BIRD = params.nobird; // the world without the bird (the prototype's frames, set beside its path tracer's)
 const HAZE_K = params.haze ?? 2.6e-5;
 const RAYS_K = params.rays ?? 0.18;
-const VEIL = params.veil ?? 0.05;   // the lens's veiling glare: the share of the frame's mean light spread over all of it
+const VEIL = params.veil ?? 0.03;   // the lens's veiling glare: the share of the frame's mean light spread over all of it
 const BLOOM_UP_W = params.bloomw ?? 0.6;                              // weight of each coarser bloom level
 const BLOOM_NORM = (1 - Math.pow(BLOOM_UP_W, 7)) / (1 - BLOOM_UP_W); // total weight of the 7-level chain
 const BLOOM_MIX = params.bloom ?? 0.09;
