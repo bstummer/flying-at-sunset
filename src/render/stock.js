@@ -39,6 +39,8 @@ export const stockReady = () => KINDS.towers.ids.length > 0 && !KINDS.sea.left.s
 // picture: one more later would change every tower that took a shape at once)
 let used = false;
 export function stockUsed() { if (!used) { used = true; KINDS.towers.left.clear(); } }
+// whether no more towers' shapes will join it
+export const stockWhole = () => KINDS.towers.ids.length > 0 && !KINDS.towers.left.size;
 // a shape grown: into its layer (o: a tower's order)
 export function stock(kind, id, s, o) {
   if (!stockWants(kind, id)) return;

@@ -20,7 +20,8 @@ const FINE = 15;                // the coarse steps a near tile's fine end takes
 const ASKED = params.allgrown ? 16 : 3;   // maps asked for at a time (the worker has blocks to fill too)
 const tiles = new Map();        // by id: { id, i, j, x, z: its ground's middle, req, map, y0, far, near }
 let at = null, here = [0, 0], ahead = [0, -1], onGrown = () => {};
-export const seaStats = { far: 0, near: 0, late: 0 };
+export const seaStats = { asked: 0, far: 0, near: 0, late: 0 };   // (asked: how often it looked which are around)
+export const seaTiles = () => tiles.values();
 // fn(tile, stage): called as a tile is grown
 export function setOnSea(fn) { onGrown = fn; }
 
@@ -42,7 +43,7 @@ export function keepSea(x, z, yaw) {
   if (params.nogrid) return;
   here = [x, z]; ahead = [Math.sin(yaw), -Math.cos(yaw)];
   if (!at || Math.hypot(x - at[0], z - at[1]) > AGAIN) {
-    at = [x, z];
+    at = [x, z]; seaStats.asked++;
     const c = seaIndex;
     for (let j = c(z - FAR); j <= c(z + FAR); j++) for (let i = c(x - FAR); i <= c(x + FAR); i++) {
       const t = tileAt(i, j); if (!tiles.has(t.id) && dist(t) < FAR) tiles.set(t.id, t);

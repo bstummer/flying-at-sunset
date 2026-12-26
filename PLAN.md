@@ -119,9 +119,8 @@ About checking the work only; how to build it is open.
 
 ## Known issues
 
-- **Captures depend on a busy computer**: while the page waits for the world's worker, the GPU grows the towers it knows of already, those the frame doesn't wait for too
-  (`growAll`, `main.js`; `wanted`, `towers.js`). With the worker's answers 1.5 s late 38 towers were grown, not 13, and far clouds stood in other shapes. Until that is mended:
-  run nothing beside a capture that is compared, and take a difference in broad patches for this first (`screenshots/session-tools/same.mjs`, `late=1500`).
+- **Captures of `down` and `high2` don't quite repeat**: up to some 600 of 2 million values a level off from one run to the next, on the same build (also before 2026-12-26, when
+  what hung on a busy computer was mended: the `reproducible` check holds the start to it with a late worker). Why isn't known.
 - **Handovers between levels**: at 14.4–15.6 km the coarser level's towers are fatter. At 41–43.5 km a tower goes over from the shape it took from the stock to
   its own, as the bird comes nearer (some 30 s of flight): as high and about as broad, but other turrets.
 - **Shadows**: near the camera the sun map is a texel (64 m) coarse. A cloud 1.0–1.4 km toward the sun shades harder than a nearer one (`LIGHT_NEAR`). Past about 8 km its fine level ends, and a tower's lobes cast no sharp shadows on each other.

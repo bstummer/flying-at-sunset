@@ -25,6 +25,7 @@ const none = device.createBuffer({ size: NONE.byteLength, usage: GPUBufferUsage.
 device.queue.writeBuffer(none, 0, NONE);
 // samples a ray, in the band that had the most (the last count, or what is left of a higher one: it comes back a few frames late), and the last frame's bands
 export const litStats = { perRay: UNKNOWN, bands: 0 };
+export const forgetLit = () => { litStats.perRay = UNKNOWN; };   // (tests: render/frame.js, firstFrameAgain)
 
 // ray: the uniforms and resources of its passes (render/frame.js)
 export function traceClouds(ray) {

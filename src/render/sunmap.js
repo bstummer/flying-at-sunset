@@ -45,6 +45,9 @@ const SLAB = SM_GRIDS[0].slab;
 const stage = buffer(SM_ROW * 4 * SLAB * SM_GRIDS[0].nv);
 const tails = buffer(SLAB * rays(SM_GRIDS[0]) * SM_PIECES * 8), segs = buffer(SLAB * rays(SM_GRIDS[0]) * SM_NW * 8);
 
+// (tests: neither baked: main.js, again)
+export function forgetSunMap() { for (const W of SUNMAPS) Object.assign(W, newWindow(W.G), { stale: false }); }
+
 // one slab of level k: the march past the window in pieces, the stretches, the scan along each ray
 function bakeSlab(k, O, common) {
   const W = SUNMAPS[k];

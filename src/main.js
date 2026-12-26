@@ -17,25 +17,25 @@ import { device, gpuBytes, gpuState, keptFailed, pipelinesReady, flush, readBuff
 import { cloudTopAt, seaTopAt, towersNear } from './world/queries.js';
 import { growReady, growStats } from './render/grow.js';   // (before the rest of the shaders: the start grows clouds while those compile)
 import { generateStatic, P, T } from './render/setup.js';
-import { LEVELS, morph, shiftWorld, TSVL, worldStats } from './render/stream.js';
-import { growTowers, keepTowers, towersOut, towerStats } from './render/towers.js';
+import { forgetWorld, LEVELS, morph, shiftWorld, TSVL, worldStats } from './render/stream.js';
+import { dropGrownSince, growTowers, keepTowers, towersOut, towerStats } from './render/towers.js';
 import { seaLacks, seaStats } from './render/seatiles.js';
 import { stockReady, stockStats } from './render/stock.js';
 import { morphStats } from './render/morph.js';
 import { litStats } from './render/trace.js';
-import { SUNMAPS } from './render/sunmap.js';
-import { LIGHT, LIGHT_BAKES, lightJob } from './render/lightgrid.js';
+import { forgetSunMap, SUNMAPS } from './render/sunmap.js';
+import { forgetLight, LIGHT, LIGHT_BAKES, lightJob } from './render/lightgrid.js';
 import { R, resize, screenAspect } from './render/targets.js';
 import { inCloud, probeBusy, probeData, updateInCloud } from './render/probe.js';
 import { PROBE_AT } from './shaders/probe.js';
 import { bird_, newBird, updateFlight } from './flight/flight.js';
-import { input, updateInput } from './core/input.js';
+import { input, levelInput, updateInput } from './core/input.js';
 import { cam, startYaw, updateCamera } from './flight/camera.js';
 import { placeBird } from './flight/presets.js';
-import { frame, render } from './render/frame.js';
+import { firstFrameAgain, frame, render } from './render/frame.js';
 import { adaptResolution, DR, settling } from './render/resolution.js';
 import { updateBenchmark } from './core/benchmark.js';
-import { afterFrame, beforeFrame } from './core/capture.js';
+import { afterFrame, beforeFrame, runAgain } from './core/capture.js';
 import { updateReadout } from './core/readout.js';
 
 for (const why of params.errors) refuse(why);
@@ -46,10 +46,9 @@ hintEl.innerHTML = COARSE ? 'Touch and drag to steer<small>dive to gather speed 
 let hintAt = -1, hintHidden = false;   // hintAt: when the hint came in
 
 let last = -1, clock = 0;
-const FIXED_DT = params.dt ?? 0.0166;   // (the test mode's time step)
-let startWall = -1, stopped = false;   // startWall: when the canvas faded in (the hint's clock)
+let startWall = -1, stopped = false, looping = true;   // startWall: when the canvas faded in (the hint's clock)
 function loop(now) {
-  if (stopped || window.__done) return;
+  if (stopped || window.__done) { looping = false; return; }
   try { frameStep(now); }
   catch (e) {
     stopped = window.__done = true;
@@ -95,7 +94,7 @@ function frameStep(now) {
     let dt = last < 0 ? 1 / 60 : Math.min(t - last, 0.1);
     dtMs = last < 0 ? 1000 / 60 : (t - last) * 1000;   // (last < 0: the first frame, or the first after the tab was hidden)
     last = t;
-    if (TEST) dt = FIXED_DT;
+    if (TEST) dt = params.dt ?? 0.0166;
     clock += dt;
     dtStep = dt;
     if (!resize()) return;   // GPU memory ran out: retrying smaller next frame
@@ -112,6 +111,7 @@ function frameStep(now) {
   }
   if (TEST) beforeFrame();
   render(clock, dtStep);
+  if (TEST && !askedFirst) { askedFirst = asked(); grownFirst = growStats.jobs; }
   if (frame === 1) { baking = true; device.queue.onSubmittedWorkDone().then(() => { baking = false; }); }
   // (the canvas fades in once the history has averaged its first 8 frames: before, the clouds'
   // outlines are still jagged, and once their resolution is one this GPU keeps up with)
@@ -130,6 +130,23 @@ function frameStep(now) {
   window.__frame = frame;
   if (TEST && afterFrame(clock)) stopped = true;
 }
+
+// The test mode's window.__again (core/capture.js): the bird at its start again, among the clouds the page's first frame waited for. They
+// alone are kept, as grown (most of a page's time): those grown in flight go, to be grown when the bird comes to them again, and all that is
+// baked from them is baked again before the first frame, as on a new page. Not once the bird has flown so far that others were asked for.
+let grownFirst = 0, askedFirst = '';
+const asked = () => [towerStats.asked, seaStats.asked, patchStats.asked].join();
+function again(run) {
+  if (asked() !== askedFirst) return false;
+  runAgain(run);
+  birdAtStart(); levelInput();
+  dropGrownSince(grownFirst); forgetWorld(); forgetSunMap(); forgetLight(); firstFrameAgain();
+  poses.length = 0;
+  last = -1; clock = 0; stopped = false;
+  if (!looping) { looping = true; requestAnimationFrame(loop); }
+  return true;
+}
+if (TEST) window.__again = again;
 
 // GPU reset (driver update, sleep): rebuild everything by reloading, once a GPU is there again. Only if the picture had
 // been there for a while: a GPU lost over the start's heavy work would be lost over it again after every reload, for good.
@@ -193,8 +210,11 @@ addEventListener('unhandledrejection', e => {
 
 const start = await started;
 if (start.pose?.refused) refuse(start.pose.refused);
-Object.assign(bird_, newBird(start.sea0, startYaw(screenAspect())));
-placeBird(bird_, start.pose?.refused ? null : start.pose, params.pose);
+function birdAtStart() {
+  Object.assign(bird_, newBird(start.sea0, startYaw(screenAspect())));
+  placeBird(bird_, start.pose?.refused ? null : start.pose, params.pose);
+}
+birdAtStart();
 // (the towers in sight grow meanwhile, on a GPU that has nothing else to do, from when the shaders for it are there: the trace's take a second longer)
 const grown = (async () => { while (!growReady() || !P.stockIn.pipe) await sleep(5); await growAll(); })();
 try { await pipelinesReady(); } catch (e) { fail('Shader error — ' + e.message); throw e; }

@@ -9,8 +9,8 @@
 // Capture: each view of tools/views.js in the page's test mode, two at a time, into
 // screenshots/<label>/ (a reused label replaces its capture): <view>.png, contact-sheet.png,
 // info.json, and the view's measurements in <view>/ (tools/measure.js: its render runs on for the
-// motion strip, once more held still for the shimmer, and once more with other jitter for the
-// grain; --no-measurements leaves them out).
+// motion strip, then the same page renders its start again held still for the shimmer, and with other
+// jitter for the grain; --no-measurements leaves them out).
 // Refuses a build older than its sources (npm run shot builds first). --profile adds ?cpuprof's
 // per-pass GPU times; --checks then runs tools/checks.js into <label>/checks/ (npm run verify).
 // Exits non-zero on any problem a view or check reports (tools/browser.js).
@@ -64,20 +64,19 @@ async function capture(args) {
       };
       // (whatever goes wrong with one view, the others and the sheet still get done)
       try {
-        // With measurements the flight goes on after the still, which is the first frame handed over.
-        const frames = () => window.__frames;
-        const r = await testRender(browser, plan.measure ? { ...params, ...motionParams() } : params, { read: plan.measure ? frames : undefined });
+        // With measurements the flight goes on after the still, which is the first frame handed over; then the same page
+        // renders the start again, held still, and with other jitter (its clouds, most of the time a render takes, grown once).
+        const r = await testRender(browser, plan.measure ? { ...params, ...motionParams() } : params, plan.measure ? {
+          read: () => window.__frames,
+          again: [{ what: 'frames held still', params: shimmerParams() }, { what: 'other jitter', params: grainParams() }],
+        } : {});
         const file = `${view.name}.png`;
         if (r.png) writeFileSync(join(outDir, file), r.png);
         Object.assign(result, { file: r.png ? file : null, ms: r.ms, frame: r.frame, gpu: plan.profile ? r.gpu : null, problems: r.problems, consoleWarnings: r.warnings });
         if (plan.measure && r.png) {
-          const held = await testRender(browser, { ...params, ...shimmerParams() }, { read: frames });
-          result.problems.push(...held.problems.map((p) => ({ ...p, kind: `${p.kind}, frames held still` })));
-          result.consoleWarnings.push(...held.warnings);
-          const other = await testRender(browser, { ...params, ...grainParams() }, { read: frames });
-          result.problems.push(...other.problems.map((p) => ({ ...p, kind: `${p.kind}, other jitter` })));
-          result.consoleWarnings.push(...other.warnings);
-          if (held.read && r.read && other.read) {
+          const [held, other] = r.runs;
+          result.pages = 1 + r.runs.filter((run) => run?.fresh).length;
+          if (held?.read && r.read && other?.read) {
             const m = measureView({
               motion: r.read.map(decodeDataUrl), still: held.read.map(decodeDataUrl), grain: other.read.map(decodeDataUrl),
               crops: view.crops, limits: view.limits, dir: join(outDir, view.name),
@@ -152,6 +151,7 @@ function report(r) {
   console.log(`  ${r.problems.length ? 'FAIL' : 'ok  '} ${r.view.padEnd(9)} ${String((r.ms / 1000).toFixed(1)).padStart(6)} s${numbers}${gpu}`);
   for (const p of r.problems) console.log(indent(`[${p.kind}] ${p.text}`, 7));
   for (const w of r.warnings) console.log(indent(`WARN ${describeWarning(w)}`, 7));
+  if (r.pages > 1) console.log(indent(`${r.pages} pages: the bird flew too far for one to render its start again`, 7));
   if (r.consoleWarnings.length) console.log(indent(`${r.consoleWarnings.length} console warning(s); first: ${r.consoleWarnings[0]}`, 7));
 }
 

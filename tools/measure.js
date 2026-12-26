@@ -51,7 +51,7 @@ export const LIMITS = { bandedPercent: 1, shimmerPercent: 0.5 };
 // The URL parameters that make the page hand over what the measurements need: the frames of the
 // motion strip from the still on (the first is the still itself), and the frames held still.
 export const motionParams = () => ({ keep: String(MEASURE.motion.frames), every: String(MEASURE.motion.every) });
-export const shimmerParams = () => ({ freeze: '', dt: '0', keep: String(MEASURE.shimmer.frames) });
+export const shimmerParams = () => ({ freeze: '', dt: '0', keep: String(MEASURE.shimmer.frames), every: '1' });
 // (and the strip again, the jitter sequences started elsewhere)
 export const grainParams = () => ({ ...motionParams(), jit: String(MEASURE.grain.jit) });
 

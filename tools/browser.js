@@ -242,40 +242,71 @@ export function isSameFile(url, fileUrl, platform = process.platform) {
 // params: URL parameters besides `test` (w, h, frames, scale, preset, pose, seed, ...).
 // `read`: a function run in the page once it is done, whose result comes back as `read`.
 // Never throws for what the page does: a crash, a hang, a lost device or no image is a problem.
-// Returns { png (Buffer, or null), ms, frame, gpu (?cpuprof's per-pass ms, or null), read, problems, warnings }.
-// html: another build of the page (tools/cost.js).
-export async function testRender(browser, params, { timeoutMs = 900_000, viewport, read, html = BUILT_HTML } = {}) {
+// Returns { png (Buffer, or null), ms, frame, gpu (?cpuprof's per-pass ms, or null), read, runs, problems, warnings }.
+// again: more runs from the same start, [{ what (for a problem's kind), params (a run's: window.__again, src/core/capture.js) }]:
+// runs, for each { png, read, fresh }, or null where it gave none. The page renders them among the clouds it has grown (most of a render's
+// time), byte for byte as a page of their own would; where the bird has flown too far for that they get one (fresh: whether it had).
+// ms, frame and gpu are the first run's.
+// init: a function run in the page before its own scripts; html: another build of the page (tools/cost.js).
+export async function testRender(browser, params, { timeoutMs = 900_000, viewport, read, again = [], init, html = BUILT_HTML } = {}) {
   const w = Number(params.w ?? 960), h = Number(params.h ?? 540);
   const context = await browser.newContext({ viewport: viewport ?? { width: w, height: h }, deviceScaleFactor: 1 });
   const page = await context.newPage();
   const { problems, warnings, gpuErrors } = await watchPage(page, html);
+  if (init) await page.addInitScript(init);
   const started = Date.now();
   const dog = watchdog(context, timeoutMs);
   let crashed = false;
   page.once('crash', () => { crashed = true; });
-  let state = {};
-  let extra;
-  try {
-    await page.goto(pageUrl({ test: '', ...params }, html));
+  // what the run that is on hands over, once it is done
+  const result = async () => {
     await until(page, () => window.__done || window.__error);
-    state = await page.evaluate(() => ({
+    const state = await page.evaluate(() => ({
       error: window.__error ?? null,
       frame: window.__frame ?? null,
       png: window.__png ?? null,
       gpu: window.__gpu ? Object.fromEntries(Object.entries(window.__gpu).map(([k, v]) => [k, Number(v.toFixed(2))])) : null,
     }));
     if (state.error) problems.push({ kind: 'page note', text: state.error });
-    extra = read ? await page.evaluate(read) : undefined;
+    const extra = read ? await page.evaluate(read) : undefined;
     await gpuErrors();
+    const png = state.png ? Buffer.from(state.png.slice(state.png.indexOf(',') + 1), 'base64') : null;
+    if (!png && !problems.length) problems.push({ kind: 'no image', text: 'the page was done without handing over an image' });
+    return { png, frame: state.frame, gpu: state.gpu, read: extra };
+  };
+  let first = {}, ms = null;
+  const runs = again.map(() => null), changed = [];
+  const stopped = (err) => problems.push(whyStopped(err, { crashed, fired: dog.fired, timeoutMs }));
+  try {
+    await page.goto(pageUrl({ test: '', ...params }, html));
+    first = await result();
+    ms = Date.now() - started;
+    for (const [k, { what, params: run }] of again.entries()) {
+      if (problems.length) break;
+      try {
+        if (!await page.evaluate((q) => window.__again(q), new URLSearchParams(run).toString())) { changed.push(k); continue; }
+        const { png, read: got } = await result();
+        runs[k] = { png, read: got, fresh: false };
+      } catch (err) {
+        stopped(err);
+      }
+      for (const p of problems) p.kind += `, ${what}`;
+    }
   } catch (err) {
-    problems.push(whyStopped(err, { crashed, fired: dog.fired, timeoutMs }));
+    stopped(err);
   } finally {
     dog.stop();
     await context.close().catch(() => {});
   }
-  const png = state.png ? Buffer.from(state.png.slice(state.png.indexOf(',') + 1), 'base64') : null;
-  if (!png && !problems.length) problems.push({ kind: 'no image', text: 'the page was done without handing over an image' });
-  return { png, ms: Date.now() - started, frame: state.frame ?? null, gpu: state.gpu ?? null, read: extra, problems, warnings };
+  // (after the page is closed: the GPU holds two of them, not three)
+  for (const k of changed) {
+    if (problems.length) break;
+    const r = await testRender(browser, { ...params, ...again[k].params }, { timeoutMs, viewport, read, init, html });
+    problems.push(...r.problems.map((p) => ({ ...p, kind: `${p.kind}, ${again[k].what}` })));
+    warnings.push(...r.warnings);
+    if (r.png) runs[k] = { png: r.png, read: r.read, fresh: true };
+  }
+  return { png: first.png ?? null, ms: ms ?? Date.now() - started, frame: first.frame ?? null, gpu: first.gpu ?? null, read: first.read, runs, problems, warnings };
 }
 
 // Runs async jobs with at most `n` at a time, in order of the list; resolves to their results.

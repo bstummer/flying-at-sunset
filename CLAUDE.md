@@ -105,7 +105,7 @@ What the author keeps coming back to (what the result should be; how to get ther
 | `npm run build` | `dist/index.html`. Fails on any other output, or a module from outside `src/`. |
 | `npm run check` | `tools/check-build.js`: one self-contained file within the size budget, and the `src/` lint. |
 | `npm run shot -- [args]` | Builds, then `tools/screenshot.js`: a PNG per view of `tools/views.js`, `contact-sheet.png` and `info.json` in `screenshots/<label>/`, and per view its measurements in `<label>/<view>/` (`tools/measure.js`): `banding.png` and the share of the frame in visible bands, zoomed `crop-*.png`, `shimmer.png` and the share that flickers while nothing moves, `grain.png` and the share where the flight (the motion strip's frames) differs from itself rendered with other jitter (the grain the history can't average in motion, over the frame and each crop), `motion.png` (the flight on from the still, a strip of frames) and the share of pixels that change along it; the still's tone (the share under luma 96 and over 200, the colour of its darkest third and its brightest tenth) and each crop's texture (its contrast octave by octave). Measurements past their limits warn (the tone, the texture and the motion have none yet: they guard, from rows the author has approved). Fails on any console, page or WebGPU error, network request or timeout. |
-| `npm run verify` | test + build + check + shot with `--checks` (`tools/checks.js`: streaming, the domes kept ahead of the bird at top speed, the world's bakes never standing still, turning around while the clouds behind it are still growing, flight, steering, captures that repeat byte for byte, running out of GPU memory, the baked volumes, the light grid, low flight over soft tops in a large window, pointer and keys, errors the tools must hear, what a visitor sees, the benchmark). Args after `--` go to the capture (`npm run verify -- --size 640x360`). On the NVIDIA laptop the views take ~13 min, the checks some minutes more. **The definition-of-done command.** |
+| `npm run verify` | test + build + check + shot with `--checks` (`tools/checks.js`: streaming, the domes kept ahead of the bird at top speed, the world's bakes never standing still, turning around while the clouds behind it are still growing, flight, steering, captures that repeat byte for byte, running out of GPU memory, the baked volumes, the light grid, low flight over soft tops in a large window, pointer and keys, errors the tools must hear, what a visitor sees, the benchmark). Args after `--` go to the capture (`npm run verify -- --size 640x360`). On the NVIDIA laptop the views take ~12 min (a page a view, its clouds grown once: §7), the checks ~16 more, one at a time (`node tools/checks.js <name>`: two don't always fit its 6 GB). **The definition-of-done command.** |
 | `npm run verify:ci` | What CI runs, without a GPU: test + build + check, then the `start` view alone on SwiftShader (320×180, 8 frames, no measurements) without the light grid (`?nogrid`, §7): the page starts, every shader compiles, a frame is drawn, no error or network request. Not the light, the other views or the checks: those are `npm run verify`'s. ~4 min on 4 threads (`node tools/linux.js npm run verify:ci` on Windows and macOS). |
 | `node tools/screenshot.js --compare A B [--views a,b]` | Before/after sheet `screenshots/compare/A_vs_B.png` with a diff column, per view how many pixels differ and how the measurements changed, and for each view that changed `compare/A_vs_B/<view>.png`: A, B and the diff at full size, then the view's crops zoomed. |
 | `node tools/checks.js [names]` | The behaviour checks alone (`streaming top-speed bakes turn-around flight steering reproducible out-of-memory volumes light soft-tops pointer-and-keys errors player benchmark`), writing into `screenshots/checks/`. |
@@ -172,7 +172,8 @@ For every change that can affect pixels:
    couldn't check and leave it to the user.
 
 - Captures are deterministic (the test mode, §7): the same args on the same backend give byte-identical
-  PNGs, so any difference is real, and a refactor must show "identical" on every view. An older
+  PNGs, so any difference is real, and a refactor must show "identical" on every view (but `down` and `high2`: a
+  few hundred values a level off from one run to the next, on the same build). An older
   commit's look comes back the same way: build it in a git worktree and capture it with the same args.
 - Compare only captures from the **same backend** (WebGPU adapter and Chromium build): a GPU and
   SwiftShader differ everywhere, and on Windows so do DXC and FXC (the tools' compiler before
@@ -322,6 +323,11 @@ The tools rely on these; keep them, or change the tools with them.
   other noise). `&keep=K&every=S`: hand over K frames, S frames apart, from the `frames`th on, in
   `window.__frames` (the first is `__png`, the same as without them); with `&freeze&dt=0` nothing
   moves but the clouds' jitter (the shimmer measurement).
+  `window.__again(run)`, once `__done`: the page renders its start again with other parameters of a run (a query of `dt`,
+  `freeze`, `frames`, `keep`, `every`, `jit`; those it doesn't name as in the URL), byte for byte what a new page gives: it
+  keeps the clouds it grew before its first frame, four fifths of a render's time, and bakes everything else again. So
+  state that a frame leaves for the next, wherever it lives, is put back in `main.js`'s `again` (the `reproducible` check
+  compares the two). It returns false where the bird has flown too far for that: `testRender`'s `again` (`tools/browser.js`) then takes a new page.
 - `?bench` (not with `?test`): the benchmark; `&benchSeconds` and `&benchWarmup` per leg (default 8
   and 2). `window.__BENCH__` = `{ done, summary, legs }` once it ends; `#bench` holds the summary.
 - Globals: `window.__done`, `__error` (also shown in `#note`), `__frame`, `__png`, `__frames`, `__gpu` (with

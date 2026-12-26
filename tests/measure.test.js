@@ -48,7 +48,7 @@ test('the tone, the texture and the motion print and compare too', () => {
 
 test('the page hands over the frames the measurements need: the strip from the still on, and frames held still', () => {
   assert.deepEqual(motionParams(), { keep: String(MEASURE.motion.frames), every: String(MEASURE.motion.every) });
-  assert.deepEqual(shimmerParams(), { freeze: '', dt: '0', keep: String(MEASURE.shimmer.frames) });
+  assert.deepEqual(shimmerParams(), { freeze: '', dt: '0', keep: String(MEASURE.shimmer.frames), every: '1' }, 'each frame after the last, whatever run the page had before');
   assert.deepEqual(grainParams(), { ...motionParams(), jit: String(MEASURE.grain.jit) }, 'the strip again, its jitter started elsewhere');
 });
 

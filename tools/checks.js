@@ -1009,17 +1009,47 @@ async function checkSoftTops(browser, { fail, note, problems }) {
 // ---------------------------------------------------------------- captures, the benchmark, errors
 
 // What the compares and the measurements rely on (tools/screenshot.js): the same capture twice
-// is the same image, and the still of a capture that hands over more frames (?keep, ?every) is
-// the still of one that doesn't.
+// is the same image, the still of a capture that hands over more frames (?keep, ?every) is
+// the still of one that doesn't, however late the world's worker answers, and a page that renders its start again
+// (window.__again), held still, with other jitter and as before, hands over the frames a new page does. The start: a
+// tower comes near enough on that way to be grown finer, which a page starting again must take back.
+const pngOf = (dataUrl) => Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+// in the page: from the far towers' list (the third of towers) on, every answer of the worker 1.5 s late, in order. The clouds grown
+// meanwhile are others then, and so is what there is to lend to those not grown yet
+const lateWorker = () => {
+  const d = Object.getOwnPropertyDescriptor(Worker.prototype, 'onmessage');
+  let lists = 0;
+  Object.defineProperty(Worker.prototype, 'onmessage', { configurable: true, get: d.get, set(fn) {
+    d.set.call(this, (e) => {
+      if (e.data.towers && !e.data.ground) lists++;
+      if (lists >= 3) setTimeout(() => fn(e), 1500); else fn(e);
+    });
+  } });
+};
 async function checkReproducible(browser, { fail, note, problems }) {
-  const params = { w: '320', h: '180', frames: '8', preset: 'tower' };
-  const renders = await Promise.all([params, params, { ...params, keep: '3', every: '2' }].map((p) => testRender(browser, p)));
-  for (const r of renders) problems.push(...r.problems);
-  if (renders.some((r) => !r.png)) return fail('a render gave no image');
-  const [a, b, kept] = renders.map((r) => r.png);
-  if (!a.equals(b)) fail(`two captures of the same view differ: mean ${difference(decodePng(a), decodePng(b)).mean.toFixed(3)} levels`);
-  if (!a.equals(kept)) fail(`handing over more frames changed the still: mean ${difference(decodePng(a), decodePng(kept)).mean.toFixed(3)} levels`);
-  note('the tower view, 3 times: identical');
+  const params = { w: '320', h: '180', frames: '8' }, strip = { keep: '3', every: '50' }, jittered = { ...strip, jit: '8' }, held = { keep: '2', every: '1', freeze: '', dt: '0' };
+  const read = () => ({ frames: window.__frames, near: window.__debug.towerStats.near });
+  const [a, kept, other, still, late] = await pool([
+    [params, { read }],
+    [{ ...params, ...strip }, { read, again: [{ what: 'held', params: held }, { what: 'other jitter', params: jittered }, { what: 'again', params: strip }] }],
+    [{ ...params, ...jittered }, { read }],
+    [{ ...params, ...held }, { read }],
+    [params, { init: lateWorker }],
+  ], AT_ONCE, ([p, options]) => testRender(browser, p, options));
+  for (const r of [a, kept, other, still, late]) problems.push(...r.problems);
+  const [stillAgain, jitterAgain, back] = kept.runs;
+  if (![a, kept, other, still, late, stillAgain, jitterAgain, back].every((r) => r?.png)) return fail('a render gave no image');
+  const same = (x, y, what) => { if (!x.equals(y)) fail(`${what}: mean ${difference(decodePng(x), decodePng(y)).mean.toFixed(3)} levels`); };
+  same(a.png, kept.png, 'two captures of the same view differ, the second handing over more frames');
+  same(a.png, late.png, "a capture hangs on how quickly the world's worker answers");
+  if (kept.runs.some((r) => r.fresh)) return fail('the page could not render its start again: the bird flew too far (the check needs a shorter flight)');
+  if (kept.read.near === a.read.near) fail('no tower was grown on the way: the check needs another place');
+  const frames = (x, y, what) => x.read.frames.forEach((f, k) => same(pngOf(f), pngOf(y.read.frames[k]), `${what}, frame ${k + 1} of ${x.read.frames.length}`));
+  frames(kept, back, 'a page that renders its start again gives other images than the first time');
+  frames(other, jitterAgain, 'a page that renders its start again with other jitter gives other images than a new page');
+  frames(still, stillAgain, 'a page that renders its start again held still gives other images than a new page');
+  if (jitterAgain.png.equals(kept.png)) fail("other jitter gave the same image: a run's parameters are not read");
+  if (!problems.length) note('the start: alone, with more frames, with a late worker, and three times more in the same page: identical to new pages');
 }
 
 async function checkBenchmark(browser, { fail, note, problems, outDir }) {

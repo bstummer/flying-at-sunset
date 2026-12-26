@@ -28,6 +28,8 @@ function freeRes() {
   uncount(R.sizedBytes); R.sizedBytes = 0;
   forgetBindGroups();
 }
+// (tests: resize() makes them all again, holding nothing: render/frame.js, firstFrameAgain)
+export function forgetTargets() { freeRes(); R.w = R.h = 0; }
 let allocGen = 0;
 function allocate(w, h) {
   freeRes();

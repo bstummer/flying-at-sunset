@@ -5,7 +5,7 @@
 // again with a finer end (near) before the near level does. One not grown yet has a shape of the stock's (render/stock.js) in the bakes
 // (render/stream.js), its own once it is.
 
-import { params } from '../core/params.js';
+import { params, TEST } from '../core/params.js';
 import { request } from '../core/world.js';
 import { clamp } from '../math.js';
 import { reachOf as mostOf } from '../world/body.js';
@@ -13,8 +13,8 @@ import { plan, SEA } from '../world/plans.js';
 import { drop } from './gpu.js';
 import { T } from './setup.js';
 import { grow, growing, growSome } from './grow.js';
-import { keepSea, seaOut, seaWanted } from './seatiles.js';
-import { layerAt, shapeOf, stock, stockFrom, stockWants } from './stock.js';
+import { keepSea, seaOut, seaTiles, seaWanted } from './seatiles.js';
+import { layerAt, shapeOf, stock, stockFrom, stockWants, stockWhole } from './stock.js';
 
 // m from the bird: how far towers are asked for, grown coarse, grown fine, and forgotten; how far it flies before it asks again
 // (?allgrown: as far as the levels' windows go, corners and all, so that what a level holds depends on the place alone: tools/checks.js streaming)
@@ -81,17 +81,28 @@ function wanted() {
 }
 // whether any of that is still to be grown
 export const towersOut = () => !params.nogrid && (!asked?.reply || !asked.took || !middle.took || asked.R < ASK || seaOut() || now?.first || [...wanted(), ...seaWanted()].some((w) => w.first));
+// (tests: the shapes grown after the first `jobs`, the towers' and the sea's, gone again: main.js, again)
+export function dropGrownSince(jobs) {
+  for (const c of [...towers.values(), ...seaTiles()]) for (const stage of ['near', 'far']) if (c[stage]?.job > jobs) { drop(c[stage].tex); c[stage] = null; }
+}
 // up to `room` ms of growing (render/grow.js), the towers' and the sea's (render/seatiles.js), one at a time; returns what it should take on the
 // NVIDIA laptop. start: what the first frame waits for before all else, and of that the towers' fine ends last, 2 s each
 export function growTowers(room, start = false) {
   if (!growing()) {
-    const w = [...wanted(), ...seaWanted()].sort((a, b) => (start && (b.first - a.first || (a.fine ?? false) - (b.fine ?? false))) || a.p - b.p)[0]; if (!w) return 0;
+    const w = [...wanted(), ...seaWanted()].sort((a, b) => (start && (b.first - a.first || (a.fine ?? false) - (b.fine ?? false))) || a.p - b.p)[0];
+    // (tests: none but what a frame waits for: what else was grown while it waited for the worker hung on how quick that was, and the picture on it)
+    if (!w || (TEST && !w.first)) return 0;
     now = w; grow(w.plan()).then((s) => { now = null; w.done(s); });
   }
   return growSome(room);
 }
-// the stock's shape a tower has until its own is grown (null: there is no stock)
-export const lentTo = (t) => (t.lent ??= shapeOf(t.o.H, t.o.seed));
+// the stock's shape a tower has until its own is grown (null: there is no stock); its for good only once the stock is whole: of
+// half a stock it got another, by how quick the worker and the GPU were
+export function lentTo(t) {
+  const s = t.lent ?? shapeOf(t.o.H, t.o.seed);
+  if (stockWhole()) t.lent = s;
+  return s;
+}
 // how far a tower's cloud may go from its middle in a shape (m)
 export const reachOf = (t, s) => (!s ? mostOf(t.o.H) : 0.71 * (s.box ? Math.max(Math.abs(s.box[0]), s.box[2]) : s.size[0] * s.f));
 // every tower whose cloud may lie within `pad` m of a box

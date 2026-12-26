@@ -63,6 +63,12 @@ const CPU_BUDGET = 2, GPU_BUDGET = COARSE ? 1 : 2;   // ms a frame
 export const BAKES = bakeScale();
 let camXZ = [0, 0];
 
+// (tests: nothing baked, no cloud held: main.js, again. All of the queue is baked every frame there)
+export function forgetWorld() {
+  for (const L of [...LEVELS, TSVL]) { L.gi = null; L.gj = 0; L.valid = null; L.pending = 0; L.towers.clear(); L.sea.clear(); }
+  bakeQueue.length = 0; lately.sun = false; lately.spots.length = 0;
+}
+
 // a block's bake asks the worker for what it stands on at once
 const asked = (b) => Object.assign(b, b.L.tsv ? null : { req: request(b.L.far ? farAsk(b.L, b.gi, b.gj, b.ni, b.nj) : { kind: 'ground', x0: b.gi * b.L.cell, z0: b.gj * b.L.cell, w: Math.max(b.ni, b.nj) * b.L.cell, cell: b.L.ground }) });
 const queueBatch = (L, blocks) => { for (const b of blocks) bakeQueue.push(asked(b)); L.pending += blocks.length; };
@@ -70,6 +76,7 @@ const queueBatch = (L, blocks) => { for (const b of blocks) bakeQueue.push(asked
 const grownFor = (L, t) => (L.k === 0 ? t.near ?? t.far : t.far);
 const held = (map, L, t, other) => { if (!map.has(t.id)) map.set(t.id, grownFor(L, t) ?? other); return { t, s: map.get(t.id) }; };
 function takeShapes(job) {
+  stockUsed();   // (whole from here on: towers.js, lentTo)
   const { L } = job, x0 = job.gi * L.cell, z0 = job.gj * L.cell, x1 = x0 + job.ni * L.cell, z1 = z0 + job.nj * L.cell;
   job.sea = tilesOver(x0, z0, x1, z1).map((t) => held(L.sea, L, t, null));
   job.towers = towersOver(x0, z0, x1, z1, L.maxD + 300).map((t) => held(L.towers, L, t, lentTo(t))).filter((q) => q.s);

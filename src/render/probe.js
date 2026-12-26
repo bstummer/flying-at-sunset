@@ -60,3 +60,5 @@ export function updateInCloud(dt) {
   inCloud = seeded ? damp(inCloud, now, 3.0, dt) : now;
   seeded = true;
 }
+// (tests: no reading yet, as on a new page: render/frame.js, firstFrameAgain; none is out by then)
+export function forgetProbe() { probeData = probeNext = null; inCloud = 0; seeded = false; }

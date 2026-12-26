@@ -5,11 +5,13 @@
 // the last frame's probe, so renders repeat exactly. Here: the `frames`th frame is copied out of the
 // canvas texture and handed over as a PNG data URL (window.__png); with ?keep=K&every=S, K frames S
 // apart from it on (window.__frames, the first the same as __png); then window.__done once the GPU
-// is done. ?log keeps a row per frame of the flight (window.__log, the columns at afterFrame);
+// is done. window.__again(run) then renders the page's start once more among the clouds it has grown (main.js, again), with other
+// parameters of a run (?frames, dt, freeze, keep, every, jit: params.js): the same images, byte for byte, as a new page's, where growing
+// them takes most of the time. false, and nothing is rendered: the bird has flown too far since (it takes a new page). ?log keeps a row per frame of the flight (window.__log, the columns at afterFrame);
 // ?script steers by one of ROUTES (tools/flights.js, the flight check), and without ?live nothing
 // else steers.
 
-import { params, TEST } from './params.js';
+import { params, setRun, TEST } from './params.js';
 import { refuse } from './page.js';
 import { input } from './input.js';
 import { DEG } from '../math.js';
@@ -21,9 +23,9 @@ import { seaTopAt, towerDistAt } from '../world/queries.js';
 import { bird_ } from '../flight/flight.js';
 import { cam } from '../flight/camera.js';
 
-const FRAMES = params.frames ?? 24;
-const KEEP = params.keep ?? 1, EVERY = params.every ?? 1;
-const LAST = FRAMES - 1 + (KEEP - 1) * EVERY;   // the index of the last frame rendered
+// The run: the frame handed over first, how many and how far apart, and the index of the last frame rendered
+const runOf = () => { const first = (params.frames ?? 24) - 1, keep = params.keep ?? 1, every = params.every ?? 1; return { first, keep, every, last: first + (keep - 1) * every }; };
+let run = runOf();
 
 // The scripted flights (tools/flights.js, the flight check): steer(t) gives [right, up] in -1..1
 // at t seconds. reach: on from the start into the first tower's rising air, until its flank is near (by its
@@ -51,8 +53,8 @@ if (TEST && !params.live) {
 
 // Once a frame, before it renders: a frame to hand over is copied out as it is drawn.
 export function beforeFrame() {
-  const kept = frame - (FRAMES - 1);
-  if (kept >= 0 && kept % EVERY === 0 && kept / EVERY < KEEP) captureNext(captureImage);
+  const kept = frame - run.first;
+  if (kept >= 0 && kept % run.every === 0 && kept / run.every < run.keep) captureNext(captureImage);
 }
 
 // Once a frame, after it rendered: the flight log's row (t, x, alt, z, speed, bank, γ, yaw, sea
@@ -66,7 +68,15 @@ export function afterFrame(clock) {
       +seaTopAt(bird_.pos[0], bird_.pos[2]).toFixed(0), probeData ? +probeData[2].toFixed(0) : null, +(cam.roll / DEG).toFixed(1), +(cam.fov / DEG).toFixed(1), +bird_.lift.toFixed(2),
       probeData ? +probeData[3].toFixed(0) : null]);
   }
-  return frame > LAST;
+  return frame > run.last;
+}
+
+// Another run (its parameters, as a query: params.js, setRun), from the first frame on
+export function runAgain(query) {
+  setRun(query);
+  run = runOf(); felt = null; handed.length = 0;
+  window.__done = false;
+  window.__png = window.__frames = window.__log = undefined;
 }
 
 // The frames handed over, in order. (Encoded after the frame's last pass; the returned function
@@ -85,12 +95,12 @@ function captureImage(tex) {
       const i = y * row + x * 4, o = (y * w + x) * 4;
       px[o] = src[i + (bgra ? 2 : 0)]; px[o + 1] = src[i + 1]; px[o + 2] = src[i + (bgra ? 0 : 2)]; px[o + 3] = 255;
     }
-    buf.unmap();
+    buf.unmap(); buf.destroy();
     const c = document.createElement('canvas');
     c.width = w; c.height = h;
     c.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0);
     handed[n] = c.toDataURL('image/png');
-    if (handed.length < KEEP || handed.includes(null)) return;
+    if (handed.length < run.keep || handed.includes(null)) return;
     window.__frames = handed;
     window.__png = handed[0];
     if (gpuTimer) await gpuTimer.settled();

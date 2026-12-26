@@ -18,7 +18,7 @@
 import { params, TEST } from '../core/params.js';
 import { dot, fmod, halton, mat3Apply, mat4Mul, perspective, PI, scl, smoothstep, sub, viewFromBasis } from '../math.js';
 import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, DOME_TILE, LAYER_TILE, REACH_TILE, SLOW_WRAP, SUN_DIR, WIND } from '../constants.js';
-import { clearPass, context, dispatch, flush, pass } from './gpu.js';
+import { clearPass, context, dispatch, enc, flush, pass } from './gpu.js';
 import { sunColorAt, sunColTable } from './sun.js';
 import { layerColUniform, P, T } from './setup.js';
 import { growTowers } from './towers.js';
@@ -26,16 +26,16 @@ import { GROWS } from './grow.js';
 import { BAKES, originOf, streamWorld, worldUniforms } from './stream.js';
 import { refreshSunMap, sunMapUniforms } from './sunmap.js';
 import { LIGHT, LIGHT_BAKES, lightGridUniforms, refreshLightGrid } from './lightgrid.js';
-import { bloomLevels, R } from './targets.js';
+import { bloomLevels, forgetTargets, R } from './targets.js';
 import { steadied } from './pixels.js';
 import { settling } from './resolution.js';
-import { inCloud, mapProbe, readProbeAsync } from './probe.js';
+import { forgetProbe, inCloud, mapProbe, readProbeAsync } from './probe.js';
 import { bird_ } from '../flight/flight.js';
 import { skimTopAt } from '../world/queries.js';
 import { cam } from '../flight/camera.js';
 import { gpuTimer, tBegin, tEnd } from './timing.js';
 import { shadeAir } from './air.js';
-import { traceClouds } from './trace.js';
+import { forgetLit, traceClouds } from './trace.js';
 import { renderBird } from './bird.js';
 import { PROBE_FIELDS } from '../shaders/probe.js';
 
@@ -44,6 +44,12 @@ const GROW_MS = 2.2;   // ms a frame for the towers' growing, while any is to be
 let prevVP = null;
 let skyH = null;     // the camera height the sky view and the ambient light were made for
 const SKY_STEP = 10; // m: made again once the camera has moved this far up or down
+// (tests: the next frame is a page's first again, in the world as it stands: core/capture.js, window.__again)
+export function firstFrameAgain() {
+  frame = 0; prevVP = null; skyH = null;
+  forgetTargets(); forgetProbe(); forgetLit();
+  for (const b of [T.amb, T.probe, T.expo]) enc().clearBuffer(b.buf);
+}
 
 function viewProjRot(camR, camU, camF, fovy, aspect) {
   const V = viewFromBasis(camR, camU, camF, [0, 0, 0]);
@@ -65,7 +71,7 @@ export function render(time, dtFrame) {
   tEnd(baked && !TEST ? ms => BAKES.add(baked, ms) : undefined);
   const camDelta = sub(cam.pos, cam.prevPos);
   const tanY = Math.tan(cam.fov / 2), tanX = tanY * aspect;
-  const jf = frame + JIT;
+  const jf = frame + (params.jit ?? 0);   // (?jit, the test mode: the frame the jitter sequences start at)
   // (128 places: at a trace of 0.22 a pixel of it spans 21 of the canvas's, and every one of them wants rays of its own)
   const jitter = [halton((jf % 128) + 1, 2) - 0.5, halton((jf % 128) + 1, 3) - 0.5];
   // the detail volume is looked up turned (DETAIL_ROT): the render origin is turned too and wraps in
@@ -221,7 +227,6 @@ export function captureNext(fn) { capture = fn; }
 const EXPOSURE = params.exp ?? 14.0;
 const TONEMAP = params.tm ?? 1, CONTRAST = params.con ?? 1.0;
 const VIEW = params.view ?? 0, DBG_MODE = params.dbg ?? 0;   // what goes into the final image (1..5), the cloud debug views (1..7)
-const JIT = params.jit ?? 0;   // (the test mode: the frame the jitter sequences start at)
 const RAW = params.raw;        // each frame's own trace, upsampled without the history: what the trace alone gives a frame
 const NO_BIRD = params.nobird; // the world without the bird (the prototype's frames, set beside its path tracer's)
 const HAZE_K = params.haze ?? 2.6e-5;

@@ -162,7 +162,7 @@ function* work(j) {
 const queue = [];
 export const growReady = () => Object.values(P).every((p) => p.pipe);
 export const growing = () => queue.length;
-// a tower's plan -> a promise of its shape
+// a tower's plan -> a promise of its shape (its job: the how manieth that was grown)
 export function grow(plan) { const j = { ...plan, made: [] }; queue.push(j); return new Promise((done) => { j.done = done; }); }
 export const growStats = { ms: 0, jobs: 0, dispatches: 0 };
 // up to `room` ms of work (estimated for the NVIDIA laptop); returns what it should take there
@@ -175,7 +175,7 @@ export function growSome(room) {
       if (j.wait === 'copied') { j.wait = 'mapping'; B.read.mapAsync(GPUMapMode.READ).then(() => { j.layersNow = new Uint32Array(B.read.getMappedRange().slice(0)); B.read.unmap(); j.wait = null; }); }
       break;
     }
-    if (!j.now) { const r = j.it.next(); if (r.done) { close(); queue.shift(); growStats.jobs++; j.done(j.made[0]); continue; } j.now = r.value; j.z = 0; }
+    if (!j.now) { const r = j.it.next(); if (r.done) { close(); queue.shift(); j.made[0].job = ++growStats.jobs; j.done(j.made[0]); continue; } j.now = r.value; j.z = 0; }
     if (typeof j.now === 'function') { close(); j.now(); j.now = null; if (j.wait) break; continue; }   // (read back in a later call: once this one's commands are submitted)
     const [name, vals, n] = j.now, flat = name === 'flood', a = flat ? vals.how[0] % 3 : 0, op = vals.how[0];
     const p = P[name]; let groups, cells;

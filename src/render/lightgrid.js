@@ -122,6 +122,11 @@ function soon(g, camPos) {
 }
 const begin = (g, camPos, L0, stride) => (g.stale = -1, { g, L0, stride, I0: Math.floor(camPos[0] / g.h) - NX / 2, J0: Math.floor(camPos[2] / g.h) - NZ / 2, steps: stepsOf(g), at: 0, done: 0, fade: 0, copied: 0 });
 const land = (b) => { Object.assign(b.g, { I0: b.I0, J0: b.J0, valid: true }); b.g.bakes++; };
+// (tests: no level baked, and none being: main.js, again)
+export function forgetLight() {
+  for (const g of LIGHT) Object.assign(g, { I0: 0, J0: 0, valid: false, stale: -1 });
+  job = null; seen = null; way.fill(0);
+}
 // how far the camera has wandered off the middle of level g's window, as a share of how far it may
 const wandered = (g, camPos) => Math.max(Math.abs(Math.floor(camPos[0] / g.h) - (g.I0 + NX / 2)), Math.abs(Math.floor(camPos[2] / g.h) - (g.J0 + NZ / 2))) / g.step;
 const settled = (g) => !LEVELS.some((L, l) => l >= g.lv && (L.pending || !L.valid));

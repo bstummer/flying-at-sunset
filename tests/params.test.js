@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PARAMS, parseParams } from '../src/core/params.js';
+import { PARAMS, parseParams, runParams } from '../src/core/params.js';
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', 'src');
 const names = Object.keys(PARAMS);
@@ -81,6 +81,16 @@ test('the light grid is left out in the test mode only: a visitor always gets it
   assert.equal(parseParams('?nogrid&test').nogrid, true);
   assert.equal(parseParams('?nogrid').nogrid, false);
   assert.equal(parseParams('?allgrown').allgrown, false);
+});
+
+test("another run's parameters: its own in place of the page's, the page's where it names none, and none but a run's", () => {
+  const page = '?test&seed=3&frames=12&keep=8&every=15';
+  assert.deepEqual(runParams(page, ''), { dt: null, freeze: false, frames: 12, keep: 8, every: 15, jit: null });
+  assert.deepEqual(runParams(page, 'freeze=&dt=0&keep=4'), { dt: 0, freeze: true, frames: 12, keep: 4, every: 15, jit: null });
+  assert.deepEqual(runParams(page, 'keep=&jit=8'), { dt: null, freeze: false, frames: 12, keep: null, every: 15, jit: 8 }, 'blank: missing');
+  assert.throws(() => runParams(page, 'seed=4&keep=2'), /can't set seed/, 'the world is the page\'s');
+  assert.throws(() => runParams(page, 'kep=2'), /can't set kep/);
+  assert.throws(() => runParams(page, 'keep=0'), /\?keep=0: must be/);
 });
 
 // A parameter read under a name params.js doesn't have would be undefined, and the module's

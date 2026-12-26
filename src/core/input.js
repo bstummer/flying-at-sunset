@@ -18,6 +18,9 @@ export const input = {
   script: null,   // (time) => [right, up] in -1..1: a route that steers instead of the viewer
 };
 
+// (tests: level, as on a new page: main.js, again)
+export function levelInput() { input.sx = input.sy = input.still = input.activeTime = 0; }
+
 function shaping(v, dead) {
   const a = Math.abs(v);
   if (a < dead) return 0;

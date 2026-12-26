@@ -82,9 +82,21 @@ export function parseParams(search) {
   return out;
 }
 
+// The parameters of one run of the test mode, which window.__again (core/capture.js) may set anew: `search`'s in place of the page's
+// own (`page`: the page's query), those it doesn't name as the page has them. Throws for any other, and for a value not of its kind.
+const OF_A_RUN = ['dt', 'freeze', 'frames', 'keep', 'every', 'jit'];
+export function runParams(page, search) {
+  const own = parseParams(page), q = parseParams(search), named = [...new URLSearchParams(search).keys()];
+  const other = named.filter((name) => !OF_A_RUN.includes(name));
+  if (other.length) throw new Error(`a run can't set ${other.join(', ')}: only ${OF_A_RUN.join(', ')}`);
+  if (q.errors.length) throw new Error(q.errors.join('; '));
+  return Object.fromEntries(OF_A_RUN.map((name) => [name, named.includes(name) ? q[name] : own[name]]));
+}
+
 // (Node has no location: there the tools set one, tools/world/load.js, or every value is missing.
 // The world's worker has one, its blob: URL, without the page's query: the page hands the query over
 // as the worker's name, which it has before its first module runs: core/world.js.)
 const search = globalThis.WorkerGlobalScope ? globalThis.name : globalThis.location?.search;
 export const params = parseParams(search ?? '');
+export const setRun = (run) => { Object.assign(params, runParams(search ?? '', run)); };
 export const TEST = params.test, BENCH = params.bench;
