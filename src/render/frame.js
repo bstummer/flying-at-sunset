@@ -7,8 +7,8 @@
 //   (render/lightgrid.js); probe: light and cloud at the bird and the camera, read back later (render/probe.js);
 // - air: the clouds' shadows in the haze (render/air.js);
 // - trace: the clouds at R.scale of the canvas, jittered each frame, in several passes (render/trace.js);
-// - taau: upsampled to full resolution over the sky, the sun's disk, the cirrus and the two high
-//   layers (shaders/taau.js); drifting mist puffs while the camera is in cloud (shaders/mist.js);
+// - taau: upsampled to full resolution over the sky, the sun's disk and the high
+//   cloud (shaders/taau.js); drifting mist puffs while the camera is in cloud (shaders/mist.js);
 // - bird: its shadow map and mesh, laid over the scene (render/bird.js);
 // - post: bloom (a 7-level chain), the exposure metered from one of its levels (shaders/exposure.wgsl),
 //   sun rays (while the sun is near the view) and the final pass onto the canvas (shaders/post.js);
@@ -16,11 +16,11 @@
 // tunables, each with its URL parameter, are at the end.
 
 import { params, TEST } from '../core/params.js';
-import { dot, fmod, halton, mat3Apply, mat4Mul, perspective, PI, scl, smoothstep, sub, viewFromBasis } from '../math.js';
-import { CIRRUS_H, CIRRUS_TILE, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, DOME_TILE, LAYER_TILE, REACH_TILE, SLOW_WRAP, SUN_DIR, WIND } from '../constants.js';
+import { dot, fmod, halton, mat3Apply, mat4Mul, perspective, PI, scl, smoothstep, sub, tileAt, viewFromBasis } from '../math.js';
+import { CIRRUS_AT, CIRRUS_H, DETAIL_ROT, DETAIL_TILE, DOME_CELLS, DOME_TILE, FIBRES_AT, FIBRES_H, HIGH_WEATHER, REACH_TILE, SLOW_WRAP, SUN_DIR, WIND } from '../constants.js';
 import { clearPass, context, dispatch, enc, flush, pass } from './gpu.js';
 import { sunColorAt, sunColTable } from './sun.js';
-import { layerColUniform, P, T } from './setup.js';
+import { P, T } from './setup.js';
 import { growTowers } from './towers.js';
 import { GROWS } from './grow.js';
 import { BAKES, originOf, streamWorld, worldUniforms } from './stream.js';
@@ -96,7 +96,7 @@ export function render(time, dtFrame) {
   tBegin('sky');
   if (skyH === null || Math.abs(cam.pos[1] - skyH) > SKY_STEP) {
     skyH = cam.pos[1];
-    pass(P.sky, [T.sky], { tTrans: T.trans, tMS: T.ms, camH: skyH * 0.001, sunDir: SUN_DIR });
+    for (const [sky, seen] of [[T.sky, 0], [T.skySeen, 1]]) pass(P.sky, [sky], { tTrans: T.trans, tMS: T.ms, camH: skyH * 0.001, sunDir: SUN_DIR, seen });
     dispatch(P.amb, { tSky: T.sky, bAmb: T.amb, sunDir: SUN_DIR, camH: skyH * 0.001 }, [3]);
   }
 
@@ -125,7 +125,7 @@ export function render(time, dtFrame) {
 
   // --- the clouds' shadows in the air, then the clouds (low res)
   const ray = Object.assign({}, common, {
-    tSky: T.sky, bAmb: T.amb, tAir: T.air, res: [R.lowW, R.lowH], jitter, camPos: camR,
+    tSky: T.skySeen, bAmb: T.amb, tAir: T.air, res: [R.lowW, R.lowH], jitter, camPos: camR,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
     pix: 2 * tanY / Math.max(16, h * R.shown), hazeK: HAZE_K, dbgMode: DBG_MODE,
   });
@@ -139,12 +139,14 @@ export function render(time, dtFrame) {
   const readA = frame % 2 === 0;
   const sunDisk = scl(sunColorAt(cam.pos[1]), 1 / (PI * 0.0052 * 0.0052) * 0.9);
   pass(P.taau, [readA ? T.histB : T.histA, T.scene, readA ? T.keptB : T.keptA], {
-    tCur: T.cloudCol, tCurDepth: T.cloudDepth, tHist: readA ? T.histA : T.histB, tHistKept: readA ? T.keptA : T.keptB, tSky: T.sky, tCirrus: T.cirrus, tAir: T.air, bAmb: T.amb,
+    tCur: T.cloudCol, tCurDepth: T.cloudDepth, tHist: readA ? T.histA : T.histB, tHistKept: readA ? T.keptA : T.keptB, tSky: T.skySeen, tHigh: T.high, tAir: T.air, bAmb: T.amb,
     lowRes: [R.lowW, R.lowH], lowTex: [R.lowMaxW, R.lowMaxH], res: [w, h], jitter,
     camRight: cam.right, camUp: cam.up, camFwd: cam.fwd, tanHalf: [tanX, tanY],
     prevVP: prevVP || curVP, camDelta, histFrames: RAW ? 0 : R.histFrames, sunDir: SUN_DIR, camPos: camR, hazeK: HAZE_K,
-    sunDisk, cirrusCol: scl(sunColorAt(CIRRUS_H), 1.0), cirrusOff: [fmod(O[0] + time * 6, CIRRUS_TILE), fmod(O[2] + time * 2, CIRRUS_TILE)],
-    tLayers: T.layers, layerOff: [fmod(O[0] + time * WIND[0] * 1.5, LAYER_TILE), fmod(O[2] + time * WIND[2] * 1.5, LAYER_TILE)], layerCol: layerColUniform,
+    sunDisk, cirrusCol: sunColorAt(CIRRUS_H), fibresCol: sunColorAt(FIBRES_H),
+    // (the high cloud drifts with the wind up there)
+    cirrusOff: tileAt(CIRRUS_AT, O[0] + time * 6, O[2] + time * 2), weatherOff: tileAt(HIGH_WEATHER, O[0] + time * 6, O[2] + time * 2),
+    fibresOff: tileAt(FIBRES_AT, O[0] + time * WIND[0] * 1.5, O[2] + time * WIND[2] * 1.5),
   });
   // drifting mist puffs: only while the camera is inside cloud (they float in the fog around us)
   if (inCloud > 0.02) {

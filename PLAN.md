@@ -13,7 +13,7 @@ read them first.
 **What belongs here** (there is no limit of lines: the author, 2026-12-25). Something finished or fixed comes out. A lesson goes in only if
 it would save a later session real work, in a line or two. Longer accounts go in `archive/`.
 
-## Where it stands (2026-12-25)
+## Where it stands (2026-12-26)
 
 - **Shape.** Clouds are a distance field in four nested levels (cells of 64, 256, 320 and 800 m). The towers are grown by a simulation of
   moist air on the GPU, in the background as the bird flies, each its own (`src/world/plans.js`: what feeds one; `src/render/grow.js`: the
@@ -35,6 +35,8 @@ it would save a later session real work, in a line or two. Longer accounts go in
   the broad light, one quiet blue the darker it is; large, calm masses with little detail (the author, 2026-12-26), each big cloud with a light side and a dark one, far off with lighter, bluer hollows. The floor of 1.2 of the open sky's light, which had made all shade
   one flat blue, is gone. The exposure lifts a frame of shade by 0.45 of the way in place of 0.7, and the paper bird is lit by the clouds round it too. Blind reviews took it over the old light in 14 views of 14, and
   its calmer second version over the first in 7 of 14, with 5 ties; what was tried on the way, and what lost: [archive/shade-2026-12-26.md](archive/shade-2026-12-26.md).
+- **Sky** (done 2026-12-26). Blue overhead, paling into a band of peach along the whole horizon, gold around the sun, some rose opposite it; no green (`skyview.wgsl`: more ozone, and the light an evening's haze adds). Where it is seen, not where it
+  lights the clouds, it has a film's saturation (`SKY_SAT`, `taau.wgsl`). The high cloud is a thin veil whose threads follow a wind that turns, in two sheets of one texture (`highcloud.wgsl`), lit cream. How it was judged, and what lost: [archive/sky-2026-12-26.md](archive/sky-2026-12-26.md).
 - **Sharpness.** The clouds get few rays a frame (about 260,000 on the laptop); each counts for the one pixel of the canvas it hits, and the
   frames together fill the canvas (`src/shaders/taau.wgsl`). On a 4K screen the canvas is 3053×1474 there (`src/render/pixels.js`).
 - **`prototype/`** is a path tracer beside the piece: the reference for how the light should look. How to run
@@ -70,15 +72,15 @@ it would save a later session real work, in a line or two. Longer accounts go in
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
 **The light comes next** (the author, 2026-12-25: the shapes look real, now make the light more beautiful, and a bit more real; towards golden hour, not towards the
-photographs). In this order (the haze's shadows and the shade are done). Each step is to be plain to see, side by side, at a glance.
+photographs). In this order (the haze's shadows, the shade and the sky are done). Each step is to be plain to see, side by side, at a glance.
 Still open in the shade, by the last reviews: the great mound of `side` is still lilac and bright; near slabs without any form (`low`, `gap`, at the left); where the shade is smooth, a cloud's outline before
 another can look pasted on (`tower`, right of the bird); the near billows of `horizon` and the wall in `high2` are still finely knobbly for deep shade; the pale bird against gold cloud (`away`).
+Still open in the sky: patches of the high cloud end in a smooth, rounded edge where real cirrus frays (`horizon` at the top, `belly`, `giant`, `climb`); its threads are too even in places (`gap`, `tower`); the veil's lower edge near the sun is nearly level and the haze there a little beige (`high2`).
 
-1. **Sky**: deeper blue overhead, a warm rose band low down opposite the sun, where it is greenish now (`side`, `away`, `horizon`); cirrus whose streaks don't all run one way. Before the
-   colours are tuned, as the sky lights the shade.
-2. **Richer gold**: `away` and `mound` are close to one flat orange. Cream on the brightest tops, gold on the faces, deeper orange low down, brighter rims against the sun.
-3. **Colour and exposure**, tuned once those are in, by a blind review: gold against blue and violet, blacks a little deeper, never navy or brown.
-4. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
+1. **Richer gold**: `away` and `mound` are close to one flat orange. Cream on the brightest tops, gold on the faces, deeper orange low down, brighter rims against the sun.
+2. **Colour and exposure**, tuned once those are in, by a blind review: gold against blue and violet, blacks a little deeper, never navy or brown.
+   The reviewers of the sky kept naming the clouds' shade: one flat violet over large areas (`belly`, `side`, `tower`), where the photographs' is greyer and varies more; the lens's glare greys what is dark (`VEIL`).
+3. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
    bird is in cloud more often. The fog should
    thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
    camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)

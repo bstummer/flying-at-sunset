@@ -1,6 +1,6 @@
 
-// The atmosphere (Rayleigh, Mie, ozone; lengths in km: RG … OZO_A from constants.js, as the sun's
-// colour has them), phase functions, and lookups into the transmittance and sky-view tables
+// The atmosphere (Rayleigh, Mie, ozone; lengths in km: RG … OZO_SKY from constants.js, as the sun's
+// colour has them but for the ozone), phase functions, and lookups into the transmittance and sky-view tables
 // (shaders/sky.js)
 const TRANS_SIZE = vec2f(256.0, 64.0);
 const SKY_SIZE = vec2f(192.0, 108.0);
@@ -13,7 +13,7 @@ fn mediumAt(h: f32) -> Medium {
   var m: Medium;
   m.scatR = RAY_S * dR;
   m.scatM = MIE_S * dM;
-  m.ext = m.scatR + vec3f(m.scatM + MIE_A * dM) + OZO_A * dO;
+  m.ext = m.scatR + vec3f(m.scatM + MIE_A * dM) + OZO_SKY * dO;
   return m;
 }
 fn distToTop(r: f32, mu: f32) -> f32 {
@@ -34,7 +34,7 @@ fn rMuToTransUv(r: f32, mu: f32) -> vec2f {
   let uv = vec2f((d - dMin) / max(dMax - dMin, 1e-4), rho / H);
   return (uv * (TRANS_SIZE - 1.0) + 0.5) / TRANS_SIZE;
 }
-// Henyey-Greenstein: the clouds, the cirrus, the high layers
+// Henyey-Greenstein: the clouds, the high cloud
 fn HG(c: f32, g: f32) -> f32 {
   let g2 = g * g;
   return (1.0 - g2) / (4.0 * PI * pow(max(1.0 + g2 - 2.0 * g * c, 1e-4), 1.5));
@@ -87,7 +87,7 @@ fn skyLookup(skyLut: texture_2d<f32>, dir: vec3f, sunDir: vec3f, camHkm: f32) ->
 // several times faster than red: distant clouds turn warm. What is seen through it sinks into a veil
 // of the horizon sky's colour that way (golden toward the sun, blue away from it), as much of it as
 // the air takes of its light, less where that air lies in the clouds' shadow (chunks/air.wgsl): the
-// clouds (trace.wgsl) and the high layers (taau.wgsl) alike.
+// clouds (trace.wgsl) and the fibres high up (taau.wgsl) alike.
 const INV2R = 0.5 / (RG * 1000.0);   // a height's rise with distance (m) on the curved planet
 const HAZE_H = 6000.0;
 fn layerOD(t: f32, h0: f32, dy: f32, H: f32) -> f32 {

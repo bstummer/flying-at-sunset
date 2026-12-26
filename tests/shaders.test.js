@@ -49,7 +49,7 @@ test('the constants JS and WGSL share are declared once, by the pipeline (render
   for (const [name, file] of Object.entries(ENTRIES)) {
     for (const k of Object.keys(FOR_SHADERS)) assert.doesNotMatch(resolveWgsl(join(SHADERS, file)), new RegExp(`const ${k}\\b`), `${name} declares ${k}`);
   }
-  for (const [k, v] of Object.entries(FOR_SHADERS)) assert.ok([v].flat().every(Number.isFinite) && [1, 3, 9].includes([v].flat().length), `${k}: a number, a 3-vector or a 3x3`);
+  for (const [k, v] of Object.entries(FOR_SHADERS)) assert.ok([v].flat().every(Number.isFinite) && [1, 2, 3, 9].includes([v].flat().length), `${k}: a number, a 2- or 3-vector or a 3x3`);
 });
 
 test('a bake writes as many slices a pass as render/stream.js and render/far.js hand it', () => {

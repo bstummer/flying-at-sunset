@@ -8,6 +8,8 @@ export const sat = x => clamp(x, 0, 1);
 export const smoothstep = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 export const fmod = (a, n) => a - n * Math.floor(a / n);
+// where x, z (m) lies in a tile that lies so on the ground ([a, b]: its length and turn, constants.js), in tiles, 0 to 1
+export const tileAt = ([a, b], x, z) => [fmod(a * x - b * z, 1), fmod(b * x + a * z, 1)];
 export const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 export const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 export const scl = (a, s) => [a[0] * s, a[1] * s, a[2] * s];

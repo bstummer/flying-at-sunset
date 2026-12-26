@@ -25,7 +25,7 @@
 // holes), on through the air near it (a ray skimming a top dips in and out: one cloud, lit toward
 // the main loop's skin by how far clear the gap took it), greyed deep in and lit as the main loop
 // lights a surface, with variations deep in; how much light gets through it goes out with
-// the depth (the high layers lie behind it; the history keeps it, shaders/taau.wgsl), and
+// the depth (the high cloud lies behind it; the history keeps it, shaders/taau.wgsl), and
 // the depth the history is reprojected by is that of what shows through it: where half of what
 // comes from behind it is taken (the mean over all a ray meets lay between a near cloud's frayed edge and what is behind it, and
 // went with neither: a dotted fringe trailed behind near clouds); beside it where a tenth is, and where all but a thirtieth, by

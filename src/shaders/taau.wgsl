@@ -39,40 +39,6 @@ fn sampleHist(uv: vec2f) -> vec4f {
   return clamp(r / wsum, min(min(c0, c1), min(c2, min(c3, c4))), max(max(c0, c1), max(c2, max(c3, c4))));
 }
 
-fn skyColor(dir: vec3f, uv: vec2f) -> vec3f {
-  let h = u.camPos.y * 0.001;
-  var c = skyThrough(uv, skyLookup(tSky, dir, u.sunDir, h));
-  // high cirrus veil
-  if (dir.y > 0.003) {
-    let hc = CIRRUS_H - u.camPos.y;
-    let t = hc / max(dir.y, 0.02);
-    let p = (u.camPos.xz + dir.xz * t + u.cirrusOff) / CIRRUS_TILE;
-    let cs = textureSampleLevel(tCirrus, sRep, p, 0.0);
-    let a = cs.r * smoothstep(0.003, 0.08, dir.y);
-    let cosT = dot(dir, u.sunDir);
-    let ph = HG(cosT, 0.6);
-    let cc = u.cirrusCol * (0.25 + 4.0 * ph) * (0.75 + 0.5 * cs.g);
-    // (gone by the time the bird is up there with it: seen from near by it is one spot of its texture over all the sky, and from above it is below)
-    let fade = exp(-t / 60000.0) * smoothstep(60.0, 900.0, hc);
-    c = mix(c, cc + c * 0.6, a * 0.32 * fade);
-  }
-  // sun disk with limb darkening
-  let cosA = dot(dir, u.sunDir);
-  let ang = acos(clamp(cosA, -1.0, 1.0));
-  const SUN_R = 0.0052;
-  if (ang < SUN_R * 1.6) {
-    let x = saturate(ang / SUN_R);
-    let mu = sqrt(max(0.0, 1.0 - x * x));
-    let limb = 1.0 - 0.6 * (1.0 - mu) - 0.15 * (1.0 - mu) * (1.0 - mu);
-    let edge = 1.0 - smoothstep(SUN_R * 0.92, SUN_R * 1.08, ang);
-    c += u.sunDisk * limb * edge;
-  }
-  return c;
-}
-
-// --- thin high layers, drawn as sheets at fixed heights (they are thin next to the distances they
-// are seen from), in the same air as the clouds (airT, chunks/atmo.wgsl), and sorted against the
-// clouds by depth
 // distance along dir to height H over the curved planet (parabolic approximation), -1 if none
 fn distToHeight(h0: f32, dy: f32, H: f32) -> f32 {
   let c = h0 - H;
@@ -86,22 +52,63 @@ fn distToHeight(h0: f32, dy: f32, H: f32) -> f32 {
   let tf = max(r1, r2);
   return select(select(-1.0, tf, tf > 0.0), tn, tn > 0.0);
 }
-// premultiplied colour + alpha of high layer k at distance tL along dir
-fn highLayer(k: i32, dir: vec3f, uv: vec2f, tL: f32, behind: vec3f) -> vec4f {
-  let H = select(LAYER_H1, LAYER_H0, k == 0);
-  let p = (u.camPos.xz + dir.xz * tL + u.layerOff) / LAYER_TILE;
-  let slope = abs(dir.y + 2.0 * tL * INV2R);        // ray slope at the layer
-  let foot = tL * 2.0 * u.tanHalf.y / u.res.y / max(slope, 0.03);
-  let tx = textureSampleLevel(tLayers, sMip, p, log2(max(foot / 62.5, 1.0)));
-  let dens = select(tx.g, tx.r, k == 0);
-  if (dens < 0.003) { return vec4f(0.0); }
-  let tau = min(dens * 0.32 / max(slope, 0.12), 3.0);
-  // fade where the sheet is seen edge-on (no razor lines at the horizon) and into the far haze
-  let a = (1.0 - exp(-tau)) * exp(-tL / 75000.0) * smoothstep(0.02, 0.1, slope) * smoothstep(60.0, 450.0, abs(u.camPos.y - H));
-  // thin and translucent: forward scattering makes them glow toward the sun, golden all over
+// The high cloud's tile (highcloud.wgsl) where dir meets a sheet of it, t off (at: how the sheet's tile lies, constants.js; off: the render origin in
+// it). Seen this flat, a pixel is many times as long as wide on it: the sampler takes it as that, and its threads stay sharp across.
+fn onSheet(at: vec2f, v: vec2f) -> vec2f { return vec2f(at.x * v.x - at.y * v.y, at.y * v.x + at.x * v.y); }
+fn highCloud(dir: vec3f, t: f32, slope: f32, at: vec2f, off: vec2f) -> vec4f {
+  let away = normalize(dir.xz + vec2f(1e-5, 0.0));
+  let foot = t * 2.0 * u.tanHalf.y / u.res.y;
+  return textureSampleGrad(tHigh, sAniso, onSheet(at, u.camPos.xz + dir.xz * t) + off, onSheet(at, vec2f(-away.y, away.x) * foot), onSheet(at, away * foot / max(slope, 0.01)));
+}
+
+// a film's saturation of the open sky's blue, from low over the horizon up and away from the sun: the lens's glare, warm, greys what is dark
+// (the sky as it lights the clouds is left as it is)
+const SKY_SAT = 1.4;
+const SKY_BLUE = vec3f(0.85, 1.03, 1.0);   // (and a little from violet to blue)
+const CIRRUS_TAU = 0.38;
+const CREAM = vec3f(1.04, 1.0, 0.86);   // (the high cloud's light: grey before the blue without it)
+fn skyColor(dir: vec3f, uv: vec2f) -> vec3f {
   let cosT = dot(dir, u.sunDir);
-  let ph = HG(cosT, 0.7);
-  let c = u.layerCol[k] * (0.22 + 3.2 * ph) * (0.7 + 0.5 * tx.b) + behind * 0.45;
+  let sky = skyLookup(tSky, dir, u.sunDir, u.camPos.y * 0.001);
+  let sat = mix(1.0, SKY_SAT, smoothstep(0.02, 0.25, dir.y) * (1.0 - smoothstep(0.8, 0.98, cosT)));
+  var c = skyThrough(uv, max(mix(vec3f(luma(sky)), sky, sat), 0.25 * sky) * mix(vec3f(1.0), SKY_BLUE, saturate((sat - 1.0) / (SKY_SAT - 1.0))));
+  // the cirrus, where the weather up there has any: thin, the sky shows through it
+  // (gone by the time the bird is up there with it: seen from near by it is one spot of its texture over all the sky, and from above it is below)
+  let near = smoothstep(60.0, 900.0, CIRRUS_H - u.camPos.y);
+  let t = distToHeight(u.camPos.y, dir.y, CIRRUS_H);
+  if (t > 0.0 && near > 0.0) {
+    let slope = abs(dir.y + 2.0 * t * INV2R);
+    let some = smoothstep(0.3, 0.55, textureSampleLevel(tHigh, sMip, onSheet(HIGH_WEATHER, u.camPos.xz + dir.xz * t) + u.weatherOff, 0.0).b);
+    let d = highCloud(dir, t, slope, CIRRUS_AT, u.cirrusOff).r;
+    let tau = CIRRUS_TAU * d * d * some / max(slope, 0.6);
+    let a = (1.0 - exp(-tau)) * exp(-t / 70000.0) * smoothstep(0.0, 0.14, slope) * near;
+    c = mix(c, u.cirrusCol * CREAM * (0.42 + 4.0 * HG(cosT, 0.6)) + c * 0.7, a);
+  }
+  // sun disk with limb darkening
+  let ang = acos(clamp(cosT, -1.0, 1.0));
+  const SUN_R = 0.0052;
+  if (ang < SUN_R * 1.6) {
+    let x = saturate(ang / SUN_R);
+    let mu = sqrt(max(0.0, 1.0 - x * x));
+    let limb = 1.0 - 0.6 * (1.0 - mu) - 0.15 * (1.0 - mu) * (1.0 - mu);
+    let edge = 1.0 - smoothstep(SUN_R * 0.92, SUN_R * 1.08, ang);
+    c += u.sunDisk * limb * edge;
+  }
+  return c;
+}
+
+// The fibres above it, a sheet too, in the same air as the clouds (airT, chunks/atmo.wgsl) and sorted against them by depth: its
+// premultiplied colour and alpha, tL off along dir
+const FIBRES_TAU = 0.08;
+fn fibres(dir: vec3f, uv: vec2f, tL: f32, behind: vec3f) -> vec4f {
+  let slope = abs(dir.y + 2.0 * tL * INV2R);
+  let d = highCloud(dir, tL, slope, FIBRES_AT, u.fibresOff).g;
+  let tau = FIBRES_TAU * d * d / max(slope, 0.2);
+  // fade where the sheet is seen edge-on (no razor lines at the horizon) and into the far haze
+  let a = (1.0 - exp(-tau)) * exp(-tL / 75000.0) * smoothstep(0.0, 0.3, slope) * smoothstep(60.0, 450.0, abs(u.camPos.y - FIBRES_H));
+  if (a < 1e-4) { return vec4f(0.0); }
+  // thin and translucent: forward scattering makes it glow toward the sun, golden all over
+  let c = u.fibresCol * CREAM * (0.38 + 3.2 * HG(dot(dir, u.sunDir), 0.7)) + behind * 0.75;
   // the air between: as the clouds that far off, it sinks into the horizon sky's colour (unhazed, a
   // layer 50–60 km off showed as a bright line across the hazed tower behind it)
   let th = airT(tL, u.camPos.y, dir.y, u.hazeK);
@@ -139,7 +146,7 @@ struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) k
   m2 /= 9.0;
   let sd = sqrt(max(m2 - m1 * m1, vec4f(0.0)));
   // (the clouds' depth, km, to reproject the history by; and how much light gets through the camera's
-  // own cloud, here and its range around: whatever the depth, that fog lies in front of the high layers)
+  // own cloud, here and its range around: whatever the depth, that fog lies in front of the fibres)
   let ip = clamp(vec2i(lpr), vec2i(0), vec2i(u.lowRes) - 1);
   let cdep = textureLoad(tCurDepth, ip, 0);
   // (the one ray nearest this pixel, and how far off it went by)
@@ -220,31 +227,21 @@ struct Out { @location(0) hist: vec4f, @location(1) scene: vec4f, @location(2) k
     held += hit;
     fog = mix(mix(hFog, cdep.y, stale), cdep.y, max(alpha, 0.05));
   }
-  // high layers: behind the clouds they join the sky, in front of them they veil the clouds
+  // the fibres: behind the clouds they join the sky, in front of them they veil the clouds
   let cd = select(select(dkm * 1000.0, 1.0e9, dkm > 5000.0), 0.0, cdep.y < 0.999);
-  var t0 = distToHeight(u.camPos.y, dir.y, LAYER_H0);
-  var t1 = distToHeight(u.camPos.y, dir.y, LAYER_H1);
-  // (solid cloud with no layer in front of it: nothing of them shows; most of the frame, half the pass)
-  if (res.a < 0.00001 && (t0 <= 0.0 || t0 >= cd) && (t1 <= 0.0 || t1 >= cd)) { return Out(res, res, vec4f(fog, cdep.x, held, 0.0)); }
-  let sky = skyColor(dir, uv);
-  var l0 = vec4f(0.0);
-  var l1 = vec4f(0.0);
-  if (t0 > 0.0) { l0 = highLayer(0, dir, uv, t0, sky); }
-  if (t1 > 0.0) { l1 = highLayer(1, dir, uv, t1, sky); }
-  if (t1 > 0.0 && (t0 < 0.0 || t1 < t0)) { let x = l0; l0 = l1; l1 = x; let y = t0; t0 = t1; t1 = y; }  // l0 nearest
-  var back = sky;
+  let tF = distToHeight(u.camPos.y, dir.y, FIBRES_H);
+  // (solid cloud with none in front of it: nothing of the sky shows; most of the frame, half the pass)
+  if (res.a < 0.00001 && (tF <= 0.0 || tF >= cd)) { return Out(res, res, vec4f(fog, cdep.x, held, 0.0)); }
+  var back = skyColor(dir, uv);
   var frontL = vec3f(0.0);
   var frontT = 1.0;
-  // (where a sheet meets a cloud it passes from in front of it to behind it over a tenth of the
+  // (where the sheet meets a cloud it passes from in front of it to behind it over a tenth of the
   // distance, not at once: the clouds' depth is one a low-resolution pixel, and cut there the
   // meeting stair-stepped into a line across a far tower)
-  if (t1 > 0.0) {
-    let f = saturate((cd - t1) / max(0.1 * cd, 50.0));
-    frontL = l1.rgb * f; frontT = 1.0 - l1.a * f; back = back * (1.0 - l1.a * (1.0 - f)) + l1.rgb * (1.0 - f);
-  }
-  if (t0 > 0.0) {
-    let f = saturate((cd - t0) / max(0.1 * cd, 50.0));
-    frontL = l0.rgb * f + frontL * (1.0 - l0.a * f); frontT *= 1.0 - l0.a * f; back = back * (1.0 - l0.a * (1.0 - f)) + l0.rgb * (1.0 - f);
+  if (tF > 0.0) {
+    let l = fibres(dir, uv, tF, back);
+    let f = saturate((cd - tF) / max(0.1 * cd, 50.0));
+    frontL = l.rgb * f; frontT = 1.0 - l.a * f; back = back * (1.0 - l.a * (1.0 - f)) + l.rgb * (1.0 - f);
   }
   // (the scene's alpha: how much sky shows past the clouds, the sun rays' mask)
   return Out(res, vec4f(frontL + frontT * (back * res.a + res.rgb), res.a), vec4f(fog, cdep.x, held, 0.0));

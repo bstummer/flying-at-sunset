@@ -1,9 +1,9 @@
 // Constants several modules share: the sun (low, toward −Z) and its light's colour, the wind, the
 // noise volumes' sizes and tiles and the detail volume's turn, the render origin's step, the clouds'
-// ceiling and medium, the sun colour table's heights, the high cloud's heights and tiles, the
+// ceiling and medium, the sun colour table's heights, the high cloud's sheets, the
 // clipmap levels' grids, the sun map's grids, the atmosphere.
 // The shaders get CLOUD_TOP, the medium, the tiles, the turn, the atmosphere, the sun colour
-// table's and the high cloud's heights and the sun map's sizes from here too (FOR_SHADERS,
+// table's and the high cloud's sheets and the sun map's sizes from here too (FOR_SHADERS,
 // render/gpu.js).
 
 import { DEG, norm, rotation } from './math.js';
@@ -19,7 +19,7 @@ export const SUN_DIR = norm([Math.sin(SUN_AZIM) * Math.cos(SUN_ELEV), Math.sin(S
 // evening that the atmosphere's one layer of aerosols lacks (the sky keeps the sun's true height).
 // Through the clear air of a 7° sun lit faces paled toward cream and the view into the sun whitened.
 export const SUN_LIGHT_MU = Math.sin(Math.min(SUN_ELEV, 5.0 * DEG));
-export const WIND = [3.2, 0, 1.4];    // m/s: the high layers drift with it (render/frame.js); the clouds hold still
+export const WIND = [3.2, 0, 1.4];    // m/s: the fibres drift with it (render/frame.js); the clouds hold still
 export const WIND_ANG = Math.atan2(WIND[2], WIND[0]);
 export const DETAIL_N = 64, DETAIL_TILE = 512;   // the detail volume: texels a side, and m it tiles over
 // The detail volume is looked up turned in 3D (row-major: the tile's coordinates of a point), tilted
@@ -43,18 +43,23 @@ export const ORIGIN_Q = 81920;        // m: the render origin snaps to multiples
 // The atmosphere (km, 1/km; Hillaire 2020's, the aerosols ×2.2: a hazier evening than his clear day):
 // the planet's and the atmosphere's radii, Rayleigh scattering and its scale height, aerosol
 // scattering and absorption (Bruneton's single-scattering albedo 0.9) and their scale height,
-// ozone's absorption. The sky (chunks/atmo.wgsl) and the sun's colour (render/sun.js) share them.
+// ozone's absorption. The sky (chunks/atmo.wgsl) and the sun's colour (render/sun.js) share them, but for the ozone.
 export const RG = 6360, RT = 6460;
 export const RAY_S = [5.802e-3, 13.558e-3, 33.1e-3], RAY_H = 8.0;
 export const MIE_S = 3.996e-3 * 2.2, MIE_A = 0.444e-3 * 2.2, MIE_H = 1.2;
 export const OZO_A = [0.650e-3, 1.881e-3, 0.085e-3];
+// The sky's ozone: more of it, which takes the green out of the evening's light; the blue overhead is deeper by it (the sunlight on the clouds is left as it was)
+export const OZO_SKY = OZO_A.map(c => 1.25 * c);
 export const CLOUD_TOP = 14000;       // m: nothing rises above this
 // The sun's colour by height (render/sun.js, the shaders' sunCol): SUN_COL_N heights SUN_COL_DH m apart
 export const SUN_COL_N = 16, SUN_COL_DH = 750;
-// The sky's high cloud (render/frame.js, shaders/taau.wgsl), sheets at fixed heights (m): the cirrus
-// veil, tiling every CIRRUS_TILE, and the two thin layers, every LAYER_TILE (over the towers' heads: at 6 and 8 km their streaks
-// crossed them)
-export const CIRRUS_H = 9800, CIRRUS_TILE = 32000, LAYER_H0 = 12600, LAYER_H1 = 13600, LAYER_TILE = 64000;
+// The sky's high cloud (render/frame.js, shaders/taau.wgsl), two sheets of one texture (shaders/highcloud.wgsl), HIGH_N texels a side, at fixed
+// heights (m): the cirrus, and thinner fibres over the towers' heads (at 6 and 8 km its streaks crossed them). How a sheet's tile
+// lies: so long (m) and turned so far (degrees), as math.js's tileAt takes it. HIGH_WEATHER: where there is any cirrus, by the
+// texture's broad pattern far larger, so that a sky doesn't repeat with the tile
+const lies = (tile, turn) => [Math.cos(turn * DEG) / tile, Math.sin(turn * DEG) / tile];
+export const HIGH_N = params.nogrid ? 512 : 2048;   // (?nogrid: a software GPU's frame)
+export const CIRRUS_H = 9800, CIRRUS_AT = lies(32000, 20), FIBRES_H = 12600, FIBRES_AT = lies(64000, 80), HIGH_WEATHER = lies(117000, 0);
 // The clouds' medium: the extinction inside (1/m; cumulus measure 0.05–0.12), and how it thins
 // toward the surface, where dry air mixes in (Nubis³'s profile): a step at the surface to
 // CLOUD_EDGE0 of it, rising to all of it CLOUD_EDGE_W m in (chunks/cloud.wgsl; tools/light/ judges
@@ -91,7 +96,7 @@ export const SM_GRIDS = [
 export const AIR_W = 128, AIR_H = 72, AIR_D = 64, AIR_FAR = 120000;
 // what the shaders get from here: render/gpu.js declares these in front of each
 export const FOR_SHADERS = {
-  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, REACH_TILE, SLOW_TILES, DETAIL_ROT, DOME_TILE, DOME_MIPS, DOME_SIZES, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A,
-  SM_NA, SM_NW, SM_PIECES, SM_ROOT, SUN_COL_N, SUN_COL_DH, CIRRUS_H, CIRRUS_TILE, LAYER_H0, LAYER_H1, LAYER_TILE,
+  CLOUD_TOP, SIGMA, CLOUD_EDGE0, CLOUD_EDGE_W, DETAIL_TILE, REACH_TILE, SLOW_TILES, DETAIL_ROT, DOME_TILE, DOME_MIPS, DOME_SIZES, RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_SKY,
+  SM_NA, SM_NW, SM_PIECES, SM_ROOT, SUN_COL_N, SUN_COL_DH, CIRRUS_H, CIRRUS_AT, FIBRES_H, FIBRES_AT, HIGH_WEATHER,
   AIR_W, AIR_H, AIR_D, AIR_FAR,
 };

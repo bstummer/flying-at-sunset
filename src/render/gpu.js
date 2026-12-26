@@ -95,7 +95,7 @@ const SAMPLERS = {
   sRep: smp('linear', 'repeat'),
   sVol: smp('linear', 'repeat', 'clamp-to-edge'),      // the clipmap volumes: toroidal across, clamped in height
   sMip: smp('linear', 'repeat', 'repeat', 'linear'),
-  sMipClamp: smp('linear', 'clamp-to-edge', 'clamp-to-edge', 'linear'),
+  sAniso: device.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', addressModeU: 'repeat', addressModeV: 'repeat', maxAnisotropy: 4 }),
   sShadow: device.createSampler({ compare: 'less-equal', magFilter: 'linear', minFilter: 'linear' }),
 };
 const SAMPLER_NAMES = Object.keys(SAMPLERS);
@@ -106,7 +106,7 @@ const SAMPLER_NAMES = Object.keys(SAMPLERS);
 const TEXTURES = {
   tTrans: '2d', tMS: '2d', tSky: '2d', tDome: '3d', tSrc3: '3d', tDetail: '3d', tTsv: '3d', tSunMap: '3d', tSunMapC: '3d',
   tSim: '3d', tSeaA: '3d', tSeaB: '3d', tSeaC: '3d', tSeaD: '3d', tMapA: '2d', tMapB: '2d', tMapC: '2d', tMapD: '2d', tVol0: '3d', tVol1: '3d', tFar: '3d', tStock: '3d', tDeck: '3d', tLive0: '3d', tLive1: '3d', tMorphA: '3d', tMorphB: '3d', tBake: '3d',
-  tCirrus: '2d', tLayers: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistKept: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
+  tHigh: '2d', tCur: '2d', tCurDepth: '2d', tHist: '2d', tHistKept: '2d', tSrc: '2d', tBird: 'raw', tScene: '2d',
   tBloom: '2d', tRays: '2d', tDbg: '2d', tDbg2: '2d', tShadowMap: 'depth', tLight: '3d', tLightOpen: '3d', tEmit: '3d', tAir: '3d',
   tGrV: '3d', tGrS: '3d', tGrH: '3d', tGrMap: '2d', oGrow: 'rgba16float', oGrow2: 'rgba16float',
   oDome: 'rgba8unorm', oDetail: 'rgba8unorm', oLight: 'rgba16float', oLightOpen: 'rgba8snorm', oEmit: 'rgba16float', oAir: 'rgba16float',
@@ -225,10 +225,10 @@ const FULLSCREEN = /* wgsl */ `
 const fullscreenModule = device.createShaderModule({ label: 'fullscreen', code: FULLSCREEN });
 const pipelines = [], compiling = [];
 // constants JS and WGSL share, declared in front of every shader (f32)
-// (a 3-array goes in as a vec3f; a 3x3, row-major in JS, by columns: DETAIL_ROT * p in WGSL is the JS
+// (a 2- or 3-array goes in as a vector; a 3x3, row-major in JS, by columns: DETAIL_ROT * p in WGSL is the JS
 // one applied to p)
 const wgslOf = v => !Array.isArray(v) ? (Number.isInteger(v) ? v.toFixed(1) : `${v}`)
-  : v.length === 3 ? `vec3f(${v.map(wgslOf).join(', ')})`
+  : v.length < 4 ? `vec${v.length}f(${v.map(wgslOf).join(', ')})`
     : `mat3x3f(${[0, 1, 2].flatMap(c => [0, 1, 2].map(r => wgslOf(v[r * 3 + c]))).join(', ')})`;
 const SHARED = Object.entries(FOR_SHADERS).map(([k, v]) => `const ${k} = ${wgslOf(v)};
 `).join('');

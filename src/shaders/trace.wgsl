@@ -101,7 +101,7 @@ fn exitCut(tau: f32, d0: f32, d1: f32) -> vec2f {
   var zF = 0.0;
   var zB = 0.0;
   var t = 2.4;          // (the first sample, a few metres out)
-  // the camera's own cloud: how much light gets through it (to the high layers' order and the
+  // the camera's own cloud: how much light gets through it (to the high cloud's order and the
   // history's fog, shaders/taau.wgsl), its depth (km) where nothing shows through
   var tOwn = 1.0;
   var zOwn = 0.0;

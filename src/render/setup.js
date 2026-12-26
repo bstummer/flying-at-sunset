@@ -1,14 +1,13 @@
 // Every pipeline (P), the static textures and buffers (T: the atmosphere's tables, the noise
-// volumes, the cirrus, the high layers, the ambient light, the probe, the exposure), and generateStatic(): the
+// volumes, the high cloud, the ambient light, the probe, the exposure), and generateStatic(): the
 // passes that fill the static textures once the pipelines are compiled (main.js). Other modules add
 // their own to T (render/stream.js, render/targets.js, render/bird.js).
 
 import { params } from '../core/params.js';
-import { DETAIL_N, DOME_MIPS, DOME_N, LAYER_H0, LAYER_H1 } from '../constants.js';
+import { DETAIL_N, DOME_MIPS, DOME_N, HIGH_N } from '../constants.js';
 import { buffer, CANVAS_FORMAT, compute, dispatch, flush, mipLevel, pass, pipeline, texture, RENDER, slices } from './gpu.js';
-import { sunColorAt } from './sun.js';
 import { CS_AMBIENT, FS_MULTISCAT, FS_SKYVIEW, FS_TRANSMITTANCE, U_AMBIENT, U_SKYVIEW } from '../shaders/sky.js';
-import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_CIRRUS, FS_LAYERS, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
+import { FS_DOME_ONE, CS_DETAIL, CS_DOME, CS_MIP3D, FS_HIGH_CLOUD, FS_MIP, U_NOISE3D, U_SIZE } from '../shaders/textures.js';
 import { CS_SUNMAP, CS_SUNSCAN, CS_SUNTAIL, CS_TSV, FAR_OUT, FS_BAKE_OUT, FS_FAR, FS_MORPH, FS_MORPH_IN, FS_SEA_IN, FS_STOCK, FS_TOWER_IN, NOUT, U_BAKE_OUT, U_FAR, U_MORPH, U_SEA_IN, U_STOCK, U_TOWER_IN, U_SUNMAP, U_SUNSCAN, U_TSV, VS_MORPH } from '../shaders/volumes.js';
 import { CS_FIND, CS_FIND_TILES, CS_TRACE_FACE, CS_TRACE_LIGHT, FS_TRACE, FS_TRACE_SUM, U_TRACE } from '../shaders/trace.js';
 import { CS_LGBEAM, CS_LGDECK, CS_LGDENSITY, CS_LGGAP, CS_LGGATHER, CS_LGSKY, CS_LGSOLVE, CS_LGSOURCE, U_LIGHTSOLVE } from '../shaders/light.js';
@@ -37,9 +36,8 @@ export const P = {
   domeOne: pipeline('dome one', { fs: FS_DOME_ONE, uniforms: U_SIZE, targets: ['r8unorm', 'r8unorm'] }),
   domeMip: compute('dome mips', { cs: CS_MIP3D, uniforms: U_SIZE }),
   detail: compute('noise detail', { cs: CS_DETAIL, uniforms: U_NOISE3D }),
-  cirrus: pipeline('cirrus', { fs: FS_CIRRUS, uniforms: U_SIZE, targets: ['rgba8unorm'] }),
-  layers: pipeline('layers', { fs: FS_LAYERS, uniforms: U_SIZE, targets: ['rgba8unorm'] }),
-  mip: pipeline('mip', { fs: FS_MIP, uniforms: U_SIZE, targets: ['rgba8unorm'] }),
+  high: pipeline('high cloud', { fs: FS_HIGH_CLOUD, uniforms: U_SIZE, targets: ['rgb10a2unorm'] }),
+  mip: pipeline('mip', { fs: FS_MIP, uniforms: U_SIZE, targets: ['rgb10a2unorm'] }),
   tsv: compute('tsv', { cs: CS_TSV, uniforms: U_TSV, writes: ['bTsv'] }),
   sunTail: compute('sun map tail', { cs: CS_SUNTAIL, uniforms: U_SUNMAP, writes: ['bSmTail'] }),
   sunSeg: compute('sun map stretches', { cs: CS_SUNMAP, uniforms: U_SUNMAP, writes: ['bSmSeg'] }),
@@ -93,17 +91,15 @@ export const T = {};
 const VOLUME = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.STORAGE_BINDING;
 T.trans = texture(256, 64, F16);
 T.ms = texture(32, 32, F16);
-T.sky = texture(192, 108, F16, { usage: RENDER | GPUTextureUsage.COPY_SRC });   // (the light's reference reads it: tools/light/sky.js)
+T.sky = texture(192, 108, F16, { usage: RENDER | GPUTextureUsage.COPY_SRC });   // as it lights the clouds (the light's reference reads it: tools/light/sky.js)
+T.skySeen = texture(192, 108, F16);   // ... and as it is seen, itself and in the haze
 T.dome4 = texture(DOME_N, DOME_N, 'rgba8unorm', { depth: DOME_N, dim: '3d', mips: DOME_MIPS, usage: VOLUME });
 T.dome = texture(DOME_N, DOME_N, 'r8unorm', { depth: DOME_N, dim: '3d', mips: DOME_MIPS });
 T.detail = texture(DETAIL_N, DETAIL_N, 'rgba8unorm', { depth: DETAIL_N, dim: '3d', usage: VOLUME });
-T.cirrus = texture(512, 512, 'rgba8unorm');
-T.layers = texture(1024, 1024, 'rgba8unorm', { mips: 11 });   // seen at grazing angles far away: mipmaps
+T.high = texture(HIGH_N, HIGH_N, 'rgb10a2unorm', { mips: Math.log2(HIGH_N) + 1 });   // seen at grazing angles far away: mipmaps
 T.amb = buffer(3 * 16, GPUBufferUsage.UNIFORM);   // struct Ambient (chunks/ambient.wgsl)
 T.probe = buffer(PROBE_FIELDS * 16);    // struct Probe (chunks/probe.wgsl)
 T.expo = buffer(32, GPUBufferUsage.UNIFORM);   // struct Exposure (chunks/exposure.wgsl)
-
-export const layerColUniform = new Float32Array([...sunColorAt(LAYER_H0), ...sunColorAt(LAYER_H1)]);
 
 // one-off generation of all static GPU data (once the pipelines are compiled)
 export function generateStatic() {
@@ -113,10 +109,11 @@ export function generateStatic() {
   for (let k = 1; k < DOME_MIPS; k++) { const n = DOME_N >> k; dispatch(P.domeMip, { oDome: dm[k], tSrc3: dm[k - 1], size: n }, [Math.ceil(n / 4), Math.ceil(n / 4), Math.ceil(n / 4)]); }
   for (let k = 0; k < DOME_MIPS; k++) { const n = DOME_N >> k, one = mipLevel(T.dome, k); for (let z = 0; z < n; z += 2) pass(P.domeOne, slices(one, z, 2), { tSrc3: dm[k], size: z }); }
   dispatch(P.detail, { oDetail: T.detail, size: DETAIL_N, cells: [4, 8, 16, 24] }, [DETAIL_N / 4, DETAIL_N / 4, DETAIL_N / 4]);
-  pass(P.cirrus, [T.cirrus], { size: 512 });
-  // the high layers and their mip levels
-  const lv = Array.from({ length: 11 }, (_, k) => mipLevel(T.layers, k));
-  pass(P.layers, [lv[0]], { size: 1024 });
+  // the high cloud and its mip levels
+  const lv = Array.from({ length: Math.log2(HIGH_N) + 1 }, (_, k) => mipLevel(T.high, k));
+  // (in strips, handed over one by one: 0.1 s in all on a laptop's own GPU, and near a second on a weak one, where a single draw so long may lose the device)
+  const strip = HIGH_N / 8;
+  for (let y = 0; y < HIGH_N; y += strip) { pass(P.high, [lv[0]], { size: HIGH_N }, { viewport: [0, y, HIGH_N, strip] }); flush(); }
   for (let k = 1; k < lv.length; k++) pass(P.mip, [lv[k]], { tSrc: lv[k - 1], size: lv[k].w });
   // atmosphere LUTs
   pass(P.trans, [T.trans], {});

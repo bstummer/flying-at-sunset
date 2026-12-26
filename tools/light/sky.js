@@ -16,13 +16,13 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { MIE_A, MIE_H, MIE_S, OZO_A, RAY_H, RAY_S, RG, RT, SUN_DIR } from '../../src/constants.js';
+import { MIE_A, MIE_H, MIE_S, OZO_SKY, RAY_H, RAY_S, RG, RT, SUN_DIR } from '../../src/constants.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = join(ROOT, 'screenshots', 'light', 'sky.json');
 const W = 192, H = 108;
 // what the sky is made of: the shaders that make it, the atmosphere and the sun
-const KEY = createHash('sha1').update(JSON.stringify([RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_A, SUN_DIR]))
+const KEY = createHash('sha1').update(JSON.stringify([RG, RT, RAY_S, RAY_H, MIE_S, MIE_A, MIE_H, OZO_SKY, SUN_DIR]))
   .update(['skyview', 'multiscatter', 'transmittance', 'chunks/atmo', 'chunks/common'].map(f => readFileSync(join(ROOT, 'src', 'shaders', `${f}.wgsl`), 'utf8')).join('')).digest('hex');
 
 // what the page hands over: the sky view as the trace samples it, the ambient buffer, the height

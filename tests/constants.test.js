@@ -3,8 +3,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DETAIL_ROT, DETAIL_TILE, ORIGIN_Q, REACH_TILE, SLOW_TILES, SLOW_WRAP } from '../src/constants.js';
-import { fmod, mat3Apply } from '../src/math.js';
+import { CIRRUS_AT, DETAIL_ROT, DETAIL_TILE, FIBRES_AT, HIGH_WEATHER, ORIGIN_Q, REACH_TILE, SLOW_TILES, SLOW_WRAP } from '../src/constants.js';
+import { fmod, mat3Apply, tileAt } from '../src/math.js';
 
 test('the detail volume\'s turn is a rotation', () => {
   const R = DETAIL_ROT, row = i => R.slice(i * 3, i * 3 + 3);
@@ -42,5 +42,15 @@ test('a snap of the render origin moves none of the clouds\' noise', () => {
       const O = [Math.round(p[0] / ORIGIN_Q) * ORIGIN_Q, 0, Math.round(p[2] / ORIGIN_Q) * ORIGIN_Q], here = lookup(p, O, tile, wrap);
       for (const other of [[O[0] - ORIGIN_Q, 0, O[2]], [O[0], 0, O[2] + ORIGIN_Q]]) lookup(p, other, tile, wrap).forEach((v, k) => { const d = Math.abs(v - here[k]); assert.ok(Math.min(d, 1 - d) < 1e-5, `${tile} m at ${p}: ${v} and ${here[k]}`); });
     }
+  }
+});
+
+// ... nor the high cloud's: its sheets' tiles lie turned on the ground, so the origin is turned with them (src/shaders/taau.wgsl, onSheet)
+test('a snap of the render origin moves none of the high cloud', () => {
+  const onSheet = ([a, b], x, z) => [a * x - b * z, b * x + a * z];
+  const lookup = (at, p, O) => { const off = tileAt(at, O[0], O[1]); return onSheet(at, p[0] - O[0], p[1] - O[1]).map((v, k) => fmod(v + off[k], 1)); };
+  for (const at of [CIRRUS_AT, FIBRES_AT, HIGH_WEATHER]) for (const p of [[40961, -8000], [-122000, 409000], [1.2e6, -3.3e6]]) {
+    const O = p.map((v) => Math.round(v / ORIGIN_Q) * ORIGIN_Q), here = lookup(at, p, O);
+    for (const other of [[O[0] - ORIGIN_Q, O[1]], [O[0], O[1] + ORIGIN_Q]]) lookup(at, p, other).forEach((v, k) => { const d = Math.abs(v - here[k]); assert.ok(Math.min(d, 1 - d) < 1e-6, `${at} at ${p}: ${v} and ${here[k]}`); });
   }
 });
