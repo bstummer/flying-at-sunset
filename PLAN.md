@@ -85,22 +85,8 @@ There are two problems, and they are separate:
    - Real cloud close by has torn edges, veils one can see through, thicker and thinner parts (`photo04`, `photo06` at the lower left, `photo10`, `golden26`, `golden43` at the left edge). Ours is solid with a smooth surface: a balloon, emptier the closer it is
      (`past`, `under`, `mound` and `exit` at the right, `gap` at the left, `tower` in the middle, `low`, `skim`, `backlit`, `side`, `entry`). The simulation knows how much water is in each cell; only the cloud's surface is kept of it (kept for a whole tower seen from afar, it changed little).
    - Near walls that fill the frame less often would help too: the clouds seen as from an airplane, with air between.
+   - The same from inside (`inside`, `entry`, `exit`, `under`): deep in cloud the frame is an even card. The fog should thin and thicken, brighter toward the light, and show the way out.
    - Done when a near cloud that fills a third of the frame shows soft wisps and uneven density at several sizes, without looking hard.
-
-Then, from the blind review of 2026-12-26 (one reviewer; the frames: `screenshots/real-review/` on the author's machine); look again after the two above:
-
-3. **Shapes, at a distance too**: middle-sized billows are missing between the great masses and the small crumbs, and one cloud's edges hardly differ, where a real one is crisp in one place and frayed or torn in another. Beside photographs, blind, the tower in
-   exact light got 6.5 of 10 at first glance and 3 close up (the photographs 9.5 to 10).
-4. **Rims against the sun look drawn** (`sun`, `start`, `skim`, `seed3`, `backlit`, `entry`; least in `high2`).
-   - Real: the bright edge is thin, broken and knobbly, widens to a glow only where the cloud is thin, and goes through orange into shade (`golden15`, `golden52`).
-   - Ours: a cream band of nearly one width along a smooth outline, dropping quickly to flat mauve.
-5. **The sea is all of one kind** (`giant`, `horizon`, `far`, `down`; less sure than the others).
-   - Real: clusters, ridges, flat sheets, finely grained parts and dark gaps in one view (`golden02`, `golden22`, `photo10`).
-   - Ours: like round lumps, edge to edge out to the horizon, with hardly any flat part or opening, and in `horizon` lone stubby pillars along the skyline.
-6. **In cloud** (`inside`, `entry`, `exit`, `under`): deep in it the frame is an even card, and the grown sea stands higher: flying low, the
-   bird is in cloud more often. `under` has creases that look like rock or cloth. The fog should
-   thin and thicken, brighter toward the light, and show the way out. (Crossing a surface no longer changes the picture's colour at once: the
-   camera's own cloud is lit as those seen from outside, `shaped` in `trace.wgsl`. The mist puffs there change it by 2 of 255 levels at most: they do nothing.)
 
 Not to be lost on the way: the large masses of light and dark, the shadows from cloud to cloud, the slate shade, gold going over to rose, the haze and shafts toward the sun, the irregular towers.
 
@@ -111,7 +97,7 @@ Not to be lost on the way: the large masses of light and dark, the shadows from 
 - **Memory**: about 370 MB for the simulation's grids, 180 for the near level, 110 for the others and the slow changes, 385 for the light, about 70 for the sea's tiles, 60 for the trace's lit samples,
   290 for the screen's own at 4K: nothing measured on integrated graphics.
 
-**What is open in the light.** Its steps are done (the haze's shadows, the shade, the sky, the gold, colour and exposure) but for the light in cloud (6 above). It goes towards golden hour, not towards the photographs (the author, 2026-12-25). A step is to be plain to see, side by side, at a glance.
+**What is open in the light.** Its steps are done (the haze's shadows, the shade, the sky, the gold, colour and exposure) but for the light in cloud (2 above). It goes towards golden hour, not towards the photographs (the author, 2026-12-25). A step is to be plain to see, side by side, at a glance.
 Still open in the shade: near slabs without any form (`low`, `gap`, at the left); where the shade is smooth, a cloud's outline before
 another can look pasted on (`tower`, right of the bird); the near billows of `horizon` and the wall in `high2` are still finely knobbly for deep shade; against the sun the deepest shade is close to neutral, with hardly any form in it (`sun`, `start`, `climb`);
 from above, shaded sea is close to ash and wants a little of its blue back (`horizon`, `giant`), while cloud all in shade is still indigo (`under`, `belly` at the left).
