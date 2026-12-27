@@ -79,6 +79,13 @@ There are two problems, and they are separate:
      target, with those layers off and stronger small billows 1.05 to 1.16 times, at about the same GPU time.
    - That alone does not look real either. Seen in it: small billows as flat spots, edges too hard, too little light soaking through, brown shade against the sun (`start`), broad shade without form (`side`).
    - The targets were made with stronger small billows, cloud 1.5 times as dense as the tracer's runs before it and as dense at its edge as inside: part of the look, not only the light.
+   - **Found (2026-12-27, in the lab, not in `src/`): the light's cells of 128 m are what makes billows flat.** Light spreads some 50 m in a billow. Followed through the billows themselves (in the similar cloud, some 29 m a
+     step, up to 40 steps from each lit sample; 1 s a frame, with grain) it takes the flat spots away in `giant` and `lit`. It keeps in a **store**: one colour a point, points 64 m apart (32 m hardly better, 96 m softer, cells that grow with the distance worse), only along
+     the clouds' surfaces, in blocks of 8 points a side; each point gathers 32 directions a round, one or two exact steps, then the last round's store. No grain, the clouds' passes as quick as today. On the sunlit tower of `target-tower` the pattern is 0.77 and 0.89 alike
+     (4 to 8 and 8 to 16 pixels; today 0.52 and 0.72), light and dark 1.12 to 1.22 times as strong (today 1.39 to 1.88).
+   - Three traps on the way: points in the air must count for next to nothing where the store is read (0.05), or every round loses light; so does a ray cut off at its last 2%; and two frames are compared at one exposure only.
+   - Open there: making the store takes far too long to do in flight (50 s of the laptop's GPU for all that `lit` shows, some 130 for `giant`), its memory (160 MB as tried), clouds that change, flicker in flight, the views near cloud, and the light of the cloud the camera is in.
+     In `screenshots/billow-lab/`: `src/render/nearlight.js`, `src/shaders/nl-*.wgsl`, `nl.mjs` (makes it on an open page), `variants-walk.mjs` (`nlo`: drawn with it; `W40`: the full walk), `like.py`.
    - Done when `giant` and the tower look real to the author, beside their targets. To watch: flicker in flight (stronger small billows raised the grain by a quarter to four tenths), other views, the distance at which it goes over to near cloud.
    - Open: whether the targets' quieter colour (cream and grey, less orange and pink) is wanted too, or their light and shapes alone.
 2. **Clouds near the camera: the clouds themselves** (harder, and less sure). In exact light `start`, `side` and `close` are nearly blank walls: no light can save them. What form they show in the piece is mostly made by hand.
