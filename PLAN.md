@@ -13,7 +13,7 @@ read them first.
 **What belongs here** (there is no limit of lines: the author, 2026-12-25). Something finished or fixed comes out. A lesson goes in only if
 it would save a later session real work, in a line or two. Longer accounts go in `archive/`.
 
-## Where it stands (2026-12-26)
+## Where it stands (2026-12-27)
 
 - **Shape.** Clouds are a distance field in four nested levels (cells of 64, 256, 320 and 800 m). The towers are grown by a simulation of
   moist air on the GPU, in the background as the bird flies, each its own (`src/world/plans.js`: what feeds one; `src/render/grow.js`: the
@@ -56,7 +56,7 @@ it would save a later session real work, in a line or two. Longer accounts go in
   - crisp crowns beside flanks and bases that fray and dissolve, with scraps beside them;
   - a sea that is a broken, fine-celled deck, not smooth mounds.
 - **Light: the golden hour of CLAUDE.md §1**, gold against a luminous blue and violet, as beautiful as it can be and still real. The path-traced clouds
-  ([reference/renders/](reference/renders/README.md): the piece's own sun and sky) are a check on whether light falls as it really would, not a picture to aim for: only the two with the sun
+  ([reference/renders/](reference/renders/README.md): the piece's own sun and sky) are a check on whether light falls as it really would, not a picture to aim for, but for the two targets of 2026-12-27 there (Next): only the two with the sun
   beside are well lit; with the sun behind they are flat (the cloud's lightness spans 23 to 30 from its darkest to its brightest twentieth, `away` and `mound` 42 and 36), against the light the shade is grey and murky. The photographs are no guide to it: they are
   of the day, their clouds nearly white. The brightest 15% of a frame has a chroma (CIELAB) of 2 to 12 in the five, 25 to 42 in the piece's sunny views (`start`, `sun`, `away`,
   `tower`, `giant`, `mound`), 32 and 36 in the path-traced cloud with the sun beside and behind.
@@ -68,26 +68,32 @@ it would save a later session real work, in a line or two. Longer accounts go in
 
 ## Next
 
-**What the clouds lack to be taken for a photograph**, the most important first (the author, 2026-12-26). From a blind review of all the views, six of them at the author's screen size, beside the
-photographs: light and colour 7 of 10, form and surface 5. A third of the frames pass at thumbnail size, none at full size, where they look like a very good painting: the masses, the light and the
-composition are right, the matter is smooth closed lumps, not vapour. Nearest to a photograph: `high2`, `climb`, `giant`; farthest: `inside`, `backlit`, `exit`. One reviewer's opinion, borne out by the session's own look. The frames: `screenshots/real-review/` on the author's
-machine (`big/`: the six; `big.mjs` renders them again).
+**Make the clouds look as they do in exact light** (the author, 2026-12-27). The target is two path-traced pictures of the piece's own clouds, the first the look the author wants, the second real to the author's eye:
+[target-tower.png](reference/renders/target-tower.png) and [target-giant.png](reference/renders/target-giant.png) (the view `giant`). What they share: soft masses, light that seeps through the billows, crumbly tops, calm shade.
+The piece itself does not look real yet in any view (the author, the same day). How this was found, with all numbers: [archive/target-2026-12-27.md](archive/target-2026-12-27.md).
 
-1. **The finest billows, and lumps that fuse into one body** (most frames; what gives nearly every full-size view away, and with it the scale: without small knobs a tower kilometres high looks like a model).
-   - Real: every crown breaks into smaller knobs, down to a crumbly outline, with soft changes of tone between them; in shade the billows sink into one mass (`golden26`, `golden03`, `golden02`, `photo17`, `photo06`).
-   - Ours: the breaking up stops one or two sizes too early. Each billow is a smooth pebble with an unbroken outline and nearly one tone, laid over the next like cut paper (`horizon` at the lower right, `giant` in its lower half, the tower at the right of `side`, `away` at the upper left, the dome of `mound`).
-   - Done when a billow 150 pixels wide at full size has a visibly crumbled outline, and one in shade can't be traced all the way round. The shade stays as calm as it is (rulings). To watch: flicker in flight.
-2. **Thin cloud** (nearly all frames).
-   - Real: one cloud has hard crowns and also torn, half transparent flanks, veils, loose scraps, dark shreds before lit cloud (`photo04`, `photo06` at the lower left, `photo10`, `golden26`, `golden43` at the left edge).
-   - Ours: cloud is either solid or absent, and nearly every edge equally closed; old towers (`u` over 0.9 in the plan) dry and stir but don't look dissolved; the few scraps are solid chips (`mound`, right of the bird). `down` comes closest.
-   - Done when most frames have some cloud one can see through, and the edges of a single cloud differ plainly in softness.
-3. **Near cloud has no substance** (`past`, `under`, `mound` and `exit` at the right, `gap` at the left, `tower` in the middle, `low`, `skim`, `backlit`, `side`, `entry`).
-   - Real: the closer, the more there is to see: filaments, uneven density, depth through the edge.
-   - Ours: the closer, the emptier, a balloon with a blurred rim, less detailed than the middle distance, and the sense of size goes with it.
-   - Done when a near cloud that fills a third of the frame shows soft wisps and uneven density at several sizes, without looking hard. (Finer shreds near the camera were not missed on 2026-11-26, in the clouds of that day: rulings.)
+There are two problems, and they are separate:
+
+1. **Clouds at a distance: the way they are drawn** (first, as there are targets to check against). Their shapes are good enough: `giant`'s own clouds look real in exact light.
+   - The light the clouds store is near the exact light; what is laid over it by hand is not (`facing`, `shaped`, `turned`, the gold's ramp). On the sunlit tower of `target-tower` light and dark are 1.4 to 1.9 times as strong as in the
+     target, with those layers off and stronger small billows 1.05 to 1.16 times, at about the same GPU time.
+   - That alone does not look real either. Seen in it: small billows as flat spots, edges too hard, too little light soaking through, brown shade against the sun (`start`), broad shade without form (`side`).
+   - The targets were made with stronger small billows, cloud 1.5 times as dense as the tracer's runs before it and as dense at its edge as inside: part of the look, not only the light.
+   - Done when `giant` and the tower look real to the author, beside their targets. To watch: flicker in flight (stronger small billows raised the grain by a quarter to four tenths), other views, the distance at which it goes over to near cloud.
+   - Open: whether the targets' quieter colour (cream and grey, less orange and pink) is wanted too, or their light and shapes alone.
+2. **Clouds near the camera: the clouds themselves** (harder, and less sure). In exact light `start`, `side` and `close` are nearly blank walls: no light can save them. What form they show in the piece is mostly made by hand.
+   - Real cloud close by has torn edges, veils one can see through, thicker and thinner parts (`photo04`, `photo06` at the lower left, `photo10`, `golden26`, `golden43` at the left edge). Ours is solid with a smooth surface: a balloon, emptier the closer it is
+     (`past`, `under`, `mound` and `exit` at the right, `gap` at the left, `tower` in the middle, `low`, `skim`, `backlit`, `side`, `entry`). The simulation knows how much water is in each cell; only the cloud's surface is kept of it (kept for a whole tower seen from afar, it changed little).
+   - Near walls that fill the frame less often would help too: the clouds seen as from an airplane, with air between.
+   - Done when a near cloud that fills a third of the frame shows soft wisps and uneven density at several sizes, without looking hard.
+
+Then, from the blind review of 2026-12-26 (one reviewer; the frames: `screenshots/real-review/` on the author's machine); look again after the two above:
+
+3. **Shapes, at a distance too**: middle-sized billows are missing between the great masses and the small crumbs, and one cloud's edges hardly differ, where a real one is crisp in one place and frayed or torn in another. Beside photographs, blind, the tower in
+   exact light got 6.5 of 10 at first glance and 3 close up (the photographs 9.5 to 10).
 4. **Rims against the sun look drawn** (`sun`, `start`, `skim`, `seed3`, `backlit`, `entry`; least in `high2`).
    - Real: the bright edge is thin, broken and knobbly, widens to a glow only where the cloud is thin, and goes through orange into shade (`golden15`, `golden52`).
-   - Ours: a cream band of nearly one width along a smooth outline, dropping quickly to flat mauve. The reviewer guesses that 1 and 2 would mend half of it: look again after them.
+   - Ours: a cream band of nearly one width along a smooth outline, dropping quickly to flat mauve.
 5. **The sea is all of one kind** (`giant`, `horizon`, `far`, `down`; less sure than the others).
    - Real: clusters, ridges, flat sheets, finely grained parts and dark gaps in one view (`golden02`, `golden22`, `photo10`).
    - Ours: like round lumps, edge to edge out to the horizon, with hardly any flat part or opening, and in `horizon` lone stubby pillars along the skyline.
@@ -133,7 +139,8 @@ Taste and scope, in force until the author says otherwise (those in CLAUDE.md ar
 - The sun stays at 7° (2026-12-01).
 - The piece is not to look exactly like the photographs in `reference/shape/`: they are the yardstick for how cloud is built; the light is golden hour's, as CLAUDE.md §1 has it, as
   beautiful as it can be and still real (2026-12-25, in place of the ruling of 2026-12-22 that the engine should look like them).
-- Shaded cloud shows less detail than sunlit cloud, always (2026-12-26): large, calm, dark masses. `golden03` is not that much in shade; the other seven of `reference/light/` are the guide for it.
+- The look to reach is that of two traced pictures of the piece's own clouds, `target-tower.png` and `target-giant.png` in `reference/renders/` (2026-12-27).
+- Shaded cloud shows less detail than sunlit cloud, always (2026-12-26; again 2026-12-27: no billows wanted in the traced tower's shade): large, calm, dark masses. `golden03` is not that much in shade; the other seven of `reference/light/` are the guide for it.
 - GPU memory may be spent generously, scaled to the device (2026-12-01).
 - Not worth their cost or not missed: silver linings on far towers (2026-11-23), finer shreds near the camera (2026-11-26). No lower start (2026-11-26). Other seeds' starts don't matter (2026-11-24).
   Nor (2026-12-26) the brushed look of the high cloud, and small faults the author doesn't see at full size: a dot pattern in lit patches of `side` (upper left), a square and a round hole and a straight edge in `giant`.
@@ -145,7 +152,7 @@ About checking the work only; how to build it is open.
 - Judge at the author's screen size (`?w=3754&h=1812&scale=0.15&frames=90`: the canvas it gets there), shape and sharpness beside a photograph: at 960×540
   the blur, the missing small billows and what trails in flight don't show.
 - A session's eye for its own variants has lost to blind reviewers nearly every time: neutral letters, one change a set, the last best as an
-  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/light/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement. Write the prompt carefully.
+  anchor, the photographs first (for shape; for light they are the wrong yardstick, being of the day: CLAUDE.md §1 and `reference/light/`), no list of faults, no image called the real cloud. One review is an opinion, not a measurement. Which of two renders is better says nothing about whether either could pass for a photograph: ask that too, with photographs hidden in the set. Write the prompt carefully.
 - The test mode grows every cloud first, empties the queue each frame and holds the clouds' scale still: what comes late, and what flickers as the
   scale moves, shows on a normal page alone.
 - Anything that runs for more than a few minutes writes its whole output to a log, with its command and exit code, so a failure can be read without running it again (the author, 2026-12-04).

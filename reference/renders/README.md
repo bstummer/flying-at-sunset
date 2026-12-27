@@ -1,5 +1,18 @@
 # Golden-hour light on a cloud, path traced
 
+## The two targets (2026-12-27)
+
+The look the piece's clouds are to reach (the author; [PLAN.md](../../PLAN.md), Next): the piece's own clouds, read out of it as it draws them, with stronger small billows, and path traced from its own camera, in its own sun and sky.
+
+| file | view | size, samples |
+|---|---|---|
+| `target-tower.png` | the tower of the piece's view `tower`, from farther back: pose `13866,6300,-20713,2.042,0`, the middle of the frame | 1000 × 922, 320 |
+| `target-giant.png` | the piece's view `giant`; its foreground is sunlit where the piece has it in the shadow of towers outside the traced box | 720 × 348, 224 |
+
+Their fine grain is the tracer's, not part of the look. How they were made, and how far the piece is from them: [archive/target-2026-12-27.md](../../archive/target-2026-12-27.md).
+
+## The prototype's cloud
+
 How light really falls on a cumulus in the piece's own golden hour: a check on whether the piece's light is real, not a
 picture to aim for (that is [CLAUDE.md](../../CLAUDE.md) §1). Looked at again on 2026-12-25: with the sun beside they are well lit, gold going
 over into cool shade, every turret round; with the sun behind they are flat, one orange glow, less light and dark on
